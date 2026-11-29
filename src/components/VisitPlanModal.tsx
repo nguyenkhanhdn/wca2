@@ -14,7 +14,9 @@ import {
   CheckSquare,
   Square,
   Phone,
-  Globe
+  Globe,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -41,6 +43,7 @@ export const VisitPlanModal: React.FC = () => {
 
   const [checkedKeys, setCheckedKeys] = useState<Record<string, boolean>>({});
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(true);
 
   useEffect(() => {
     document.body.classList.toggle('printing-modal-only', isVisitPlanModalOpen);
@@ -153,18 +156,24 @@ export const VisitPlanModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto print:static print:bg-white print:p-0 print:block"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm overflow-y-auto print:static print:bg-white print:p-0 print:block ${
+        isMaximized ? 'p-0' : 'p-2 sm:p-4'
+      }`}
       onClick={() => {
         stopAudio();
         setIsVisitPlanModalOpen(false);
       }}
     >
       <div
-        className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-300 flex flex-col max-h-[92vh] overflow-hidden print:max-h-none print:shadow-none print:border-none print:rounded-none print:max-w-none"
+        className={`relative bg-white shadow-2xl flex flex-col overflow-hidden transition-all print:max-h-none print:shadow-none print:border-none print:rounded-none print:max-w-none print:w-full ${
+          isMaximized
+            ? 'w-screen h-screen max-w-none max-h-none rounded-none border-0'
+            : 'w-[96vw] max-w-6xl max-h-[92vh] rounded-3xl border border-slate-300'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Modal Header (Not printed) */}
-        <div className="px-5 sm:px-6 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3 shrink-0 print:hidden">
+        <div className="px-4 sm:px-6 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3 shrink-0 print:hidden">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
               <ClipboardList className="w-5 h-5" />
@@ -208,6 +217,16 @@ export const VisitPlanModal: React.FC = () => {
 
             <button
               type="button"
+              onClick={() => setIsMaximized((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition-colors cursor-pointer"
+              title={isMaximized ? 'Thu nhỏ cửa sổ' : 'Phóng to toàn màn hình'}
+            >
+              {isMaximized ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              <span className="hidden sm:inline">{isMaximized ? 'Thu nhỏ' : 'Phóng to'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 stopAudio();
                 setIsVisitPlanModalOpen(false);
@@ -221,7 +240,7 @@ export const VisitPlanModal: React.FC = () => {
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-8 space-y-6 bg-[#f8fafc] print:bg-white print:p-2 print:overflow-visible">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-[#f8fafc] print:bg-white print:p-2 print:overflow-visible">
           {/* Print Header */}
           <div className="hidden print:block text-center pb-4 border-b-2 border-slate-900">
             <p className="text-xs font-bold uppercase text-slate-600">
@@ -248,7 +267,7 @@ export const VisitPlanModal: React.FC = () => {
           ) : (
             <>
               {/* Office Hours & Visit Timing Notice */}
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
                     <Clock className={`w-4 h-4 shrink-0 ${officeStatus.isOpen ? 'text-emerald-600' : 'text-amber-700'}`} />
@@ -267,8 +286,9 @@ export const VisitPlanModal: React.FC = () => {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
               {/* Section 1: Planned Procedures & Submission Channel */}
-              <section className="bg-white rounded-2xl p-5 border border-slate-200 space-y-3.5">
+              <section className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                   <h3 className="text-base font-bold text-slate-900">
                     1. Thủ tục dự định thực hiện ({plannedServices.length})
@@ -422,6 +442,7 @@ export const VisitPlanModal: React.FC = () => {
                   })}
                 </div>
               </section>
+              </div>
             </>
           )}
         </div>

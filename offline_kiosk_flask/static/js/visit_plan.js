@@ -346,30 +346,32 @@ export function renderVisitPlanModal() {
       </div>
     </div>
 
-    <section class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3.5">
-      <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
-        <h3 class="text-base font-bold text-slate-900">1. Thủ tục dự định thực hiện (${plannedServices.length})</h3>
-        <button type="button" id="btn-clear-visit-plan" class="no-print text-xs font-semibold text-red-700 hover:text-red-900 cursor-pointer">Xóa tất cả</button>
-      </div>
-      <div class="space-y-2.5">${procRowsHtml}</div>
-    </section>
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+      <section class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+          <h3 class="text-base font-bold text-slate-900">1. Thủ tục dự định thực hiện (${plannedServices.length})</h3>
+          <button type="button" id="btn-clear-visit-plan" class="no-print text-xs font-semibold text-red-700 hover:text-red-900 cursor-pointer">Xóa tất cả</button>
+        </div>
+        <div class="space-y-2.5">${procRowsHtml}</div>
+      </section>
+
+      <section class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">3. Tập giấy tờ cần bỏ vào túi mang đi (Đã gộp trùng)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Đã tích sẵn ở nhà: <strong class="text-emerald-700 tabular-nums">${checkedRequiredCount}/${totalRequiredCount}</strong> loại giấy tờ bắt buộc</p>
+          </div>
+        </div>
+        <div class="space-y-2">${docsHtml}</div>
+      </section>
+    </div>
 
     ${counterRoute.length > 0 ? `
-      <section class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
+      <section class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
         <h3 class="text-base font-bold text-slate-900">2. Lộ trình các Ô sẽ ghé tại Hội trường Một cửa</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${routeHtml}</div>
       </section>
     ` : ''}
-
-    <section class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3.5">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">3. Tập giấy tờ cần bỏ vào túi mang đi (Đã gộp trùng)</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Đã tích sẵn ở nhà: <strong class="text-emerald-700 tabular-nums">${checkedRequiredCount}/${totalRequiredCount}</strong> loại giấy tờ bắt buộc</p>
-        </div>
-      </div>
-      <div class="space-y-2">${docsHtml}</div>
-    </section>
   `;
 
   body.querySelectorAll('[data-remove-plan-id]').forEach((btn) => {
@@ -424,6 +426,8 @@ export function initVisitPlanModule() {
   });
 
   const modal = document.getElementById('visit-plan-modal');
+  const dialog = document.getElementById('visit-plan-dialog');
+  const fullscreenBtn = document.getElementById('btn-fullscreen-visit-plan');
   const closeTop = document.getElementById('btn-close-visit-plan');
   const closeBottom = document.getElementById('btn-close-visit-plan-bottom');
   if (closeTop) closeTop.addEventListener('click', closeVisitPlanModal);
@@ -431,6 +435,26 @@ export function initVisitPlanModule() {
   if (modal) {
     modal.addEventListener('click', (e) => {
       if (e.target === modal) closeVisitPlanModal();
+    });
+  }
+
+  let isVisitPlanFullscreen = true;
+  if (fullscreenBtn && modal && dialog) {
+    fullscreenBtn.addEventListener('click', () => {
+      isVisitPlanFullscreen = !isVisitPlanFullscreen;
+      if (isVisitPlanFullscreen) {
+        modal.classList.remove('p-2', 'sm:p-4');
+        modal.classList.add('p-0');
+        dialog.classList.remove('max-w-5xl', 'max-h-[92vh]', 'rounded-3xl', 'border', 'border-slate-300');
+        dialog.classList.add('w-screen', 'h-screen', 'max-w-none', 'max-h-none', 'rounded-none', 'border-0');
+        fullscreenBtn.textContent = 'Thu nhỏ';
+      } else {
+        modal.classList.remove('p-0');
+        modal.classList.add('p-2', 'sm:p-4');
+        dialog.classList.remove('w-screen', 'h-screen', 'max-w-none', 'max-h-none', 'rounded-none', 'border-0');
+        dialog.classList.add('max-w-5xl', 'max-h-[92vh]', 'rounded-3xl', 'border', 'border-slate-300');
+        fullscreenBtn.textContent = 'Phóng to';
+      }
     });
   }
 

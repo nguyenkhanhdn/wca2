@@ -67,18 +67,8 @@ export const StandbyScreen: React.FC = () => {
       onClick={handleStart}
       className="relative min-h-screen flex flex-col justify-between bg-[#f4f6f9] text-slate-800 cursor-pointer selection:bg-none"
     >
-      {/* Top National Header Band */}
-      <header className="relative bg-gradient-to-r from-[#861419] via-[#9f191f] to-[#861419] text-white shadow-md border-b-3 border-[#ca8a04] px-4 sm:px-8 py-2.5 sm:py-3 shrink-0">
-        {/* National Motto */}
-        <div className="max-w-7xl mx-auto text-center pb-1.5 mb-2 border-b border-white/15">
-          <p className="text-[11px] sm:text-xs uppercase tracking-widest text-amber-300 font-black">
-            CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
-          </p>
-          <p className="text-[11px] sm:text-xs text-white font-bold tracking-wide border-b border-amber-300/60 inline-block pb-0.5">
-            Độc lập - Tự do - Hạnh phúc
-          </p>
-        </div>
-
+      {/* Top Administrative Header Band */}
+      <header className="relative bg-gradient-to-r from-[#861419] via-[#9f191f] to-[#861419] text-white shadow-md border-b-3 border-[#ca8a04] px-4 sm:px-8 py-2 sm:py-2.5 shrink-0">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
           {/* Emblem & Center Title */}
           <div className="flex items-center gap-3.5 text-center md:text-left">
@@ -109,14 +99,14 @@ export const StandbyScreen: React.FC = () => {
       </header>
 
       {/* Main Simplified Landing Canvas */}
-      <main className="max-w-7xl mx-auto w-full px-4 sm:px-8 py-3 sm:py-4 flex-1 flex flex-col justify-center gap-3 sm:gap-4">
+      <main className="max-w-7xl mx-auto w-full px-4 sm:px-8 py-2 sm:py-3 flex-1 flex flex-col justify-center gap-2.5 sm:gap-3.5">
         {/* Welcoming Illustrated Scene of the Administrative Center & Staff */}
         <section
           aria-label="Minh họa Trung tâm Phục vụ Hành chính công sẵn sàng đón tiếp công dân"
           className="relative w-full max-w-5xl mx-auto rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-b from-stone-100 to-stone-200 border border-stone-200/90 shadow-md"
         >
           {!imgError ? (
-            <div className="relative w-full h-[200px] sm:h-[34vh] md:h-[36vh] min-h-[190px] max-h-[340px]">
+            <div className="relative w-full h-[220px] sm:h-[38vh] md:h-[42vh] min-h-[200px] max-h-[390px]">
               <img
                 src={kioskHeroIllustration}
                 alt={`Minh họa cán bộ tại các ô tiếp nhận Trung tâm Phục vụ Hành chính công ${selectedWard.name} trong trang phục lịch lãm, sẵn sàng hỗ trợ người dân`}
@@ -138,7 +128,7 @@ export const StandbyScreen: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="w-full h-[200px] sm:h-[34vh] md:h-[36vh] min-h-[190px] max-h-[340px] flex flex-col items-center justify-center bg-gradient-to-br from-amber-50 via-stone-100 to-red-50 p-6 text-center">
+            <div className="w-full h-[220px] sm:h-[38vh] md:h-[42vh] min-h-[200px] max-h-[390px] flex flex-col items-center justify-center bg-gradient-to-br from-amber-50 via-stone-100 to-red-50 p-6 text-center">
               <div className="w-16 h-16 rounded-2xl bg-[#9f191f] text-amber-300 flex items-center justify-center shadow-md mb-3">
                 <Landmark className="w-8 h-8" />
               </div>

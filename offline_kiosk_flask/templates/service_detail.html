@@ -401,10 +401,10 @@
 
 <!-- MODAL XEM MẪU TỜ KHAI MINH HỌA & MẪU TRẮNG ĐỂ IN -->
 {% if sample_form %}
-<div id="sample-form-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-2 sm:p-4 overflow-y-auto">
-  <div id="sample-form-dialog" class="relative bg-white w-full max-w-4xl max-h-[92vh] rounded-3xl shadow-2xl border border-slate-300 flex flex-col overflow-hidden">
+<div id="sample-form-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-0 overflow-y-auto">
+  <div id="sample-form-dialog" class="relative bg-white w-screen h-screen max-w-none max-h-none rounded-none border-0 shadow-2xl flex flex-col overflow-hidden transition-all duration-200">
     <!-- Thanh tiêu đề modal -->
-    <div class="no-print px-4 sm:px-6 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+    <div class="no-print px-4 sm:px-6 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
       <div class="min-w-0">
         <h2 class="font-black text-sm sm:text-base truncate">Xem mẫu tờ khai minh họa</h2>
         <p class="text-xs text-slate-300 truncate">{{ sample_form.formCode }} · Mã TTHC: {{ service.code }}</p>
@@ -425,8 +425,8 @@
           In mẫu tờ khai này
         </button>
 
-        <button type="button" id="btn-fullscreen-sample" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer transition-colors">
-          Phóng to
+        <button type="button" id="btn-fullscreen-sample" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer transition-colors">
+          Thu gọn
         </button>
 
         <button type="button" id="btn-close-sample-modal" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white text-xs font-bold cursor-pointer transition-colors">
@@ -459,10 +459,10 @@
     </div>
 
     <!-- Nội dung tờ mẫu có thể cuộn -->
-    <div id="sample-form-scroll" class="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-50">
-      <div id="sample-form-print-sheet" class="max-w-3xl mx-auto bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-10 text-slate-900 text-sm leading-relaxed">
-        <!-- Quốc hiệu & Tiêu ngữ -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-center pb-5 border-b-2 border-slate-900 mb-6">
+    <div id="sample-form-scroll" class="flex-1 overflow-y-auto p-3 sm:p-5 bg-slate-50">
+      <div id="sample-form-print-sheet" class="max-w-6xl mx-auto bg-white border border-slate-300 rounded-2xl shadow-sm p-4 sm:p-6 text-slate-900 text-sm leading-relaxed">
+        <!-- Quốc hiệu & Tiêu ngữ (Chỉ hiện khi in ra giấy A4) -->
+        <div class="hidden print:grid grid-cols-2 gap-4 text-center pb-5 border-b-2 border-slate-900 mb-6">
           <div>
             <p class="text-xs uppercase font-semibold text-slate-600">ỦY BAN NHÂN DÂN THÀNH PHỐ ĐÀ NẴNG</p>
             <p class="text-sm uppercase font-black text-red-800 mt-0.5">UBND {{ current_ward.name|upper }}</p>
@@ -476,7 +476,7 @@
         </div>
 
         <!-- Tiêu đề tờ khai -->
-        <div class="text-center mb-6">
+        <div class="text-center mb-4">
           <div id="sample-example-badge" class="no-print inline-block px-3 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black uppercase mb-2">
             Ví dụ điền sẵn minh họa · Không phải hồ sơ thật
           </div>
@@ -498,11 +498,11 @@
           </div>
 
           {% for section in sample_form.sections %}
-          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-3.5">
-            <h4 class="font-black text-slate-900 text-sm sm:text-base uppercase border-b border-slate-200 pb-2">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4 space-y-3">
+            <h4 class="font-black text-slate-900 text-sm sm:text-base uppercase border-b border-slate-200 pb-1.5">
               {{ section.heading }}
             </h4>
-            <div class="space-y-3">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {% for field in section.fields %}
               <div class="p-3.5 rounded-xl border {% if field.citizenMustFill %}bg-white border-amber-300{% else %}bg-sky-50/70 border-sky-200{% endif %}">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
@@ -867,7 +867,7 @@
   const signatureHint = document.getElementById('sample-signature-hint');
   const toggleModeBottomBtn = document.getElementById('btn-toggle-sample-mode');
   let currentSampleMode = 'filled';
-  let isFullscreen = false;
+  let isFullscreen = true;
 
   function setSampleMode(mode) {
     currentSampleMode = mode === 'blank' && tabBlankPane ? 'blank' : 'filled';
@@ -944,16 +944,28 @@
   }
 
   const fullscreenBtn = document.getElementById('btn-fullscreen-sample');
-  if (fullscreenBtn && sampleDialog) {
+  if (fullscreenBtn && sampleDialog && sampleModal) {
     fullscreenBtn.addEventListener('click', () => {
       isFullscreen = !isFullscreen;
       if (isFullscreen) {
-        sampleDialog.classList.remove('max-w-4xl', 'max-h-[92vh]', 'rounded-3xl');
-        sampleDialog.classList.add('max-w-none', 'h-full', 'max-h-[98vh]', 'rounded-2xl');
+        sampleModal.classList.remove('p-2', 'sm:p-4');
+        sampleModal.classList.add('p-0');
+        sampleDialog.classList.remove('max-w-5xl', 'max-h-[92vh]', 'rounded-3xl', 'border', 'border-slate-300');
+        sampleDialog.classList.add('w-screen', 'h-screen', 'max-w-none', 'max-h-none', 'rounded-none', 'border-0');
+        if (sampleSheet) {
+          sampleSheet.classList.remove('max-w-4xl');
+          sampleSheet.classList.add('max-w-6xl');
+        }
         fullscreenBtn.textContent = 'Thu gọn';
       } else {
-        sampleDialog.classList.add('max-w-4xl', 'max-h-[92vh]', 'rounded-3xl');
-        sampleDialog.classList.remove('max-w-none', 'h-full', 'max-h-[98vh]', 'rounded-2xl');
+        sampleModal.classList.remove('p-0');
+        sampleModal.classList.add('p-2', 'sm:p-4');
+        sampleDialog.classList.add('max-w-5xl', 'max-h-[92vh]', 'rounded-3xl', 'border', 'border-slate-300');
+        sampleDialog.classList.remove('w-screen', 'h-screen', 'max-w-none', 'max-h-none', 'rounded-none', 'border-0');
+        if (sampleSheet) {
+          sampleSheet.classList.remove('max-w-6xl');
+          sampleSheet.classList.add('max-w-4xl');
+        }
         fullscreenBtn.textContent = 'Phóng to';
       }
     });

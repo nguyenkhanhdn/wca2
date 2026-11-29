@@ -37,7 +37,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
 }) => {
   const { readText, stopAudio, isSpeaking, accessibility, setTextScale } = useApp();
   const [selectedServiceId, setSelectedServiceId] = useState<string>('');
-  const [isMaximized, setIsMaximized] = useState<boolean>(false);
+  const [isMaximized, setIsMaximized] = useState<boolean>(true);
 
   // Only set initial selectedServiceId when modal opens or counter changes
   useEffect(() => {
@@ -244,7 +244,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
         </div>
 
         {/* Modal Scrollable Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1 bg-[#f8fafc]">
+        <div className="p-3 sm:p-5 overflow-y-auto space-y-3 flex-1 bg-[#f8fafc]">
           
           {/* Case 1: Special Utility Counter (Quầy Hướng dẫn / Khu Tiện ích) */}
           {services.length === 0 ? (

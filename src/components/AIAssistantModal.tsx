@@ -116,7 +116,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
   const [isConfirmedGoodbye, setIsConfirmedGoodbye] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(INACTIVITY_TIMEOUT_SECONDS);
-  const [isMaximized, setIsMaximized] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(true);
 
   const recognizerRef = useRef<VoiceRecognizer | null>(null);
   const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -561,16 +561,16 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
         onClick={e => e.stopPropagation()}
       >
         {/* Top Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 bg-gradient-to-r from-[#990e15] via-[#be111a] to-[#8f0d13] text-white shrink-0 border-b-2 border-amber-400">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-6 py-2.5 bg-gradient-to-r from-[#990e15] via-[#be111a] to-[#8f0d13] text-white shrink-0 border-b-2 border-amber-400">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center border border-white/25 text-white shrink-0">
-              <AIAssistantIcon className="w-6 h-6 text-amber-200" />
+            <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center border border-white/25 text-white shrink-0">
+              <AIAssistantIcon className="w-5 h-5 text-amber-200" />
             </div>
             <div>
-              <h2 className="text-base sm:text-xl font-black tracking-tight text-white">
+              <h2 className="text-base sm:text-lg font-black tracking-tight text-white leading-tight">
                 HỎI ĐÁP THỦ TỤC HÀNH CHÍNH CÔNG
               </h2>
-              <p className="text-xs sm:text-sm text-amber-100">
+              <p className="text-xs text-amber-100">
                 UBND {selectedWard.name} · Trả lời theo dữ liệu một cửa & quy định Nhà nước
               </p>
             </div>
@@ -658,9 +658,9 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
         </div>
 
         {/* Scrollable Conversation & Guidance Area */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3.5">
           {isConfirmedGoodbye ? (
-            <div className="py-12 px-6 text-center space-y-4 max-w-xl mx-auto bg-white rounded-3xl border border-emerald-200 shadow-sm">
+            <div className="py-10 px-6 text-center space-y-4 max-w-xl mx-auto bg-white rounded-3xl border border-emerald-200 shadow-sm">
               <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
                 <Check className="w-10 h-10" />
               </div>
@@ -678,14 +678,14 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
             <>
               {/* Welcome & One-Tap Questions (shown before first question or alongside empty state) */}
               {turns.length === 0 && !isLoading && (
-                <div className="space-y-5">
+                <div className="space-y-3.5 max-w-7xl mx-auto">
                   {/* Friendly Greeting Banner */}
-                  <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div className="space-y-1.5">
-                      <h3 className="text-lg sm:text-2xl font-black text-slate-900">
+                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <h3 className="text-base sm:text-xl font-black text-slate-900">
                         Kính chào Bác! Bác cần hỏi thủ tục hay mẫu đơn gì hôm nay ạ?
                       </h3>
-                      <p className={`text-slate-700 leading-relaxed ${textSizeClass}`}>
+                      <p className={`text-slate-700 leading-snug ${textSizeClass}`}>
                         Bác có thể <strong>chạm vào một ô gợi ý bên dưới</strong>, <strong>bấm nút Nói màu đỏ</strong> hoặc <strong>gõ câu hỏi</strong> vào khung phía dưới. Cháu sẽ giải thích thật rõ từng bước theo đúng quy định Nhà nước.
                       </p>
                     </div>
@@ -693,7 +693,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                       <button
                         type="button"
                         onClick={stopAllSpeech}
-                        className="shrink-0 min-h-[48px] px-4 py-2.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm flex items-center gap-2 cursor-pointer"
+                        className="shrink-0 min-h-[44px] px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm flex items-center gap-2 cursor-pointer"
                       >
                         <VolumeX className="w-5 h-5" />
                         <span>Dừng đọc</span>
@@ -702,23 +702,23 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                   </div>
 
                   {/* 6 Big Senior-Friendly One-Tap Question Cards */}
-                  <div className="space-y-3">
-                    <h4 className="text-sm sm:text-base font-black text-slate-800">
+                  <div className="space-y-2.5">
+                    <h4 className="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-wide">
                       Chạm 1 lần vào vấn đề Bác đang quan tâm:
                     </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       {QUICK_SENIOR_QUESTIONS.map((item, idx) => (
                         <button
                           key={idx}
                           type="button"
                           onClick={() => submitQuestion(item.question)}
-                          className="min-h-[88px] p-4 sm:p-5 rounded-2xl bg-white hover:bg-red-50/70 border border-slate-200 hover:border-[#be111a] text-left transition-all flex flex-col justify-between gap-2 shadow-xs hover:shadow-md cursor-pointer group"
+                          className="min-h-[76px] p-3.5 sm:p-4 rounded-2xl bg-white hover:bg-red-50/70 border border-slate-200 hover:border-[#be111a] text-left transition-all flex flex-col justify-between gap-1.5 shadow-xs hover:shadow-md cursor-pointer group"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-[#be111a]">
+                            <span className="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-[#be111a]">
                               {item.title}
                             </span>
-                            <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-[#be111a] shrink-0 mt-0.5" />
+                            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#be111a] shrink-0 mt-0.5" />
                           </div>
                           <p className="text-xs sm:text-sm text-slate-600 leading-snug">
                             "{item.question}"

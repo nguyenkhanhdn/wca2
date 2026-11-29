@@ -45,7 +45,7 @@ export const WardMindmapView: React.FC = () => {
     <div className="min-h-screen bg-[#f4f6f9] pb-20">
       
       {/* Top Header */}
-      <div className="bg-white border-b border-slate-200 sticky top-18 z-30 shadow-xs">
+      <div className="bg-white border-b border-slate-200 sticky top-16 z-30 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           
           <div>

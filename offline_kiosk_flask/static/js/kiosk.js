@@ -7,7 +7,7 @@ let secondsRemaining = INACTIVITY_TIMEOUT_SECONDS;
 let countdownTimer = null;
 let recognizer = null;
 let autoReadEnabled = true;
-let isFullscreen = false;
+let isFullscreen = true;
 let activeServiceId = '';
 let conversationHistory = [];
 
@@ -174,11 +174,15 @@ function initAIAssistantModal() {
     isFullscreen = !isFullscreen;
     if (dialog) {
       if (isFullscreen) {
-        dialog.classList.remove('max-w-4xl', 'h-[92vh]', 'rounded-3xl');
-        dialog.classList.add('max-w-[98vw]', 'h-[96vh]', 'rounded-2xl');
+        modal.classList.remove('p-2', 'sm:p-4');
+        modal.classList.add('p-0');
+        dialog.classList.remove('max-w-4xl', 'h-[92vh]', 'rounded-3xl', 'border-2', 'border-red-300');
+        dialog.classList.add('w-screen', 'h-screen', 'max-w-none', 'max-h-none', 'rounded-none', 'border-0');
       } else {
-        dialog.classList.remove('max-w-[98vw]', 'h-[96vh]', 'rounded-2xl');
-        dialog.classList.add('max-w-4xl', 'h-[92vh]', 'rounded-3xl');
+        modal.classList.remove('p-0');
+        modal.classList.add('p-2', 'sm:p-4');
+        dialog.classList.remove('w-screen', 'h-screen', 'max-w-none', 'max-h-none', 'rounded-none', 'border-0');
+        dialog.classList.add('max-w-4xl', 'h-[92vh]', 'rounded-3xl', 'border-2', 'border-red-300');
       }
     }
     if (fullscreenLabel) {

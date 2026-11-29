@@ -44,7 +44,7 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
   isSpeaking,
 }) => {
   const [mode, setMode] = useState<'filled' | 'blank'>(initialMode);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(true);
   const [fontSize, setFontSize] = useState<'normal' | 'large' | 'xlarge'>('normal');
 
   useEffect(() => {
@@ -83,14 +83,16 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto print:static print:bg-white print:p-0 print:block"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm overflow-y-auto print:static print:bg-white print:p-0 print:block ${
+        isFullscreen ? 'p-0' : 'p-2 sm:p-4'
+      }`}
       onClick={onClose}
     >
       <div
-        className={`relative bg-white shadow-2xl border border-slate-300 flex flex-col overflow-hidden transition-all print:shadow-none print:border-none print:rounded-none print:max-h-none print:w-full print:max-w-none ${
+        className={`relative bg-white shadow-2xl flex flex-col overflow-hidden transition-all print:shadow-none print:border-none print:rounded-none print:max-h-none print:w-full print:max-w-none ${
           isFullscreen
-            ? 'w-full h-full max-w-none rounded-none sm:rounded-2xl max-h-[98vh]'
-            : 'w-full max-w-4xl rounded-3xl max-h-[92vh]'
+            ? 'w-screen h-screen max-w-none max-h-none rounded-none border-0'
+            : 'w-[96vw] max-w-5xl rounded-3xl max-h-[92vh] border border-slate-300'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -254,12 +256,14 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
         </div>
 
         {/* Scrollable Sheet Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-[#f8fafc] print:bg-white print:p-0 print:overflow-visible">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-5 bg-[#f8fafc] print:bg-white print:p-0 print:overflow-visible">
           <div
-            className={`sample-form-print-sheet max-w-3xl mx-auto bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-10 text-slate-900 ${textScaleClass} print:border-none print:shadow-none print:rounded-none print:p-2`}
+            className={`sample-form-print-sheet mx-auto bg-white border border-slate-300 rounded-2xl shadow-sm p-4 sm:p-6 text-slate-900 ${
+              isFullscreen && mode === 'filled' ? 'max-w-6xl' : 'max-w-4xl'
+            } ${textScaleClass} print:max-w-none print:border-none print:shadow-none print:rounded-none print:p-2`}
           >
-            {/* Official National Header (Quốc hiệu & Tiêu ngữ) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-center pb-5 border-b-2 border-slate-900 mb-6">
+            {/* Official National Header (Chỉ hiện khi in A4 để tối đa không gian đọc trên màn hình) */}
+            <div className="hidden print:grid grid-cols-2 gap-4 text-center pb-5 border-b-2 border-slate-900 mb-6">
               <div>
                 <p className="text-xs uppercase font-semibold text-slate-600">
                   ỦY BAN NHÂN DÂN THÀNH PHỐ ĐÀ NẴNG
@@ -285,7 +289,7 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
             </div>
 
             {/* Form Title */}
-            <div className="text-center mb-6">
+            <div className="text-center mb-4">
               {mode === 'filled' && (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black uppercase mb-2 print:hidden">
                   Ví dụ điền sẵn minh họa · Không phải hồ sơ thật
@@ -323,22 +327,22 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
             )}
 
             {/* Form Sections */}
-            <div className="space-y-6">
+            <div className="space-y-4">
               {form.sections.map((section, sIdx) => (
                 <div
                   key={sIdx}
                   className={
                     mode === 'filled'
-                      ? 'rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-3.5'
+                      ? 'rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4 space-y-3'
                       : 'space-y-3'
                   }
                 >
-                  <h4 className="font-black text-slate-900 text-sm sm:text-base uppercase tracking-tight border-b border-slate-200 pb-2">
+                  <h4 className="font-black text-slate-900 text-sm sm:text-base uppercase tracking-tight border-b border-slate-200 pb-1.5">
                     {section.heading}
                   </h4>
 
                   {mode === 'filled' ? (
-                    <div className="space-y-3">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                       {section.fields.map((field, fIdx) => (
                         <div
                           key={fIdx}

@@ -223,7 +223,7 @@ export const AdminPanel: React.FC = () => {
     <div className="min-h-screen bg-[#f4f6f9] pb-20">
       
       {/* Top Header (Màu đỏ cờ chuẩn Cổng TTĐT Chính phủ #be111a) */}
-      <div className="bg-gradient-to-r from-[#9b0e15] via-[#be111a] to-[#9b0e15] text-white border-b-4 border-[#ca8a04] sticky top-18 z-30 shadow-md">
+      <div className="bg-gradient-to-r from-[#9b0e15] via-[#be111a] to-[#9b0e15] text-white border-b-4 border-[#ca8a04] sticky top-16 z-30 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           
           <div className="flex items-center gap-3">

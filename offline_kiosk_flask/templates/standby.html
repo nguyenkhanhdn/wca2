@@ -7,17 +7,8 @@
   id="standby-landing-canvas"
   class="relative min-h-screen flex flex-col justify-between bg-[#f4f6f9] text-slate-800 cursor-pointer select-none"
 >
-  <!-- Phần đầu trang Quốc hiệu & Tên Trung tâm -->
-  <header class="relative bg-gradient-to-r from-[#861419] via-[#9f191f] to-[#861419] text-white shadow-md border-b-4 border-[#ca8a04] px-4 sm:px-8 py-2.5 sm:py-3 shrink-0">
-    <div class="max-w-7xl mx-auto text-center pb-1.5 mb-2 border-b border-white/15">
-      <p class="text-[11px] sm:text-xs uppercase tracking-widest text-amber-300 font-black">
-        CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
-      </p>
-      <p class="text-[11px] sm:text-xs text-white font-bold tracking-wide border-b border-amber-300/60 inline-block pb-0.5">
-        Độc lập - Tự do - Hạnh phúc
-      </p>
-    </div>
-
+  <!-- Phần đầu trang Trung tâm -->
+  <header class="relative bg-gradient-to-r from-[#861419] via-[#9f191f] to-[#861419] text-white shadow-md border-b-4 border-[#ca8a04] px-4 sm:px-8 py-2 sm:py-2.5 shrink-0">
     <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
       <!-- Biểu trưng & Địa chỉ -->
       <div class="flex items-center gap-3.5 text-center md:text-left">
@@ -50,13 +41,13 @@
   </header>
 
   <!-- Nội dung chính tối giản vừa khít 1 màn hình -->
-  <main class="max-w-7xl mx-auto w-full px-4 sm:px-8 py-3 sm:py-4 flex-1 flex flex-col justify-center gap-3 sm:gap-4">
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-8 py-2 sm:py-3 flex-1 flex flex-col justify-center gap-2.5 sm:gap-3.5">
     <!-- Ảnh minh họa cán bộ tại các ô tiếp nhận sẵn sàng hỗ trợ -->
     <section
       aria-label="Minh họa Trung tâm Phục vụ Hành chính công sẵn sàng đón tiếp công dân"
       class="relative w-full max-w-5xl mx-auto rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-b from-stone-100 to-stone-200 border border-stone-200/90 shadow-md"
     >
-      <div class="relative w-full h-[200px] sm:h-[34vh] md:h-[36vh] min-h-[190px] max-h-[340px]">
+      <div class="relative w-full h-[220px] sm:h-[38vh] md:h-[42vh] min-h-[200px] max-h-[390px]">
         <img
           src="{{ url_for('static', filename='assets/kiosk_hero_illustration.jpg') }}"
           alt="Minh họa cán bộ tại các ô tiếp nhận Trung tâm Phục vụ Hành chính công {{ current_ward.name }} trong trang phục lịch lãm, sẵn sàng hỗ trợ người dân"

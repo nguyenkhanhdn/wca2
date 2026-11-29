@@ -221,7 +221,7 @@ export const ServiceDetailScreen: React.FC = () => {
       <div className={isPrintModalOpen || isSampleFormModalOpen ? 'print:hidden' : ''}>
       
       {/* Top Navigation & Breadcrumbs */}
-      <div className="bg-white border-b border-slate-200 sticky top-18 z-30 shadow-xs">
+      <div className="bg-white border-b border-slate-200 sticky top-16 z-30 shadow-xs">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
           
           <button

@@ -45,28 +45,6 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
-      {/* Top National Motto Bar (Màu đỏ cờ chuẩn Chính phủ #be111a) */}
-      <div className="bg-[#be111a] text-white py-1.5 px-4 border-b border-amber-400 flex items-center justify-between">
-        <div className="hidden md:block w-32"></div>
-        <div className="text-center flex-1">
-          <p className="text-[11px] sm:text-xs uppercase tracking-widest font-black text-amber-300">
-            CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
-          </p>
-          <p className="text-[10px] sm:text-[11px] font-semibold text-white tracking-wide border-b border-amber-300/60 inline-block pb-0.5">
-            Độc lập - Tự do - Hạnh phúc
-          </p>
-        </div>
-        <a
-          href="/assets/dvc_sontra_offline_flask.zip"
-          download="dvc_sontra_offline_flask.zip"
-          className="text-[11px] bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-xs transition-transform hover:scale-105 active:scale-95 shrink-0 cursor-pointer"
-          title="Tải về trọn bộ cài đặt Offline cho Windows (Python + Flask + SQLite)"
-        >
-          <Download className="w-3 h-3" />
-          <span className="hidden sm:inline">Tải</span> Bộ Offline (.zip)
-        </a>
-      </div>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         
         {/* Zone 1: Brand & Current Ward */}
@@ -241,6 +219,17 @@ export const Navbar: React.FC = () => {
             <span className="hidden sm:inline">Trợ lý AI</span>
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
           </button>
+
+          {/* Compact Offline ZIP Download for <lg screens */}
+          <a
+            href="/assets/dvc_sontra_offline_flask.zip"
+            download="dvc_sontra_offline_flask.zip"
+            className="lg:hidden px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors shrink-0"
+            title="Tải về trọn bộ cài đặt Offline cho Windows (Python + Flask + SQLite)"
+          >
+            <Download className="w-4 h-4 text-emerald-600" />
+            <span className="hidden sm:inline">Offline</span>
+          </a>
 
           {/* Voice Prompt Play/Stop */}
           <button

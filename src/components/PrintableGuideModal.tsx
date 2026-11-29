@@ -1,5 +1,5 @@
-import React from 'react';
-import { X, Printer, CheckSquare, Clock, MapPin, User, Phone, AlertCircle } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Printer, CheckSquare, Clock, MapPin, User, Phone, AlertCircle, Maximize2, Minimize2 } from 'lucide-react';
 import { PublicService, Counter, Officer, Ward } from '../types';
 import { sanitizeServiceNationalPortalUrl } from '../context/AppContext';
 
@@ -20,6 +20,7 @@ export const PrintableGuideModal: React.FC<PrintableGuideModalProps> = ({
   officer,
   ward
 }) => {
+  const [isMaximized, setIsMaximized] = useState(true);
   if (!isOpen) return null;
 
   const officialProcedureUrl = sanitizeServiceNationalPortalUrl(service);
@@ -29,28 +30,44 @@ export const PrintableGuideModal: React.FC<PrintableGuideModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto print:static print:bg-white print:p-0 print:block">
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm overflow-y-auto print:static print:bg-white print:p-0 print:block ${
+        isMaximized ? 'p-0' : 'p-4'
+      }`}
+      onClick={onClose}
+    >
       <div 
-        className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-slate-300 overflow-hidden my-8 print:my-0 print:max-w-none print:rounded-none print:border-none print:shadow-none"
+        className={`relative bg-white shadow-2xl overflow-hidden flex flex-col print:my-0 print:max-w-none print:rounded-none print:border-none print:shadow-none ${
+          isMaximized
+            ? 'w-screen h-screen max-w-none max-h-none rounded-none border-0'
+            : 'w-[96vw] max-w-4xl max-h-[92vh] rounded-3xl border border-slate-300'
+        }`}
         onClick={e => e.stopPropagation()}
       >
         {/* Modal Controls (Not printed) */}
-        <div className="flex items-center justify-between px-6 py-4 bg-slate-900 text-white print:hidden">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3 bg-slate-900 text-white shrink-0 print:hidden">
           <div className="flex items-center gap-2">
             <Printer className="w-5 h-5 text-amber-400" />
             <span className="font-semibold text-sm">Xem trước Phiếu Hướng Dẫn Hồ Sơ</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <button
               onClick={handlePrint}
-              className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold shadow transition-colors"
+              className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs sm:text-sm font-semibold shadow transition-colors cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               In phiếu ngay
             </button>
             <button
+              onClick={() => setIsMaximized(prev => !prev)}
+              className="flex items-center gap-1.5 px-3 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
+            >
+              {isMaximized ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              <span className="hidden sm:inline">{isMaximized ? 'Thu nhỏ' : 'Phóng to'}</span>
+            </button>
+            <button
               onClick={onClose}
-              className="p-2 hover:bg-slate-800 rounded-xl transition-colors text-slate-300 hover:text-white"
+              className="p-2 hover:bg-slate-800 rounded-xl transition-colors text-slate-300 hover:text-white cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -58,9 +75,10 @@ export const PrintableGuideModal: React.FC<PrintableGuideModalProps> = ({
         </div>
 
         {/* Printable Document Area */}
-        <div className="p-8 sm:p-12 text-slate-900 font-sans print:p-0">
-          {/* Header Quốc hiệu */}
-          <div className="grid grid-cols-2 text-center pb-6 border-b-2 border-slate-900 mb-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-8 text-slate-900 font-sans print:p-0 print:overflow-visible">
+          <div className="max-w-5xl mx-auto">
+          {/* Header Quốc hiệu (Chỉ hiển thị khi in ra giấy A4) */}
+          <div className="hidden print:grid grid-cols-2 text-center pb-6 border-b-2 border-slate-900 mb-6">
             <div>
               <p className="text-xs uppercase font-medium tracking-wide">ỦY BAN NHÂN DÂN THÀNH PHỐ ĐÀ NẴNG</p>
               <p className="text-sm uppercase font-bold tracking-tight text-red-700">
@@ -218,6 +236,7 @@ export const PrintableGuideModal: React.FC<PrintableGuideModalProps> = ({
             </p>
             <p>UBND {ward.name} · Địa chỉ: {ward.address}</p>
             <p>Hotline hỗ trợ: {ward.hotline} · Giờ làm việc: {ward.workingHours}</p>
+          </div>
           </div>
         </div>
 
