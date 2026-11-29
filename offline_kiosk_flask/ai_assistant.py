@@ -4,7 +4,38 @@ import re
 import unicodedata
 import urllib.error
 import urllib.request
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
+
+
+GENERIC_STOPWORDS = {
+    'le', 'phi', 'bieu', 'bao', 'nhieu', 'tien', 'mat', 'lau', 'ngay', 'thoi', 'han',
+    'hoan', 'thanh', 'giay', 'to', 'ho', 'so', 'mau', 'don', 'khai', 'lam', 'sao',
+    'nhu', 'the', 'nao', 'can', 'gi', 'cho', 'cua', 'nay', 'thu', 'tuc', 'nop',
+    'dau', 'ban', 'xin', 'hoi', 've', 'va', 'hoac', 'hay', 'duoc', 'khong', 'co',
+    'phai', 'cach', 'thuc', 'cac', 'buoc', 'quy', 'trinh', 'dinh', 'cu', 'phap',
+    'ly', 'nguoi', 'muon', 'biet', 'chi', 'gium', 'chau', 'bac', 'em', 'anh', 'voi',
+    'trong', 'tai', 'phuong', 'ubnd', 'tra', 'ket', 'qua', 'la', 'het', 'nhung',
+}
+
+EXTERNAL_PROCEDURE_PATTERNS = [
+    'so do', 'cap so do', 'lam so do', 'so hong', 'sang ten dat', 'tach thua',
+    'bien dong dat dai', 'chuyen muc dich su dung dat', 'giay chung nhan quyen su dung dat',
+    'lam can cuoc', 'cap can cuoc', 'doi can cuoc', 'cap lai cccd', 'lam the cccd', 'lam cccd', 'the can cuoc',
+    'ho chieu', 'passport', 'visa', 'xuat nhap canh',
+    'bang lai xe', 'giay phep lai xe', 'dang ky xe', 'bien so xe', 'sang ten xe',
+    'tam tru', 'thuong tru', 'tach ho khau', 'nhap khau', 'xac nhan cu tru',
+    'ly lich tu phap', 'bao hiem that nghiep', 'thai san', 'om dau',
+    'thue thu nhap', 'ma so thue', 'di chuc', 'thua ke', 'ly hon',
+    'tranh chap', 'khieu nai', 'to cao', 'thanh lap cong ty', 'doanh nghiep',
+]
+
+EXTRA_OUT_OF_SYSTEM_PATTERNS = [
+    'ngoai quy dinh', 'ngoai danh muc', 'ngoai he thong', 'ngoai thu tuc',
+    'hoi them', 'giai thich them', 'tu van them', 'truong hop dac biet',
+    'ngoai le', 'chua ket hon', 'chua dang ky ket hon', 'khong co giay chung sinh', 'mat giay chung sinh',
+    'mat ban chinh', 'nguoi nuoc ngoai', 'o tinh khac', 'uy quyen tu xa',
+    'ly than', 'tai san chung', 'tai san rieng', 'tranh chap',
+]
 
 
 def remove_vietnamese_tones(text: str) -> str:
@@ -30,11 +61,74 @@ def _format_number_ranges_for_speech(text: str) -> str:
     return re.sub(r'(\d+)\s*[-–]\s*(\d+)', r'từ \1 đến \2', text)
 
 
+def _detect_focus(norm_query: str) -> str:
+    if re.search(r'(mau don|form|to khai|bieu mau|mau gi|giay to|ho so|mang gi|chuan bi gi)', norm_query):
+        return 'forms'
+    if re.search(r'(bieu phi|le phi|muc thu|bao nhieu tien|mat phi|mien phi|bao lau|may ngay|thoi han|hoan thanh|tra ket qua)', norm_query):
+        return 'fee_duration'
+    if re.search(r'(cach thuc|cac buoc|quy trinh|lam sao|nhu the nao|truc tuyen|online)', norm_query):
+        return 'steps'
+    if re.search(r'(quy dinh|can cu|phap ly|luat|nghi dinh|thong tu|quyet dinh)', norm_query):
+        return 'legal'
+    if re.search(r'(o dau|o nao|ban nao|ban so|ai tiep nhan|can bo nao|gap ai)', norm_query):
+        return 'counter'
+    return 'general'
+
+
+def _is_explicit_external_procedure(norm_query: str) -> bool:
+    has_ward_anchor = bool(
+        re.search(
+            r'(chung thuc|sao y|cong chung|xac nhan hon nhan|tinh trang hon nhan|doc than|khai sinh|khai tu|cai dat vneid|kich hoat vneid|nop ho so truc tuyen)',
+            norm_query,
+        )
+    )
+    if has_ward_anchor:
+        strict_external = bool(
+            re.search(
+                r'(cap so do|lam so do|sang ten dat|bien dong dat dai|lam can cuoc|cap can cuoc|doi can cuoc|cap lai cccd|lam the cccd)',
+                norm_query,
+            )
+        )
+        if not strict_external:
+            return False
+    return any(p in norm_query for p in EXTERNAL_PROCEDURE_PATTERNS)
+
+
+def _find_matching_faq(norm_query: str, services: List[Dict[str, Any]]) -> Optional[Tuple[Dict[str, Any], Dict[str, str]]]:
+    query_tokens = [t for t in norm_query.split() if len(t) > 1 and t not in GENERIC_STOPWORDS]
+    if len(query_tokens) < 2:
+        return None
+
+    best_ratio = 0.0
+    best_pair: Optional[Tuple[Dict[str, Any], Dict[str, str]]] = None
+
+    for srv in services:
+        for item in (srv.get('faq') or []):
+            q_text = item.get('question') or ''
+            a_text = item.get('answer') or ''
+            if not q_text or not a_text:
+                continue
+            norm_faq = remove_vietnamese_tones(q_text)
+            if norm_faq == norm_query or (len(norm_query) > 10 and norm_query in norm_faq):
+                return srv, {'question': q_text, 'answer': a_text}
+            faq_tokens = [t for t in norm_faq.split() if len(t) > 1 and t not in GENERIC_STOPWORDS]
+            if not faq_tokens:
+                continue
+            overlap = sum(1 for t in query_tokens if t in faq_tokens)
+            ratio = overlap / max(len(faq_tokens), len(query_tokens))
+            if overlap >= 3 and ratio >= 0.55 and ratio > best_ratio:
+                best_ratio = ratio
+                best_pair = (srv, {'question': q_text, 'answer': a_text})
+
+    return best_pair
+
+
 def _format_structured_from_service(
     srv: Dict[str, Any],
     counters: List[Dict[str, Any]],
     officers: List[Dict[str, Any]],
     focus: str = 'general',
+    faq_override: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
     matched_counter = next(
         (c for c in counters if c.get('id') == srv.get('counterId')),
@@ -65,75 +159,93 @@ def _format_structured_from_service(
             continue
         parts = [d_name]
         if d.get('sampleFormName'):
-            parts.append(f"Mẫu quy định: {d['sampleFormName']}")
+            parts.append(f"(Mẫu: {d['sampleFormName']})")
         tag = 'Bắt buộc' if d.get('isRequired') else 'Nếu có'
-        orig = 'Bản chính' if d.get('isOriginal') else 'Bản sao'
-        parts.append(f"({tag}, {orig})")
+        orig = 'Bản chính' if d.get('isOriginal') else 'Bản sao/photo'
+        parts.append(f"[{tag}, {orig}]")
         if d.get('note'):
-            parts.append(f"- {d['note']}")
+            parts.append(f"— {d['note']}")
         required_forms_and_docs.append(' '.join(parts))
 
     if not required_forms_and_docs:
         required_forms_and_docs = ['Mang theo Căn cước công dân gắn chip bản chính để cán bộ đối chiếu.']
 
-    # Nhắc hỗ trợ cho người cao tuổi tại Quầy Hướng dẫn & Khu Tiện ích
     required_forms_and_docs.append(
-        'Lưu ý cho người cao tuổi: Bác không cần tự tải hay in đơn ở nhà. Quầy Hướng dẫn (Đ/c Phạm Duy Đại) phát mẫu miễn phí và viết hộ tờ khai; Khu Tiện ích (Đ/c Mai Thị Thanh Tâm) hỗ trợ photo miễn phí.'
+        'Hỗ trợ miễn phí tại phường: Bác có thể bấm "In mẫu tờ khai chuẩn" ngay hoặc ghé Quầy Hướng dẫn (Đ/c Phạm Duy Đại) để được phát mẫu, viết hộ và Khu Tiện ích (Đ/c Mai Thị Thanh Tâm) photo miễn phí.'
     )
 
     steps = srv.get('steps', []) or []
     step_by_step = [
-        f"Bước {st.get('stepNumber', idx + 1)}: {st.get('title', '')}. {st.get('description', '')}".strip()
+        f"Bước {st.get('stepNumber', idx + 1)}: {st.get('title', '')} — {st.get('description', '')}".strip()
         for idx, st in enumerate(steps)
     ]
     if not step_by_step:
         step_by_step = [
-            f'Bước 1: Lấy số thứ tự tại Quầy Hướng dẫn (Đ/c Phạm Duy Đại).',
+            'Bước 1: Lấy số thứ tự tại Quầy Hướng dẫn (Đ/c Phạm Duy Đại).',
             f'Bước 2: Nộp hồ sơ tại {counter_code} (Bàn số {pos_num}) gặp {officer_raw}.',
             'Bước 3: Nhận giấy hẹn và nhận kết quả đúng thời hạn quy định.',
         ]
 
     legal_regs = srv.get('legalBasis') or [
-        'Luật và Nghị định hiện hành áp dụng tại Bộ phận Một cửa cấp xã/phường',
-        'Đề án 06 Chính phủ về sử dụng VNeID và liên thông dữ liệu dân cư',
+        'Luật và Nghị định hiện hành áp dụng tại Bộ phận Một cửa UBND Phường Sơn Trà',
     ]
 
     fee_raw = (srv.get('fee') or 'Theo quy định hiện hành').strip()
     duration_raw = (srv.get('processingDuration') or 'Theo quy định').strip()
     fee_spoken = _format_number_ranges_for_speech(fee_raw)
     duration_spoken = _format_number_ranges_for_speech(duration_raw)
-    fee_and_duration = f'Lệ phí: {fee_raw} · Thời hạn giải quyết: {duration_raw}'
+    fee_and_duration = f'Biểu phí: {fee_raw} · Thời gian hoàn thành: {duration_raw}'
 
     top_docs_spoken = ', '.join([d.get('name', '') for d in docs[:3] if d.get('name')])
     forms_list = [d.get('sampleFormName') for d in docs if d.get('sampleFormName')]
 
-    if focus == 'forms':
-        if forms_list:
-            forms_text = '; '.join(forms_list)
-            answer = (
-                f'Dạ thưa Bác, với thủ tục {clean_name}, Bác cần sử dụng mẫu tờ khai theo quy định là: {forms_text}. '
-                f'Bác không cần tự in hay viết trước ở nhà đâu ạ. Khi đến UBND phường, Bác ghé ngay Quầy Hướng dẫn gặp đồng chí Phạm Duy Đại để được phát mẫu miễn phí và viết hộ tờ khai, '
-                f'nếu cần photo giấy tờ thì Khu Tiện ích của đồng chí Mai Thị Thanh Tâm hỗ trợ photo miễn phí. '
-                f'Sau đó Bác nộp tại {counter_code}, Bàn số {pos_num} gặp {spoken_officer}.'
-            )
-        else:
-            answer = (
-                f'Dạ thưa Bác, thủ tục {clean_name} không yêu cầu mẫu đơn phức tạp hoặc sẽ được cán bộ hỗ trợ lập trực tiếp trên hệ thống. '
-                f'Bác chỉ cần mang theo {top_docs_spoken or "Căn cước công dân"} đến {counter_code}, Bàn số {pos_num} gặp {spoken_officer}. '
-                f'Nếu cần viết hộ hoặc photo giấy tờ, Quầy Hướng dẫn và Khu Tiện ích hỗ trợ hoàn toàn miễn phí cho Bác ạ.'
-            )
-    elif focus == 'fee_duration':
+    if faq_override:
         answer = (
-            f'Dạ thưa Bác, thủ tục {clean_name} có mức lệ phí là {fee_spoken}, thời hạn giải quyết là {duration_spoken}. '
+            f"Dạ thưa Bác, theo thông tin giải đáp trong hệ thống cho thủ tục {clean_name}: {faq_override['answer']} "
+            f"Thủ tục này tiếp nhận tại {counter_code}, Bàn số {pos_num} gặp {spoken_officer}, "
+            f"thời hạn giải quyết {duration_spoken}, mức phí là {fee_spoken}."
+        )
+        spoken_summary = f"{faq_override['answer']} Bác nộp tại {counter_code}, Bàn số {pos_num} gặp {spoken_officer}."
+    elif focus == 'forms':
+        forms_text = '; '.join(forms_list) if forms_list else 'cán bộ lập phiếu điện tử trực tiếp trên hệ thống'
+        answer = (
+            f'Dạ thưa Bác, hồ sơ giấy tờ cho thủ tục {clean_name} gồm: {top_docs_spoken or "CCCD gắn chip"}. '
+            f'Biểu mẫu sử dụng: {forms_text}. '
+            f'Bác có thể bấm nút In mẫu tờ khai chuẩn ngay trên màn hình hoặc đến Quầy Hướng dẫn gặp đồng chí Phạm Duy Đại để được phát mẫu và viết hộ miễn phí, '
+            f'sau đó nộp tại {counter_code}, Bàn số {pos_num} gặp {spoken_officer} ạ.'
+        )
+        spoken_summary = f'Thủ tục {clean_name} dùng biểu mẫu {forms_text}, tiếp nhận tại {counter_code} gặp {spoken_officer}.'
+    elif focus == 'fee_duration':
+        fee_phrase = (
+            f"{fee_spoken[0].lower() + fee_spoken[1:]}"
+            if re.match(r'^miễn\s+phí', fee_spoken, flags=re.IGNORECASE)
+            else f"mức phí là {fee_spoken}"
+        )
+        answer = (
+            f'Dạ thưa Bác, theo biểu phí và thời hạn niêm yết trong hệ thống cho thủ tục {clean_name}: '
+            f'thời gian hoàn thành là {duration_spoken}, {fee_phrase}. '
             f'Bác nộp hồ sơ tại {counter_code}, Bàn số {pos_num} gặp {spoken_officer} ạ.'
         )
+        spoken_summary = f'Thủ tục {clean_name} có thời gian hoàn thành {duration_spoken}, {fee_phrase}, nộp tại {counter_code}.'
     elif focus == 'steps':
-        first_steps = ' '.join(step_by_step[:3])
+        first_steps = '; '.join([f"Bước {st.get('stepNumber', i + 1)}: {st.get('title', '')}" for i, st in enumerate(steps[:3])])
         answer = (
-            f'Dạ thưa Bác, cách thức thực hiện thủ tục {clean_name} rất đơn giản ạ. '
-            f'Bác mang theo {top_docs_spoken or "Căn cước công dân"} đến {counter_code}, Bàn số {pos_num} gặp {spoken_officer}. '
-            f'{_format_number_ranges_for_speech(first_steps)} Thời hạn giải quyết là {duration_spoken}, {fee_spoken}.'
+            f'Dạ thưa Bác, quy trình thực hiện thủ tục {clean_name} gồm các bước: {_format_number_ranges_for_speech(first_steps)}. '
+            f'Thời gian giải quyết {duration_spoken}, mức phí {fee_spoken}. Bác đến {counter_code}, Bàn số {pos_num} gặp {spoken_officer} ạ.'
         )
+        spoken_summary = f'Quy trình {clean_name}: {_format_number_ranges_for_speech(first_steps)}. Nộp tại {counter_code}.'
+    elif focus == 'legal':
+        answer = (
+            f'Dạ thưa Bác, thủ tục {clean_name} trong hệ thống căn cứ theo các quy định: {"; ".join(legal_regs)}. '
+            f'Nơi tiếp nhận: {counter_code}, Bàn số {pos_num} gặp {spoken_officer}, thời hạn {duration_spoken}, lệ phí {fee_spoken}.'
+        )
+        spoken_summary = f'Thủ tục {clean_name} thực hiện theo {legal_regs[0]}.'
+    elif focus == 'counter':
+        answer = (
+            f'Dạ thưa Bác, thủ tục {clean_name} được tiếp nhận tại {counter_code}, Bàn số {pos_num} gặp {spoken_officer}. '
+            f'Thời hạn giải quyết {duration_spoken}, lệ phí {fee_spoken}.'
+        )
+        spoken_summary = f'Bác đến {counter_code}, Bàn số {pos_num} gặp {spoken_officer} để làm thủ tục {clean_name} ạ.'
     else:
         fee_phrase = (
             f"và được {fee_spoken[0].lower() + fee_spoken[1:]}"
@@ -143,20 +255,16 @@ def _format_structured_from_service(
         answer = (
             f'Dạ thưa Bác! Với thủ tục {clean_name}, Bác vui lòng đến {counter_code}, '
             f'Bàn số {pos_num} gặp {spoken_officer} để được tiếp nhận. '
-            f'Thời gian giải quyết là {duration_spoken} {fee_phrase}. '
+            f'Thời gian hoàn thành là {duration_spoken} {fee_phrase}. '
             f'Bác chuẩn bị các giấy tờ chính gồm: {top_docs_spoken or "Căn cước công dân"}. '
-            f'Nếu cần phát mẫu đơn hoặc viết hộ tờ khai, Quầy Hướng dẫn (đồng chí Phạm Duy Đại) hỗ trợ miễn phí ngay tại cửa ạ.'
+            f'Bác có thể bấm nút In mẫu tờ khai chuẩn ngay bên dưới ạ.'
         )
-
-    spoken_summary = (
-        f'Thưa Bác, thủ tục {clean_name} tiếp nhận tại {counter_code}, Bàn số {pos_num} gặp {spoken_officer}. '
-        f'Thời hạn {duration_spoken}, lệ phí {fee_spoken}.'
-    )
+        spoken_summary = f'Thủ tục {clean_name} tiếp nhận tại {counter_code}, Bàn số {pos_num} gặp {spoken_officer}. Thời hạn {duration_spoken}, lệ phí {fee_spoken}.'
 
     follow_ups = [
-        f'Thủ tục {clean_name} dùng mẫu tờ khai nào?',
-        'Cần mang theo những giấy tờ gì?',
-        'Lệ phí và thời gian trả kết quả bao lâu?',
+        f'Hồ sơ giấy tờ & mẫu đơn của {clean_name}?',
+        f'Thời gian hoàn thành & biểu phí {clean_name}?',
+        f'Quy trình các bước thực hiện {clean_name}?',
     ]
 
     return {
@@ -213,8 +321,9 @@ def _try_gemini_if_configured(
     prompt = (
         f"Bạn là Trợ lý AI Hướng dẫn Thủ tục Hành chính Công thân thiện cho người cao tuổi tại UBND {ward.get('name', 'Phường Sơn Trà')} "
         f"({ward.get('address', '')}, Hotline: {ward.get('hotline', '')}).\n"
+        f"Vai trò chuyên biệt: Hệ thống chỉ gọi bạn khi người dân hỏi thêm thông tin MỞ RỘNG hoặc các thủ tục, quy định NGOÀI danh mục 15 thủ tục chuẩn đã có sẵn.\n"
         f"Luôn xưng 'cháu', gọi 'Bác', văn bản thuần KHÔNG Markdown (không **, *, #), ghi khoảng số bằng chữ 'từ ... đến ...'.\n"
-        f"Dữ liệu thủ tục của phường:\n" + '\n'.join(services_lines) + "\n\n"
+        f"Dữ liệu thủ tục sẵn có tại phường:\n" + '\n'.join(services_lines) + "\n\n"
         + (f"Lịch sử hỏi đáp:\n{history_block}\n\n" if history_block else '')
         + f"Câu hỏi hiện tại của Bác: {query_text}\n"
         "Trả về đúng 1 JSON object có các khóa: answer (string), spokenSummary (string), matchedServiceId (string), "
@@ -226,11 +335,10 @@ def _try_gemini_if_configured(
         'contents': [{'parts': [{'text': prompt}]}],
         'generationConfig': {
             'responseMimeType': 'application/json',
-            'temperature': 0.2,
         },
     }
 
-    url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+    url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent'
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode('utf-8'),
@@ -269,75 +377,17 @@ def _try_gemini_if_configured(
             'suggestedQuestions': parsed.get('followUpSuggestions') or [],
         }
     except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, KeyError, ValueError, OSError):
-        # Khi chạy offline / mất mạng, tự động chuyển về tra cứu SQLite tại chỗ
         return None
 
 
-def analyze_citizen_speech(
-    query_text: str,
-    services: List[Dict[str, Any]],
-    counters: List[Dict[str, Any]],
-    officers: List[Dict[str, Any]],
-    ward: Dict[str, Any],
-    active_service_id: Optional[str] = None,
-    history: Optional[List[Dict[str, str]]] = None,
-) -> Dict[str, Any]:
-    norm_query = remove_vietnamese_tones(query_text)
-
-    # 1. Kiểm tra xác nhận đã hiểu / cảm ơn
-    confirmation_keywords = [
-        'da ro', 'da hieu', 'hieu roi', 'cam on', 'cam on chau', 'cam on em',
-        'biet roi', 'duoc roi', 'xong roi', 'khong can nua', 'thoi duoc roi',
-    ]
-    if any(k in norm_query for k in confirmation_keywords):
-        msg = (
-            'Dạ vâng, cháu rất vui vì đã hỗ trợ được Bác! '
-            'Kính chúc Bác luôn dồi dào sức khỏe và một ngày thật nhiều niềm vui. '
-            'Bác có thể bấm đóng cửa sổ hoặc hỏi tiếp bất cứ lúc nào ạ.'
-        )
-        return {
-            'mode': 'offline_sqlite',
-            'answer': msg,
-            'spokenSummary': msg,
-            'spokenResponse': msg,
-            'matchedServiceId': '',
-            'counterInfo': '',
-            'requiredFormsAndDocs': [],
-            'stepByStepGuide': [],
-            'feeAndDuration': '',
-            'legalRegulations': [],
-            'followUpSuggestions': [
-                'Làm giấy khai sinh cho cháu',
-                'Thủ tục trợ cấp người cao tuổi',
-                'Chứng thực bản sao căn cước',
-            ],
-            'service': None,
-            'counter': None,
-            'officer': None,
-            'isConfirmation': True,
-            'suggestedQuestions': [],
-        }
-
-    # 2. Nếu có kết nối mạng và cấu hình GEMINI_API_KEY trên máy chủ, ưu tiên hỏi Gemini;
-    # nếu không có mạng / không có khóa, tự động chuyển ngay sang bộ tra cứu SQLite tại chỗ.
-    gemini_result = _try_gemini_if_configured(
-        query_text=query_text,
-        history=history or [],
-        services=services,
-        counters=counters,
-        ward=ward,
-    )
-    if gemini_result and gemini_result.get('answer'):
-        return gemini_result
-
-    # 3. Các thủ tục ngoài thẩm quyền UBND phường (trả lời đúng quy định Nhà nước, không bịa ô tiếp nhận)
-    if any(w in norm_query for w in ['lam can cuoc', 'cap can cuoc', 'doi can cuoc', 'cccd gan chip', 'the can cuoc']):
+def _offline_external_fallback(norm_query: str, services: List[Dict[str, Any]]) -> Dict[str, Any]:
+    if any(w in norm_query for w in ['lam can cuoc', 'cap can cuoc', 'doi can cuoc', 'cap lai cccd', 'lam the cccd', 'lam cccd', 'the can cuoc']):
         msg = (
             'Dạ thưa Bác, thủ tục cấp mới, cấp đổi hoặc cấp lại thẻ Căn cước và tài khoản định danh VNeID mức 2 '
             'thuộc thẩm quyền của cơ quan Công an (Công an phường hoặc điểm cấp Căn cước Công an thành phố), '
             'không tiếp nhận tại Bộ phận Một cửa UBND phường ạ. '
-            'Tuy nhiên nếu Bác cần cài đặt, kích hoạt hoặc hướng dẫn nộp hồ sơ trực tuyến bằng VNeID tại phường, '
-            'Bác có thể đến Quầy Hướng dẫn gặp đồng chí Phạm Duy Đại hoặc Quầy Hỗ trợ Số hóa gặp đồng chí Nguyễn Văn Minh để được giúp đỡ miễn phí ạ.'
+            'Nếu Bác cần cài đặt, kích hoạt hoặc hướng dẫn nộp hồ sơ trực tuyến bằng VNeID tại phường, '
+            'Bác có thể đến Quầy Hướng dẫn gặp đồng chí Phạm Duy Đại hoặc Ô số 6 gặp đồng chí Phạm Thị Thái Nguyên để được giúp đỡ miễn phí ạ.'
         )
         return {
             'mode': 'offline_sqlite',
@@ -372,7 +422,7 @@ def analyze_citizen_speech(
             'suggestedQuestions': [],
         }
 
-    if any(w in norm_query for w in ['so do', 'cap so do', 'sang ten dat', 'giay chung nhan quyen su dung dat', 'bien dong dat dai']):
+    if any(w in norm_query for w in ['so do', 'cap so do', 'lam so do', 'so hong', 'sang ten dat', 'tach thua', 'bien dong dat dai', 'giay chung nhan quyen su dung dat']):
         msg = (
             'Dạ thưa Bác, thủ tục cấp Giấy chứng nhận quyền sử dụng đất (Sổ đỏ) lần đầu hoặc đăng ký biến động, sang tên nhà đất '
             'thuộc thẩm quyền tiếp nhận của Văn phòng Đăng ký đất đai / Chi nhánh Văn phòng Đăng ký đất đai khu vực và cơ quan có thẩm quyền theo Luật Đất đai 2024. '
@@ -411,24 +461,106 @@ def analyze_citizen_speech(
             'suggestedQuestions': [],
         }
 
-    # 4. Nhận diện trọng tâm câu hỏi (mẫu đơn, lệ phí/thời hạn, hay quy trình)
-    focus = 'general'
-    if any(w in norm_query for w in ['mau don', 'form', 'to khai', 'bieu mau', 'mau gi', 'giay to']):
-        focus = 'forms'
-    elif any(w in norm_query for w in ['le phi', 'bao nhieu tien', 'mat phi', 'mien phi', 'bao lau', 'may ngay', 'thoi han']):
-        focus = 'fee_duration'
-    elif any(w in norm_query for w in ['cach thuc', 'cac buoc', 'quy trinh', 'lam sao', 'nhu the nao']):
-        focus = 'steps'
-
-    # 5. Đối chiếu thủ tục trong SQLite (loại bỏ các từ hỏi chung chung để tránh khớp nhầm)
-    generic_stopwords = {
-        'le', 'phi', 'bao', 'nhieu', 'tien', 'mat', 'lau', 'ngay', 'thoi', 'han',
-        'giay', 'to', 'mau', 'don', 'bieu', 'khai', 'lam', 'sao', 'nhu', 'the',
-        'nao', 'can', 'gi', 'cho', 'cua', 'nay', 'thu', 'tuc', 'nop', 'dau',
-        'ban', 'so', 'xin', 'hoi', 've', 'va', 'hoac', 'hay', 'duoc', 'khong',
-        'co', 'phai', 'cach', 'thuc', 'cac', 'buoc', 'quy', 'trinh',
+    fallback_msg = (
+        'Dạ thưa Bác! Nội dung Bác hỏi nằm ngoài danh mục 15 thủ tục và quy định sẵn có của phường '
+        '(và máy Kiosk đang chạy chế độ Offline chưa kết nối mạng tới Gemini AI). '
+        'Bác vui lòng ghé Quầy Hướng dẫn (đồng chí Phạm Duy Đại) để được cán bộ chỉ dẫn trực tiếp đúng cơ quan có thẩm quyền, '
+        'hoặc chạm vào một trong các thủ tục sẵn có của phường bên dưới ạ.'
+    )
+    return {
+        'mode': 'offline_sqlite',
+        'answer': fallback_msg,
+        'spokenSummary': fallback_msg,
+        'spokenResponse': fallback_msg,
+        'matchedServiceId': '',
+        'counterInfo': 'Quầy Hướng dẫn (Đ/c Phạm Duy Đại) hỗ trợ chỉ dẫn miễn phí',
+        'requiredFormsAndDocs': [],
+        'stepByStepGuide': [],
+        'feeAndDuration': '',
+        'legalRegulations': [],
+        'followUpSuggestions': [
+            'Làm giấy khai sinh cho cháu cần giấy tờ và mẫu đơn gì?',
+            'Thủ tục trợ cấp hàng tháng cho người cao tuổi từ 70 đến 80 tuổi',
+            'Đăng ký kết hôn nộp ở đâu và mất bao lâu?',
+            'Chứng thực bản sao căn cước công dân hết bao nhiêu tiền?',
+            'Đăng ký hộ kinh doanh quán ăn, cửa hàng cần gì?',
+        ],
+        'service': None,
+        'counter': None,
+        'officer': None,
+        'isConfirmation': False,
+        'suggestedQuestions': [],
     }
-    tokens = [t for t in norm_query.split() if len(t) > 1 and t not in generic_stopwords]
+
+
+def analyze_citizen_speech(
+    query_text: str,
+    services: List[Dict[str, Any]],
+    counters: List[Dict[str, Any]],
+    officers: List[Dict[str, Any]],
+    ward: Dict[str, Any],
+    active_service_id: Optional[str] = None,
+    history: Optional[List[Dict[str, str]]] = None,
+) -> Dict[str, Any]:
+    norm_query = remove_vietnamese_tones(query_text)
+
+    # 1. Kiểm tra xác nhận đã hiểu / cảm ơn
+    confirmation_keywords = [
+        'da ro', 'da hieu', 'hieu roi', 'cam on', 'cam on chau', 'cam on em',
+        'biet roi', 'duoc roi', 'xong roi', 'khong can nua', 'thoi duoc roi',
+    ]
+    if any(k in norm_query for k in confirmation_keywords) and len(norm_query.split()) <= 10:
+        msg = (
+            'Dạ vâng, cháu rất vui vì đã hỗ trợ được Bác! '
+            'Kính chúc Bác luôn dồi dào sức khỏe và một ngày thật nhiều niềm vui. '
+            'Bác có thể bấm đóng cửa sổ hoặc hỏi tiếp bất cứ lúc nào ạ.'
+        )
+        return {
+            'mode': 'offline_sqlite',
+            'answer': msg,
+            'spokenSummary': msg,
+            'spokenResponse': msg,
+            'matchedServiceId': '',
+            'counterInfo': '',
+            'requiredFormsAndDocs': [],
+            'stepByStepGuide': [],
+            'feeAndDuration': '',
+            'legalRegulations': [],
+            'followUpSuggestions': [
+                'Làm giấy khai sinh cho cháu',
+                'Thủ tục trợ cấp người cao tuổi',
+                'Chứng thực bản sao căn cước',
+            ],
+            'service': None,
+            'counter': None,
+            'officer': None,
+            'isConfirmation': True,
+            'suggestedQuestions': [],
+        }
+
+    # 2. Khớp trực tiếp Câu hỏi thường gặp (FAQ) lưu trong hệ thống -> trả lời từ SQLite, KHÔNG dùng Gemini
+    faq_pair = _find_matching_faq(norm_query, services)
+    if faq_pair:
+        srv, faq_item = faq_pair
+        return _format_structured_from_service(srv, counters, officers, focus='faq', faq_override=faq_item)
+
+    # 3. Các thủ tục NGOÀI danh mục hệ thống (Sổ đỏ, Căn cước mới, Hộ chiếu, Bằng lái xe, Tạm trú...)
+    # -> Chỉ lúc này mới thử gọi Gemini AI (nếu online & có key); nếu offline trả về hướng dẫn SQLite tại chỗ.
+    if _is_explicit_external_procedure(norm_query):
+        gemini_result = _try_gemini_if_configured(
+            query_text=query_text,
+            history=history or [],
+            services=services,
+            counters=counters,
+            ward=ward,
+        )
+        if gemini_result and gemini_result.get('answer'):
+            return gemini_result
+        return _offline_external_fallback(norm_query, services)
+
+    # 4. Đối chiếu toàn bộ 15 thủ tục trong SQLite (hồ sơ giấy tờ, biểu phí, thời gian hoàn thành, quy trình, quy định)
+    focus = _detect_focus(norm_query)
+    tokens = [t for t in norm_query.split() if len(t) > 1 and t not in GENERIC_STOPWORDS]
     best_match: Optional[Dict[str, Any]] = None
     highest_score = 0
 
@@ -438,6 +570,7 @@ def analyze_citizen_speech(
         norm_summary = remove_vietnamese_tones(srv.get('summary', ''))
         keywords = srv.get('searchKeywords', [])
         norm_keywords = ' '.join(remove_vietnamese_tones(k) for k in keywords)
+        norm_docs = ' '.join(remove_vietnamese_tones(d.get('name', '')) for d in (srv.get('requiredDocuments') or []))
         code = (srv.get('code') or '').lower()
 
         if len(norm_query) >= 4 and norm_query in norm_name:
@@ -456,52 +589,108 @@ def analyze_citizen_speech(
                 score += 5
             if tok in norm_summary:
                 score += 2
+            if tok in norm_docs:
+                score += 2
 
         srv_id = srv.get('id', '')
-        if any(w in norm_query for w in ['khai sinh', 'sinh con', 'chau moi sinh', 'giay khai sinh']) and srv_id == 'srv-khai-sinh':
-            score += 50
-        if any(w in norm_query for w in ['ket hon', 'lay vo', 'lay chong']) and srv_id == 'srv-ket-hon':
-            score += 50
-        if any(w in norm_query for w in ['khai tu', 'nguoi mat', 'qua doi', 'mai tang', 'chung tu']) and srv_id == 'srv-khai-tu':
-            score += 50
-        if any(w in norm_query for w in ['cong chung', 'sao y', 'sao i', 'photo cong chung', 'chung thuc ban sao']) and srv_id == 'srv-chung-thuc-ban-sao':
-            score += 45
-        if any(w in norm_query for w in ['chu ky', 'so yeu ly lich', 'uy quyen', 'nhan luong huu']) and srv_id == 'srv-chung-thuc-chu-ky':
-            score += 45
-        if any(w in norm_query for w in ['doc than', 'tinh trang hon nhan', 'mua dat', 'vay von']) and srv_id == 'srv-xac-nhan-hon-nhan':
-            score += 45
-        if any(w in norm_query for w in ['ho kinh doanh', 'mo quan', 'tap hoa', 'buon ban', 'cua hang']) and srv_id == 'srv-ho-kinh-doanh-moi':
-            score += 45
-        if any(w in norm_query for w in ['an toan thuc pham', 'attp', 've sinh quan an']) and srv_id == 'srv-an-toan-thuc-pham':
-            score += 45
-        if any(w in norm_query for w in ['70 tuoi', '75 tuoi', '80 tuoi', 'nguoi gia', 'tro cap xa hoi', 'nguoi cao tuoi', 'huu tri xa hoi']) and srv_id == 'srv-tro-cap-nguoi-cao-tuoi':
+        if re.search(r'(khai sinh|sinh con|chau moi sinh|giay khai sinh|lam khai sinh)', norm_query) and srv_id == 'srv-khai-sinh':
             score += 55
-        if any(w in norm_query for w in ['huu tri', 'luong huu', 'bao hiem xa hoi', 'bhxh', 'tuat']) and srv_id == 'srv-huu-tri':
+        if re.search(r'(ket hon|lay vo|lay chong|dang ky ket hon)', norm_query) and srv_id == 'srv-ket-hon':
+            score += 55
+        if re.search(r'(khai tu|nguoi mat|qua doi|mai tang|chung tu|bao tu)', norm_query) and srv_id == 'srv-khai-tu':
+            score += 55
+        if re.search(r'(cong chung|sao y|sao i|photo cong chung|chung thuc ban sao)', norm_query) and srv_id == 'srv-chung-thuc-ban-sao':
             score += 50
-        if any(w in norm_query for w in ['khuyet tat', 'tan tat', 'da cam']) and srv_id == 'srv-tro-cap-khuyet-tat':
-            score += 45
-        if any(w in norm_query for w in ['hoc phi', 'mien giam', 'sinh vien']) and srv_id == 'srv-mien-giam-hoc-phi':
-            score += 45
-        if any(w in norm_query for w in ['thuoc la', 'ruou', 'bia']) and srv_id == 'srv-ban-le-thuoc-la-ruou':
-            score += 45
-        if any(w in norm_query for w in ['vneid', 'vi en ai di', 'dinh danh', 'online', 'nop tren mang']) and srv_id == 'srv-ho-tro-vneid-dvc':
+        if re.search(r'(chu ky|so yeu ly lich|uy quyen|chung thuc chu ky)', norm_query) and srv_id == 'srv-chung-thuc-chu-ky':
+            score += 50
+        if re.search(r'(doc than|tinh trang hon nhan|xac nhan hon nhan)', norm_query) and srv_id == 'srv-xac-nhan-hon-nhan':
+            score += 50
+        if re.search(r'(ton giao|tin nguong|le hoi|sinh hoat tap trung)', norm_query) and srv_id == 'srv-ton-giao-sinh-hoat':
+            score += 55
+        if re.search(r'(ho kinh doanh|mo quan|tap hoa|buon ban|cua hang|kinh doanh ca the)', norm_query) and srv_id == 'srv-ho-kinh-doanh-moi':
+            score += 50
+        if re.search(r'(an toan thuc pham|attp|ve sinh quan an|ve sinh thuc pham)', norm_query) and srv_id == 'srv-an-toan-thuc-pham':
+            score += 55
+        if re.search(r'(70 tuoi|75 tuoi|80 tuoi|nguoi gia|tro cap xa hoi|nguoi cao tuoi|tro cap nguoi cao)', norm_query) and srv_id == 'srv-tro-cap-nguoi-cao-tuoi':
+            score += 55
+        if re.search(r'(huu tri|luong huu|bao hiem xa hoi|bhxh|tuat)', norm_query) and srv_id == 'srv-huu-tri':
+            score += 55
+        if re.search(r'(khuyet tat|tan tat|da cam|muc do khuyet tat)', norm_query) and srv_id == 'srv-tro-cap-khuyet-tat':
+            score += 55
+        if re.search(r'(hoc phi|mien giam|sinh vien|chi phi hoc tap)', norm_query) and srv_id == 'srv-mien-giam-hoc-phi':
+            score += 55
+        if re.search(r'(thuoc la|ban le ruou|ban ruou|ruou bia)', norm_query) and srv_id == 'srv-ban-le-thuoc-la-ruou':
+            score += 55
+        if re.search(r'(vneid|vi en ai di|dinh danh muc 2|cai dat vneid|nop truc tuyen|dich vu cong truc tuyen)', norm_query) and srv_id == 'srv-ho-tro-vneid-dvc':
             score += 50
 
         if score > highest_score:
             highest_score = score
             best_match = srv
 
-    # Nếu câu hỏi là câu hỏi tiếp nối (ví dụ: "mẫu đơn gì?", "lệ phí bao nhiêu?") và không nêu tên thủ tục khác -> dùng active_service_id
-    if active_service_id and focus != 'general' and (not best_match or highest_score < 25):
+    # Hỗ trợ câu hỏi nối tiếp về cùng thủ tục đang trao đổi
+    if active_service_id and focus != 'general' and (not best_match or highest_score < 20):
         active_srv = next((s for s in services if s.get('id') == active_service_id), None)
         if active_srv:
-            return _format_structured_from_service(active_srv, counters, officers, focus=focus)
+            best_match = active_srv
+            highest_score = max(highest_score, 30)
 
-    if best_match and highest_score >= 10:
+    if best_match and highest_score >= 12:
+        asks_extra = (
+            any(p in norm_query for p in EXTRA_OUT_OF_SYSTEM_PATTERNS)
+            and focus not in {'fee_duration', 'forms', 'legal', 'counter'}
+        )
+        if asks_extra:
+            gemini_result = _try_gemini_if_configured(
+                query_text=query_text,
+                history=history or [],
+                services=services,
+                counters=counters,
+                ward=ward,
+            )
+            if gemini_result and gemini_result.get('answer'):
+                return gemini_result
+        # Truy vấn trực tiếp từ SQLite hệ thống, KHÔNG gọi Gemini
         return _format_structured_from_service(best_match, counters, officers, focus=focus)
 
-    # 6. Quầy hướng dẫn / lấy số / viết hộ đơn
-    if any(w in norm_query for w in ['so thu tu', 'viet don', 'viet ho', 'gap ai dau tien', 'huong dan', 'mau don', 'to khai']):
+    # 5. Quầy hướng dẫn / Khu tiện ích / Giờ làm việc phường -> Trả lời từ SQLite, KHÔNG gọi Gemini
+    has_guide = bool(re.search(r'(so thu tu|viet don|viet ho|gap ai dau tien|huong dan)', norm_query))
+    has_facility = bool(re.search(r'(photo|sao chup|nuoc uong|kinh lup)', norm_query))
+
+    if has_guide and has_facility:
+        guide_counter = next((c for c in counters if c.get('id') == 'counter-guide'), counters[0] if counters else {})
+        msg = (
+            'Dạ thưa Bác! Nếu mắt kém chưa viết được tờ khai, Bác ghé Quầy Hướng dẫn ngay cửa vào gặp đồng chí Phạm Duy Đại '
+            'để được phát mẫu và viết hộ miễn phí; còn cần photocopy giấy tờ thì ghé Khu Tiện ích gặp đồng chí Mai Thị Thanh Tâm '
+            'để được photo hoàn toàn miễn phí ạ!'
+        )
+        return {
+            'mode': 'offline_sqlite',
+            'answer': msg,
+            'spokenSummary': msg,
+            'spokenResponse': msg,
+            'matchedServiceId': '',
+            'counterInfo': 'Quầy Hướng dẫn (Đ/c Phạm Duy Đại) & Khu Tiện ích (Đ/c Mai Thị Thanh Tâm)',
+            'requiredFormsAndDocs': ['Mang theo CCCD gắn chip hoặc giấy tờ bản chính để được viết hộ và photocopy miễn phí.'],
+            'stepByStepGuide': [
+                'Bước 1: Ghé Quầy Hướng dẫn (Đ/c Phạm Duy Đại) nhận mẫu đơn, viết hộ và lấy số thứ tự.',
+                'Bước 2: Ghé Khu Tiện ích (Đ/c Mai Thị Thanh Tâm) photocopy miễn phí nếu cần.',
+            ],
+            'feeAndDuration': 'Hoàn toàn miễn phí tại Quầy Hướng dẫn & Khu Tiện ích.',
+            'legalRegulations': ['Mô hình Bộ phận Một cửa thân thiện UBND Phường Sơn Trà'],
+            'followUpSuggestions': [
+                'Làm giấy khai sinh cho cháu cần giấy tờ gì?',
+                'Thủ tục trợ cấp người cao tuổi (70 - 80 tuổi)',
+                'Chứng thực bản sao căn cước công dân hết bao nhiêu tiền?',
+            ],
+            'service': None,
+            'counter': guide_counter,
+            'officer': None,
+            'isConfirmation': False,
+            'suggestedQuestions': [],
+        }
+
+    if has_guide:
         guide_counter = next((c for c in counters if c.get('id') == 'counter-guide'), counters[0] if counters else {})
         guide_officer = next((o for o in officers if o.get('counterId') == 'counter-guide'), None)
         msg = (
@@ -523,10 +712,9 @@ def analyze_citizen_speech(
             'stepByStepGuide': [
                 'Bước 1: Ghé Quầy Hướng dẫn ngay cửa vào gặp Đ/c Phạm Duy Đại.',
                 'Bước 2: Nêu nhu cầu để được phát mẫu tờ khai, viết hộ (nếu cần) và bấm số thứ tự.',
-                'Bước 3: Ngồi chờ tại ghế chờ và vào đúng Ô tiếp nhận khi được gọi số.',
             ],
             'feeAndDuration': 'Hỗ trợ hướng dẫn, viết hộ và lấy số hoàn toàn miễn phí.',
-            'legalRegulations': ['Quy chế thực hiện cơ chế một cửa, một cửa liên thông theo Nghị định 61/2018/NĐ-CP'],
+            'legalRegulations': ['Quy chế thực hiện cơ chế một cửa tại UBND Phường Sơn Trà'],
             'followUpSuggestions': [
                 'Làm giấy khai sinh cho cháu',
                 'Thủ tục trợ cấp người cao tuổi (70 - 80 tuổi)',
@@ -539,8 +727,7 @@ def analyze_citizen_speech(
             'suggestedQuestions': [],
         }
 
-    # 7. Khu tiện ích / photo miễn phí
-    if any(w in norm_query for w in ['photo', 'sao chup', 'nuoc uong', 'kinh lup']):
+    if has_facility:
         facility_counter = next((c for c in counters if c.get('id') == 'counter-facility'), counters[0] if counters else {})
         facility_officer = next((o for o in officers if o.get('counterId') == 'counter-facility'), None)
         msg = (
@@ -570,41 +757,44 @@ def analyze_citizen_speech(
             'suggestedQuestions': [],
         }
 
-    # 8. Chưa nhận diện rõ -> gợi ý các câu hỏi thường gặp
-    fallback_msg = (
-        'Dạ thưa Bác! Cháu chưa nhận diện rõ thủ tục Bác đang hỏi. '
-        'Bác có thể bấm vào micro nói rõ tên việc cần làm (ví dụ: "Làm giấy khai sinh", "Trợ cấp người cao tuổi 70 tuổi", "Đăng ký kết hôn", "Chứng thực căn cước") '
-        'hoặc chạm vào một trong các câu hỏi mẫu bên dưới để cháu hướng dẫn ngay ạ!'
+    if re.search(r'(gio lam viec|may gio|mo cua|dong cua|dia chi|so dien thoai|hotline|thu bay|chu nhat)', norm_query):
+        msg = (
+            f"Dạ thưa Bác! Bộ phận Một cửa UBND {ward.get('name', 'Phường Sơn Trà')} đặt tại {ward.get('address', '')}. "
+            f"Giờ tiếp nhận hồ sơ: {ward.get('working_hours', 'Sáng 07h30 - 11h30 | Chiều 13h30 - 17h00')} (Thứ Bảy và Chủ Nhật nghỉ). "
+            f"Đường dây nóng hỗ trợ: {ward.get('hotline', '0913 415 457')} ạ."
+        )
+        return {
+            'mode': 'offline_sqlite',
+            'answer': msg,
+            'spokenSummary': msg,
+            'spokenResponse': msg,
+            'matchedServiceId': '',
+            'counterInfo': f"{ward.get('address', '')} · Hotline: {ward.get('hotline', '')}",
+            'requiredFormsAndDocs': [],
+            'stepByStepGuide': [],
+            'feeAndDuration': f"Giờ làm việc: {ward.get('working_hours', '')}",
+            'legalRegulations': [],
+            'followUpSuggestions': [
+                'Làm giấy khai sinh cho cháu cần giấy tờ gì?',
+                'Thủ tục trợ cấp người cao tuổi',
+                'Chứng thực bản sao căn cước công dân',
+            ],
+            'service': None,
+            'counter': None,
+            'officer': None,
+            'isConfirmation': False,
+            'suggestedQuestions': [],
+        }
+
+    # 6. Không khớp thủ tục và quy định sẵn có -> Hỏi mở rộng Gemini AI (nếu có mạng & API key), không có thì fallback offline
+    gemini_result = _try_gemini_if_configured(
+        query_text=query_text,
+        history=history or [],
+        services=services,
+        counters=counters,
+        ward=ward,
     )
-    return {
-        'mode': 'offline_sqlite',
-        'answer': fallback_msg,
-        'spokenSummary': fallback_msg,
-        'spokenResponse': fallback_msg,
-        'matchedServiceId': '',
-        'counterInfo': '',
-        'requiredFormsAndDocs': [],
-        'stepByStepGuide': [],
-        'feeAndDuration': '',
-        'legalRegulations': [],
-        'followUpSuggestions': [
-            'Làm giấy khai sinh cho cháu cần giấy tờ và mẫu đơn gì?',
-            'Thủ tục trợ cấp hàng tháng cho người cao tuổi từ 70 đến 80 tuổi',
-            'Đăng ký kết hôn nộp ở đâu và mất bao lâu?',
-            'Chứng thực bản sao căn cước công dân hết bao nhiêu tiền?',
-            'Làm thẻ Căn cước công dân hoặc VNeID ở đâu?',
-            'Đăng ký hộ kinh doanh quán ăn, cửa hàng cần gì?',
-        ],
-        'service': None,
-        'counter': None,
-        'officer': None,
-        'isConfirmation': False,
-        'suggestedQuestions': [
-            'Làm giấy khai sinh cho cháu',
-            'Thủ tục trợ cấp người cao tuổi (70 - 80 tuổi)',
-            'Đăng ký kết hôn',
-            'Chứng thực bản sao căn cước công dân',
-            'Đăng ký hộ kinh doanh quán ăn, cửa hàng',
-            'Làm thẻ Căn cước ở đâu?',
-        ],
-    }
+    if gemini_result and gemini_result.get('answer'):
+        return gemini_result
+
+    return _offline_external_fallback(norm_query, services)

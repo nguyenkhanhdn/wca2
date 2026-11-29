@@ -175,30 +175,21 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   }, []);
 
   const runLocalCatalogLookup = useCallback((rawQuestion: string) => {
+    const activeSrvId = [...turns].reverse().find((t) => t.matchedService)?.matchedService?.id;
     const localResult: AIAnalysisResult = analyzeCitizenSpeech(
       rawQuestion,
       currentWardServices,
       currentWardCounters,
       currentWardOfficers,
-      selectedWard
+      selectedWard,
+      activeSrvId
     );
 
     const turnId = `local-${Date.now()}`;
     const srv = localResult.service;
     const cnt = localResult.counter;
     const off = localResult.officer;
-
-    const syntheticData: GeminiStructuredAnswer = {
-      answer: localResult.spokenResponse,
-      spokenSummary: localResult.spokenResponse,
-      matchedServiceId: srv?.id || '',
-      counterInfo: cnt ? `${cnt.code} · Bàn số ${cnt.positionNumber} — ${cnt.officerName.replace(/\bĐ\/c\.?\s*/i, 'Đồng chí ')}` : 'Quầy Hướng dẫn (Đ/c Phạm Duy Đại)',
-      requiredFormsAndDocs: srv ? srv.requiredDocuments.map(d => `${d.name}${d.sampleFormName ? ` (${d.sampleFormName})` : ''}${d.note ? ` — ${d.note}` : ''}`) : [],
-      stepByStepGuide: srv ? srv.steps.map(st => `Bước ${st.stepNumber}: ${st.title} — ${st.description}`) : [],
-      feeAndDuration: srv ? `Lệ phí: ${srv.fee} · Thời hạn: ${srv.processingDuration}` : 'Hỗ trợ miễn phí tại Bộ phận Một cửa',
-      legalRegulations: srv?.legalBasis || [],
-      followUpSuggestions: localResult.suggestedQuestions.slice(0, 3)
-    };
+    const syntheticData = localResult.structuredAnswer;
 
     const newTurn: ConversationTurn = {
       id: turnId,
@@ -213,11 +204,11 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     setApiError(null);
     setTurns(prev => [...prev, newTurn]);
     if (accessibility.autoReadAloud) {
-      speakAI(syntheticData.spokenSummary, turnId);
+      speakAI(syntheticData.spokenSummary || syntheticData.answer, turnId);
     }
-  }, [currentWardServices, currentWardCounters, currentWardOfficers, selectedWard, accessibility.autoReadAloud, speakAI]);
+  }, [turns, currentWardServices, currentWardCounters, currentWardOfficers, selectedWard, accessibility.autoReadAloud, speakAI]);
 
-  const submitQuestion = useCallback(async (rawQuestion: string) => {
+  const submitQuestion = useCallback(async (rawQuestion: string, forceGemini = false) => {
     const cleanQ = rawQuestion.trim();
     if (!cleanQ || isLoadingRef.current) return;
 
@@ -231,17 +222,19 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     setMicError(null);
     setQuestionInput('');
 
-    // Check quick spoken goodbye confirmation
-    const localQuick = analyzeCitizenSpeech(
+    const activeSrvId = [...turns].reverse().find((t) => t.matchedService)?.matchedService?.id;
+    const localResult = analyzeCitizenSpeech(
       cleanQ,
       currentWardServices,
       currentWardCounters,
       currentWardOfficers,
-      selectedWard
+      selectedWard,
+      activeSrvId
     );
-    if (localQuick.isConfirmation) {
+
+    if (localResult.isConfirmation) {
       setIsConfirmedGoodbye(true);
-      speakAI(localQuick.spokenResponse, 'goodbye', () => {
+      speakAI(localResult.spokenResponse, 'goodbye', () => {
         goodbyeTimerRef.current = setTimeout(() => {
           stopAllSpeech();
           onClose();
@@ -251,6 +244,28 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       return;
     }
 
+    // Toàn bộ câu hỏi về thủ tục, hồ sơ giấy tờ, biểu phí, thời gian hoàn thành, quy trình & quy định sẵn có
+    // được truy vấn trực tiếp từ dữ liệu hệ thống, KHÔNG gọi đến Gemini AI.
+    if (!forceGemini && localResult.handledLocally) {
+      const turnId = `local-${Date.now()}`;
+      const newTurn: ConversationTurn = {
+        id: turnId,
+        question: cleanQ,
+        source: 'local',
+        geminiData: localResult.structuredAnswer,
+        matchedService: localResult.service,
+        matchedCounter: localResult.counter,
+        matchedOfficer: localResult.officer
+      };
+      setTurns(prev => [...prev, newTurn]);
+      if (accessibility.autoReadAloud) {
+        speakAI(localResult.structuredAnswer.spokenSummary || localResult.structuredAnswer.answer, turnId);
+      }
+      resetInactivityTimer();
+      return;
+    }
+
+    // Chỉ gọi Gemini AI khi hỏi thông tin NGOÀI các thủ tục và quy định có sẵn trong hệ thống
     isLoadingRef.current = true;
     setIsLoading(true);
 
@@ -684,12 +699,12 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                 <div className="space-y-3.5 max-w-7xl mx-auto">
                   {/* Friendly Greeting Banner */}
                   <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <h3 className="text-base sm:text-xl font-black text-slate-900">
                         Kính chào Bác! Bác cần hỏi thủ tục hay mẫu đơn gì hôm nay ạ?
                       </h3>
                       <p className={`text-slate-700 leading-snug ${textSizeClass}`}>
-                        Bác có thể <strong>chạm vào một ô gợi ý bên dưới</strong>, <strong>bấm nút Nói màu đỏ</strong> hoặc <strong>gõ câu hỏi</strong> vào khung phía dưới. Cháu sẽ giải thích thật rõ từng bước theo đúng quy định Nhà nước.
+                        Các câu hỏi về <strong>thủ tục, hồ sơ giấy tờ, biểu phí &amp; thời hạn</strong> trong danh mục được truy vấn tức thì từ <strong>dữ liệu hệ thống</strong>. <strong>Trợ lý Gemini AI</strong> chỉ được kích hoạt khi Bác hỏi thêm thông tin ngoài danh mục &amp; quy định có sẵn.
                       </p>
                     </div>
                     {isSpeakingState && (
@@ -707,7 +722,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                   {/* 6 Big Senior-Friendly One-Tap Question Cards */}
                   <div className="space-y-2.5">
                     <h4 className="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-wide">
-                      Chạm 1 lần vào vấn đề Bác đang quan tâm:
+                      Tra cứu nhanh từ dữ liệu hệ thống (Không dùng Gemini):
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       {QUICK_SENIOR_QUESTIONS.map((item, idx) => (
@@ -726,6 +741,29 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                           <p className="text-xs sm:text-sm text-slate-600 leading-snug">
                             "{item.question}"
                           </p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* External Questions Using Gemini AI */}
+                  <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+                    <span className="text-xs font-black text-amber-950 uppercase tracking-wide block">
+                      Hỏi thông tin ngoài danh mục &amp; quy định hệ thống (Kích hoạt Gemini AI):
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        'Làm sổ đỏ, sang tên nhà đất nộp ở đâu tại Đà Nẵng?',
+                        'Cấp đổi thẻ Căn cước công dân gắn chip ở đâu?',
+                        'Bố mẹ chưa đăng ký kết hôn thì làm giấy khai sinh cho con thế nào?'
+                      ].map((extQ, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => submitQuestion(extQ)}
+                          className="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs sm:text-sm font-bold transition-colors cursor-pointer text-left"
+                        >
+                          {extQ}
                         </button>
                       ))}
                     </div>
@@ -758,10 +796,14 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                         {/* Answer Header & Listen Button */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                           <div className="space-y-0.5">
-                            <span className="text-xs font-bold text-[#be111a] uppercase tracking-wide block">
+                            <span className={`inline-block text-xs font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded-lg mb-1 ${
+                              turn.source === 'gemini'
+                                ? 'bg-red-50 text-[#be111a] border border-red-200'
+                                : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                            }`}>
                               {turn.source === 'gemini'
-                                ? 'Trả lời từ Trợ lý AI · Căn cứ Dữ liệu Một cửa & Quy định Nhà nước'
-                                : 'Tra cứu nhanh từ Danh mục Một cửa tại chỗ'}
+                                ? 'Trợ lý Gemini AI · Tra cứu mở rộng ngoài dữ liệu hệ thống'
+                                : 'Truy vấn từ dữ liệu hệ thống · Không dùng Gemini'}
                             </span>
                             {turn.matchedService && (
                               <h3 className="text-lg sm:text-xl font-black text-slate-900">
@@ -945,7 +987,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                         )}
 
                         {/* Follow-up One-Tap Suggestions */}
-                        {data.followUpSuggestions.length > 0 && (
+                        {(data.followUpSuggestions.length > 0 || turn.source === 'local') && (
                           <div className="pt-3 border-t border-slate-100 space-y-2">
                             <span className="text-xs font-bold text-slate-500 uppercase tracking-wide block">
                               Bác có thể bấm hỏi tiếp:
@@ -962,6 +1004,22 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                                   {sug}
                                 </button>
                               ))}
+                              {turn.source === 'local' && (
+                                <button
+                                  type="button"
+                                  disabled={isLoading}
+                                  onClick={() => {
+                                    const prefix = turn.matchedService
+                                      ? `Hỏi thêm tình huống ngoài quy định về ${turn.matchedService.name}: `
+                                      : 'Hỏi thêm thông tin ngoài danh mục: ';
+                                    setQuestionInput(prefix);
+                                    inputRef.current?.focus();
+                                  }}
+                                  className="min-h-[44px] px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs sm:text-sm font-bold transition-colors cursor-pointer text-left"
+                                >
+                                  Hỏi thêm thông tin ngoài quy định (Gemini AI)...
+                                </button>
+                              )}
                             </div>
                           </div>
                         )}

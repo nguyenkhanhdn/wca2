@@ -289,14 +289,14 @@
           <div class="flex-1 space-y-1">
             <span class="text-xs font-extrabold text-[#be111a] uppercase tracking-wide block">Trợ lý Dịch vụ công Một cửa</span>
             <p id="ai-speech-bubble" class="text-sm sm:text-base font-bold text-slate-900 leading-snug">
-              Kính chào Bác! Cháu là Trợ lý Hỏi đáp Một cửa Phường Sơn Trà. Bác muốn hỏi về thủ tục nào, cần chuẩn bị giấy tờ hay mẫu tờ khai gì, Bác cứ bấm chọn câu hỏi bên dưới, gõ chữ hoặc bấm nút Micro để nói cho cháu nghe nhé ạ!
+              Kính chào Bác! Thông tin về thủ tục, hồ sơ giấy tờ, biểu phí và thời hạn trong hệ thống được truy vấn trực tiếp từ dữ liệu tại chỗ (không dùng Gemini). Trợ lý Gemini AI chỉ kích hoạt khi có mạng và Bác hỏi thêm thông tin ngoài danh mục &amp; quy định có sẵn.
             </p>
           </div>
         </div>
 
         <!-- 6 thẻ câu hỏi mẫu chạm 1 lần cho người cao tuổi -->
-        <div id="ai-quick-suggestions" class="space-y-2">
-          <span class="text-xs font-extrabold text-slate-600 uppercase tracking-wider block">Bác chạm vào 1 câu hỏi dưới đây để xem hướng dẫn ngay:</span>
+        <div id="ai-quick-suggestions" class="space-y-2.5">
+          <span class="text-xs font-extrabold text-slate-600 uppercase tracking-wider block">Tra cứu nhanh từ dữ liệu hệ thống (Không dùng Gemini):</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             <button type="button" class="btn-sample-query p-3.5 text-left rounded-2xl bg-white hover:bg-red-50 border-2 border-slate-200 hover:border-[#be111a] text-sm font-bold text-slate-900 transition-all cursor-pointer shadow-xs" data-query="Làm giấy khai sinh cho cháu cần giấy tờ và mẫu đơn gì?">
               Làm giấy khai sinh cho cháu cần giấy tờ, mẫu đơn gì?
@@ -310,12 +310,23 @@
             <button type="button" class="btn-sample-query p-3.5 text-left rounded-2xl bg-white hover:bg-red-50 border-2 border-slate-200 hover:border-[#be111a] text-sm font-bold text-slate-900 transition-all cursor-pointer shadow-xs" data-query="Chứng thực bản sao căn cước công dân hết bao nhiêu tiền?">
               Chứng thực bản sao căn cước công dân hết bao nhiêu tiền?
             </button>
-            <button type="button" class="btn-sample-query p-3.5 text-left rounded-2xl bg-white hover:bg-red-50 border-2 border-slate-200 hover:border-[#be111a] text-sm font-bold text-slate-900 transition-all cursor-pointer shadow-xs" data-query="Làm thẻ Căn cước công dân hoặc VNeID ở đâu?">
-              Làm thẻ Căn cước công dân hoặc VNeID ở đâu?
+            <button type="button" class="btn-sample-query p-3.5 text-left rounded-2xl bg-white hover:bg-red-50 border-2 border-slate-200 hover:border-[#be111a] text-sm font-bold text-slate-900 transition-all cursor-pointer shadow-xs" data-query="Hỗ trợ cài đặt VNeID mức 2 và nộp hồ sơ trực tuyến ở đâu?">
+              Hỗ trợ cài đặt VNeID mức 2 &amp; nộp trực tuyến ở đâu?
             </button>
             <button type="button" class="btn-sample-query p-3.5 text-left rounded-2xl bg-white hover:bg-red-50 border-2 border-slate-200 hover:border-[#be111a] text-sm font-bold text-slate-900 transition-all cursor-pointer shadow-xs" data-query="Đăng ký hộ kinh doanh quán ăn, cửa hàng cần giấy tờ gì?">
               Đăng ký hộ kinh doanh, quán ăn cần giấy tờ gì?
             </button>
+          </div>
+          <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+            <span class="text-xs font-black text-amber-950 uppercase tracking-wide block">Hỏi ngoài danh mục &amp; quy định hệ thống (Dùng Gemini nếu có mạng):</span>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn-sample-query px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold cursor-pointer" data-query="Làm sổ đỏ, sang tên nhà đất nộp ở đâu tại Đà Nẵng?">
+                Làm sổ đỏ, sang tên nhà đất nộp ở đâu?
+              </button>
+              <button type="button" class="btn-sample-query px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold cursor-pointer" data-query="Cấp đổi thẻ Căn cước công dân gắn chip ở đâu?">
+                Cấp đổi thẻ Căn cước công dân ở đâu?
+              </button>
+            </div>
           </div>
         </div>
 

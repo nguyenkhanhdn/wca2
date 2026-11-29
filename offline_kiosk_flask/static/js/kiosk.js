@@ -319,10 +319,13 @@ function initAIAssistantModal() {
     const card = document.createElement('div');
     card.className = 'bg-white rounded-3xl p-4 sm:p-5 border-2 border-red-200 shadow-sm space-y-4';
 
-    const modeTag =
-      data.mode === 'gemini_online'
-        ? 'Trợ lý Gemini AI · Có kết nối mạng'
-        : 'Tra cứu dữ liệu Một cửa SQLite (Offline)';
+    const isGemini = data.mode === 'gemini_online';
+    const modeTag = isGemini
+      ? 'Trợ lý Gemini AI · Tra cứu mở rộng ngoài dữ liệu hệ thống'
+      : 'Truy vấn từ dữ liệu hệ thống (SQLite) · Không dùng Gemini';
+    const modeBadgeClass = isGemini
+      ? 'bg-red-50 text-[#be111a] border border-red-200'
+      : 'bg-emerald-50 text-emerald-800 border border-emerald-200';
 
     card.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
@@ -330,7 +333,7 @@ function initAIAssistantModal() {
           <span class="w-8 h-8 rounded-xl bg-[#be111a] text-white font-black text-xs flex items-center justify-center">AI</span>
           <span class="text-xs font-black text-[#be111a] uppercase tracking-wider">Hướng dẫn cho Bác</span>
         </div>
-        <span class="text-[11px] font-semibold text-slate-500">${escapeHtml(modeTag)}</span>
+        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg ${modeBadgeClass}">${escapeHtml(modeTag)}</span>
       </div>
 
       <p class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">${escapeHtml(answerText)}</p>
