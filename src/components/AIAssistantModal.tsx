@@ -62,33 +62,6 @@ interface ConversationTurn {
 
 const INACTIVITY_TIMEOUT_SECONDS = 45;
 
-const QUICK_SENIOR_QUESTIONS = [
-  {
-    title: 'Khai sinh & Mẫu tờ khai',
-    question: 'Làm giấy khai sinh cho cháu cần giấy tờ gì, dùng mẫu tờ khai nào và nộp ở đâu?'
-  },
-  {
-    title: 'Trợ cấp Người cao tuổi (70 - 80 tuổi)',
-    question: 'Người cao tuổi từ đủ 70 đến 80 tuổi được hưởng trợ cấp xã hội và thẻ bảo hiểm y tế thế nào?'
-  },
-  {
-    title: 'Chế độ Hưu trí & Lương hưu',
-    question: 'Thủ tục giải quyết chế độ hưu trí và nộp hồ sơ trực tuyến thực hiện ra sao?'
-  },
-  {
-    title: 'Công chứng, Sao y & Chữ ký',
-    question: 'Sao y công chứng căn cước công dân và chứng thực chữ ký mất bao lâu, lệ phí bao nhiêu?'
-  },
-  {
-    title: 'Thủ tục khi có Người thân qua đời',
-    question: 'Thủ tục đăng ký khai tử khi có người thân qua đời và liên thông mai táng phí gồm giấy tờ gì?'
-  },
-  {
-    title: 'Hỗ trợ viết hộ đơn & Photo miễn phí',
-    question: 'Tôi mắt kém chưa biết viết tờ khai và chưa photo giấy tờ thì ra quầy nào hỗ trợ?'
-  }
-];
-
 export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   isOpen,
   onClose
@@ -724,27 +697,41 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                     )}
                   </div>
 
-                  {/* 6 Big Senior-Friendly One-Tap Question Cards */}
+                  {/* Full Procedure Suggestion Cards */}
                   <div className="space-y-2.5">
-                    <h4 className="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-wide">
-                      Tra cứu nhanh từ dữ liệu hệ thống (Không dùng Gemini):
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {QUICK_SENIOR_QUESTIONS.map((item, idx) => (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-wide">
+                        Danh sách gợi ý đầy đủ các thủ tục ({currentWardServices.length} thủ tục):
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() => submitQuestion('Tôi mắt kém chưa biết viết tờ khai và chưa photo giấy tờ thì ra quầy nào hỗ trợ?')}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Hỗ trợ viết hộ đơn &amp; Photo miễn phí
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {currentWardServices.map((srv, idx) => (
                         <button
-                          key={idx}
+                          key={srv.id}
                           type="button"
-                          onClick={() => submitQuestion(item.question)}
-                          className="min-h-[76px] p-3.5 sm:p-4 rounded-2xl bg-white hover:bg-red-50/70 border border-slate-200 hover:border-[#be111a] text-left transition-all flex flex-col justify-between gap-1.5 shadow-xs hover:shadow-md cursor-pointer group"
+                          onClick={() =>
+                            submitQuestion(
+                              `Hướng dẫn chi tiết thủ tục ${srv.name}, cần giấy tờ mẫu tờ khai gì, nộp ở ô nào, thời gian và lệ phí bao nhiêu?`
+                            )
+                          }
+                          className="p-3 sm:p-3.5 rounded-2xl bg-white hover:bg-red-50/70 border border-slate-200 hover:border-[#be111a] text-left transition-all flex flex-col justify-between gap-1.5 shadow-xs hover:shadow-md cursor-pointer group"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-[#be111a]">
-                              {item.title}
+                            <span className="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-[#be111a] leading-snug">
+                              <span className="text-[#be111a] mr-1.5">{String(idx + 1).padStart(2, '0')}.</span>
+                              {srv.name}
                             </span>
                             <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#be111a] shrink-0 mt-0.5" />
                           </div>
-                          <p className="text-xs sm:text-sm text-slate-600 leading-snug">
-                            "{item.question}"
+                          <p className="text-xs text-slate-600 font-semibold leading-snug">
+                            {srv.processingDuration} · {srv.fee}
                           </p>
                         </button>
                       ))}
@@ -808,7 +795,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                             }`}>
                               {turn.source === 'gemini'
                                 ? 'Trợ lý Gemini AI · Tra cứu mở rộng ngoài dữ liệu hệ thống'
-                                : 'Truy vấn từ dữ liệu hệ thống · Không dùng Gemini'}
+                                : 'Truy vấn từ dữ liệu hệ thống'}
                             </span>
                             {turn.matchedService && (
                               <h3 className="text-lg sm:text-xl font-black text-slate-900">

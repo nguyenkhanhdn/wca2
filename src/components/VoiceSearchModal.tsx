@@ -22,16 +22,8 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
   const [matchedServices, setMatchedServices] = useState<PublicService[]>([]);
   const recognizerRef = useRef<VoiceRecognizer | null>(null);
 
-  // Suggested spoken phrases for quick testing
-  const SAMPLE_QUERIES = [
-    'Làm giấy khai sinh cho cháu',
-    'Đăng ký kết hôn',
-    'Sao y công chứng căn cước',
-    'Chứng thực chữ ký sơ yếu lý lịch',
-    'Mở quán ăn buôn bán',
-    'Trợ cấp cho người 80 tuổi',
-    'Cài đặt VNeID mức 2'
-  ];
+  // Danh sách đầy đủ toàn bộ thủ tục gợi ý bấm nhanh
+  const suggestedProcedures = currentWardServices.map((srv) => srv.name);
 
   // Initialize SpeechRecognizer
   useEffect(() => {
@@ -213,17 +205,17 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
           <div className="flex items-center gap-2 mb-2">
             <Volume2 className="w-4 h-4 text-amber-700" />
             <span className="text-xs font-semibold text-amber-900 uppercase tracking-wider">
-              Hoặc bấm nhanh câu hỏi mẫu:
+              Hoặc bấm nhanh thủ tục gợi ý ({suggestedProcedures.length} thủ tục):
             </span>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {SAMPLE_QUERIES.map((q, idx) => (
+          <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
+            {suggestedProcedures.map((q, idx) => (
               <button
                 key={idx}
                 onClick={() => handleSelectSample(q)}
-                className="text-xs font-medium px-3 py-1.5 bg-white hover:bg-amber-100 hover:text-amber-900 text-slate-700 rounded-lg border border-amber-200 transition-colors text-left"
+                className="text-xs font-medium px-2.5 py-1.5 bg-white hover:bg-amber-100 hover:text-amber-900 text-slate-700 rounded-lg border border-amber-200 transition-colors text-left cursor-pointer"
               >
-                "{q}"
+                {idx + 1}. {q}
               </button>
             ))}
           </div>

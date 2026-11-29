@@ -322,7 +322,7 @@ function initAIAssistantModal() {
     const isGemini = data.mode === 'gemini_online';
     const modeTag = isGemini
       ? 'Trợ lý Gemini AI · Tra cứu mở rộng ngoài dữ liệu hệ thống'
-      : 'Truy vấn từ dữ liệu hệ thống (SQLite) · Không dùng Gemini';
+      : 'Truy vấn từ dữ liệu hệ thống (SQLite)';
     const modeBadgeClass = isGemini
       ? 'bg-red-50 text-[#be111a] border border-red-200'
       : 'bg-emerald-50 text-emerald-800 border border-emerald-200';
