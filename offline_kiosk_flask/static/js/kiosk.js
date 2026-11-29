@@ -384,7 +384,10 @@ function initAIAssistantModal() {
         </button>
         ${
           srv && srv.id
-            ? `<a href="/service/${escapeHtml(srv.id)}" class="px-4 py-2 rounded-xl bg-[#be111a] hover:bg-red-700 text-white font-extrabold text-xs sm:text-sm shadow-xs">
+            ? `<a href="/service/${escapeHtml(srv.id)}?open_form=blank" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs sm:text-sm shadow-xs">
+                In mẫu tờ khai chuẩn
+              </a>
+              <a href="/service/${escapeHtml(srv.id)}" class="px-4 py-2 rounded-xl bg-[#be111a] hover:bg-red-700 text-white font-extrabold text-xs sm:text-sm shadow-xs">
                 Xem chi tiết &amp; In phiếu nộp
               </a>`
             : ''

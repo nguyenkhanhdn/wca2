@@ -13,9 +13,11 @@ import {
   ChevronDown,
   LayoutGrid,
   GitBranch,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Printer
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { SAMPLE_FORMS_BY_SERVICE } from '../data/sampleForms';
 import { Counter, Officer, PublicService } from '../types';
 
 export const WardMindmapView: React.FC = () => {
@@ -25,7 +27,8 @@ export const WardMindmapView: React.FC = () => {
     currentWardOfficers, 
     currentWardServices,
     selectService,
-    setCurrentScreen 
+    setCurrentScreen,
+    openSampleFormModal
   } = useApp();
 
   const [viewMode, setViewMode] = useState<'mindmap' | 'floor' | 'original'>('mindmap');
@@ -249,11 +252,26 @@ export const WardMindmapView: React.FC = () => {
                           </p>
                         </div>
 
-                        <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-xs">
+                        <div className="mt-3 pt-2 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="font-semibold text-slate-700">{service.fee}</span>
-                          <span className="text-red-700 font-bold flex items-center gap-1">
-                            Xem hồ sơ <ArrowRight className="w-3.5 h-3.5" />
-                          </span>
+                          <div className="flex items-center gap-2">
+                            {SAMPLE_FORMS_BY_SERVICE[service.id] && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openSampleFormModal(service, 'blank');
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold border border-amber-300 cursor-pointer transition-colors"
+                              >
+                                <Printer className="w-3 h-3" />
+                                <span>In mẫu đơn</span>
+                              </button>
+                            )}
+                            <span className="text-red-700 font-bold flex items-center gap-1">
+                              Xem hồ sơ <ArrowRight className="w-3.5 h-3.5" />
+                            </span>
+                          </div>
                         </div>
                       </div>
                     ))}

@@ -69,11 +69,25 @@
           <p class="text-xs text-slate-600 leading-relaxed mb-4">
             {{ c.description }}
           </p>
+          {% set counter_services = services | selectattr('counterId', 'equalto', c.id) | list %}
+          {% if counter_services %}
+          <div class="space-y-1.5 mb-3 pt-2 border-t border-slate-200/70">
+            <span class="text-[11px] font-bold text-slate-500 uppercase block">Thủ tục tiếp nhận ({{ counter_services|length }}):</span>
+            {% for cs in counter_services %}
+            <div class="flex items-center justify-between gap-2 text-xs bg-white/90 px-2.5 py-1.5 rounded-lg border border-slate-200/80">
+              <a href="/service/{{ cs.id }}" class="font-semibold text-slate-800 hover:text-[#be111a] truncate flex-1">{{ cs.name }}</a>
+              <a href="/service/{{ cs.id }}?open_form=blank" class="shrink-0 px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold text-[11px]">
+                In mẫu
+              </a>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
         </div>
 
         <div class="pt-3 border-t border-slate-200/80 flex items-center justify-between">
           <a href="/citizen?search={{ c.name | urlencode }}" class="text-xs font-black text-red-700 hover:text-red-900 flex items-center gap-1">
-            <span>Các thủ tục tại bàn này</span>
+            <span>Xem tất cả tại bàn này</span>
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
           </a>
         </div>

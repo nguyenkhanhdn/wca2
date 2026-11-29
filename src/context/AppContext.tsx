@@ -53,6 +53,11 @@ interface AppContextType {
   removeFromVisitPlan: (serviceId: string) => void;
   clearVisitPlan: () => void;
 
+  // Global Sample Form & Blank Printable Form Modal
+  sampleFormModalState: { service: PublicService; mode: 'filled' | 'blank' } | null;
+  openSampleFormModal: (service: PublicService, mode?: 'filled' | 'blank') => void;
+  closeSampleFormModal: () => void;
+
   // Admin Authentication
   isAdminLoggedIn: boolean;
   isAdminLoginModalOpen: boolean;
@@ -272,6 +277,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   });
   const [selectedService, setSelectedService] = useState<PublicService | null>(null);
   const [selectedCounter, setSelectedCounter] = useState<Counter | null>(null);
+  const [sampleFormModalState, setSampleFormModalState] = useState<{
+    service: PublicService;
+    mode: 'filled' | 'blank';
+  } | null>(null);
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
   const [activePlayingText, setActivePlayingText] = useState<string | null>(null);
 
@@ -308,6 +317,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const clearAiInitialQuestion = useCallback(() => {
     setAiInitialQuestion(null);
+  }, []);
+
+  const openSampleFormModal = useCallback(
+    (service: PublicService, mode: 'filled' | 'blank' = 'blank') => {
+      stopSpeaking();
+      setIsSpeaking(false);
+      setActivePlayingText(null);
+      setSampleFormModalState({ service, mode });
+    },
+    []
+  );
+
+  const closeSampleFormModal = useCallback(() => {
+    stopSpeaking();
+    setIsSpeaking(false);
+    setActivePlayingText(null);
+    setSampleFormModalState(null);
   }, []);
 
   const setCurrentScreen = (screen: ScreenType) => {
@@ -609,6 +635,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addMultipleToVisitPlan,
         removeFromVisitPlan,
         clearVisitPlan,
+        sampleFormModalState,
+        openSampleFormModal,
+        closeSampleFormModal,
         isAdminLoggedIn,
         isAdminLoginModalOpen,
         setIsAdminLoginModalOpen,

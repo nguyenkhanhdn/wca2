@@ -35,7 +35,6 @@ import { useApp, sanitizeServiceNationalPortalUrl } from '../context/AppContext'
 import { SAMPLE_FORMS_BY_SERVICE } from '../data/sampleForms';
 import { getServiceLevelInfo, getWardOfficeStatus } from '../utils/officeHours';
 import { PrintableGuideModal } from './PrintableGuideModal';
-import { SampleFormModal } from './SampleFormModal';
 
 export const ServiceDetailScreen: React.FC = () => {
   const { 
@@ -52,13 +51,12 @@ export const ServiceDetailScreen: React.FC = () => {
     openAIAssistant,
     visitPlanIds,
     toggleVisitPlanService,
-    setIsVisitPlanModalOpen
+    setIsVisitPlanModalOpen,
+    openSampleFormModal
   } = useApp();
 
   const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({});
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
-  const [isSampleFormModalOpen, setIsSampleFormModalOpen] = useState(false);
-  const [sampleFormInitialMode, setSampleFormInitialMode] = useState<'filled' | 'blank'>('filled');
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -76,14 +74,13 @@ export const ServiceDetailScreen: React.FC = () => {
     }
   }, [selectedService?.id]);
 
-  // Toggle body print isolation class when any print modal is open
+  // Toggle body print isolation class when PrintableGuideModal is open
   useEffect(() => {
-    const isAnyModalOpen = isPrintModalOpen || isSampleFormModalOpen;
-    document.body.classList.toggle('printing-modal-only', isAnyModalOpen);
+    document.body.classList.toggle('printing-modal-only', isPrintModalOpen);
     return () => {
       document.body.classList.remove('printing-modal-only');
     };
-  }, [isPrintModalOpen, isSampleFormModalOpen]);
+  }, [isPrintModalOpen]);
 
   if (!selectedService) {
     return (
@@ -159,8 +156,7 @@ export const ServiceDetailScreen: React.FC = () => {
 
   const openSampleForm = (mode: 'filled' | 'blank' = 'filled') => {
     stopAudio();
-    setSampleFormInitialMode(mode);
-    setIsSampleFormModalOpen(true);
+    openSampleFormModal(selectedService, mode);
   };
 
   // Pre-submission readiness calculation
@@ -218,7 +214,7 @@ export const ServiceDetailScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#f4f6f9] pb-20">
-      <div className={isPrintModalOpen || isSampleFormModalOpen ? 'print:hidden' : ''}>
+      <div className={isPrintModalOpen ? 'print:hidden' : ''}>
       
       {/* Top Navigation & Breadcrumbs */}
       <div className="bg-white border-b border-slate-200 sticky top-16 z-30 shadow-xs">
@@ -248,14 +244,26 @@ export const ServiceDetailScreen: React.FC = () => {
               <span>Cổng DVC Quốc gia (dichvucong.gov.vn)</span>
             </a>
             {sampleForm && (
-              <button
-                type="button"
-                onClick={() => openSampleForm('filled')}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm shadow-xs border border-amber-500/40 transition-colors cursor-pointer"
-              >
-                <Eye className="w-4 h-4" />
-                <span>Xem mẫu tờ khai</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => openSampleForm('filled')}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm shadow-xs border border-amber-500/40 transition-colors cursor-pointer"
+                >
+                  <Eye className="w-4 h-4" />
+                  <span>Xem mẫu điền sẵn</span>
+                </button>
+                {sampleForm.hasBlankPrintableForm && (
+                  <button
+                    type="button"
+                    onClick={() => openSampleForm('blank')}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs sm:text-sm shadow-xs transition-colors cursor-pointer"
+                  >
+                    <FilePenLine className="w-4 h-4 text-amber-300" />
+                    <span>In mẫu trắng chuẩn</span>
+                  </button>
+                )}
+              </>
             )}
             <button
               type="button"
@@ -504,14 +512,26 @@ export const ServiceDetailScreen: React.FC = () => {
 
                 <div className="flex flex-wrap items-center gap-2">
                   {sampleForm && (
-                    <button
-                      type="button"
-                      onClick={() => openSampleForm('filled')}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs border border-amber-300 transition-colors cursor-pointer"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>Xem mẫu điền sẵn</span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => openSampleForm('filled')}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs border border-amber-300 transition-colors cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Xem mẫu điền sẵn</span>
+                      </button>
+                      {sampleForm.hasBlankPrintableForm && (
+                        <button
+                          type="button"
+                          onClick={() => openSampleForm('blank')}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors cursor-pointer"
+                        >
+                          <FilePenLine className="w-3.5 h-3.5 text-amber-300" />
+                          <span>In mẫu trắng chuẩn</span>
+                        </button>
+                      )}
+                    </>
                   )}
                   {totalCheckedCount > 0 && (
                     <button
@@ -719,13 +739,24 @@ export const ServiceDetailScreen: React.FC = () => {
                           • <strong>Chưa có tờ khai / khó viết đơn:</strong> Ghé <strong>Quầy Hướng dẫn (Đ/c Phạm Duy Đại)</strong> ở cửa vào để được in sẵn và viết hộ miễn phí.
                         </span>
                         {sampleForm && (
-                          <button
-                            type="button"
-                            onClick={() => openSampleForm('filled')}
-                            className="shrink-0 px-2.5 py-1 rounded-lg bg-[#be111a] hover:bg-red-700 text-white font-bold text-[11px] transition-colors cursor-pointer"
-                          >
-                            Xem mẫu điền sẵn ngay
-                          </button>
+                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => openSampleForm('filled')}
+                              className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-[11px] border border-amber-300 transition-colors cursor-pointer"
+                            >
+                              Xem mẫu điền sẵn
+                            </button>
+                            {sampleForm.hasBlankPrintableForm && (
+                              <button
+                                type="button"
+                                onClick={() => openSampleForm('blank')}
+                                className="px-2.5 py-1 rounded-lg bg-[#be111a] hover:bg-red-700 text-white font-bold text-[11px] transition-colors cursor-pointer"
+                              >
+                                In mẫu trắng chuẩn
+                              </button>
+                            )}
+                          </div>
                         )}
                       </div>
                     )}
@@ -1125,17 +1156,32 @@ export const ServiceDetailScreen: React.FC = () => {
               </a>
 
               {sampleForm && (
-                <button
-                  type="button"
-                  onClick={() => openSampleForm('filled')}
-                  className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-sm shadow-sm border border-amber-500/40 transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <FileText className="w-5 h-5 text-amber-950" />
-                    <span>Xem mẫu tờ khai minh họa &amp; In mẫu trắng</span>
-                  </div>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => openSampleForm('filled')}
+                    className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-sm shadow-sm border border-amber-500/40 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <FileText className="w-5 h-5 text-amber-950" />
+                      <span>Xem mẫu tờ khai điền sẵn (Ví dụ)</span>
+                    </div>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                  {sampleForm.hasBlankPrintableForm && (
+                    <button
+                      type="button"
+                      onClick={() => openSampleForm('blank')}
+                      className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-sm shadow-sm transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <FilePenLine className="w-5 h-5 text-amber-300" />
+                        <span>In mẫu trắng chuẩn quy định (để điền)</span>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-amber-300" />
+                    </button>
+                  )}
+                </>
               )}
 
               <button
@@ -1223,23 +1269,6 @@ export const ServiceDetailScreen: React.FC = () => {
         officer={assignedOfficer}
         ward={selectedWard}
       />
-
-      {/* Illustrated Sample Form & Blank Printable Form Modal */}
-      {sampleForm && (
-        <SampleFormModal
-          isOpen={isSampleFormModalOpen}
-          onClose={() => setIsSampleFormModalOpen(false)}
-          form={sampleForm}
-          serviceName={selectedService.name}
-          serviceCode={selectedService.code}
-          ward={selectedWard}
-          counter={assignedCounter}
-          initialMode={sampleFormInitialMode}
-          onReadText={readText}
-          onStopAudio={stopAudio}
-          isSpeaking={isSpeaking}
-        />
-      )}
 
     </div>
   );

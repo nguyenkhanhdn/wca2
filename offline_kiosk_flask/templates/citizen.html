@@ -216,11 +216,14 @@
 
           <!-- Nút hành động -->
           <div class="pt-4 mt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            <button type="button" data-plan-toggle-id="{{ s.id }}" data-unsaved-label="+ Lưu kế hoạch" data-saved-label="✓ Đã lưu" class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xs cursor-pointer transition-colors">
+            <button type="button" data-plan-toggle-id="{{ s.id }}" data-unsaved-label="+ Lưu kế hoạch" data-saved-label="✓ Đã lưu" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xs cursor-pointer transition-colors">
               <span class="plan-btn-text">+ Lưu kế hoạch</span>
             </button>
-            <a href="/service/{{ s.id }}" class="flex-1 py-2.5 px-3 bg-[#be111a] hover:bg-red-700 text-white font-black text-xs rounded-xl text-center shadow-xs transition-colors">
-              Xem quy trình, mẫu đơn &amp; In phiếu →
+            <a href="/service/{{ s.id }}?open_form=blank" class="px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-bold text-xs transition-colors">
+              In mẫu đơn
+            </a>
+            <a href="/service/{{ s.id }}" class="flex-1 min-w-[160px] py-2.5 px-3 bg-[#be111a] hover:bg-red-700 text-white font-black text-xs rounded-xl text-center shadow-xs transition-colors">
+              Xem quy trình &amp; In phiếu →
             </a>
           </div>
         </div>

@@ -16,9 +16,11 @@ import {
   Phone,
   Globe,
   Maximize2,
-  Minimize2
+  Minimize2,
+  FilePenLine
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { SAMPLE_FORMS_BY_SERVICE } from '../data/sampleForms';
 import {
   consolidateDocumentsForServices,
   getServiceLevelInfo,
@@ -38,7 +40,8 @@ export const VisitPlanModal: React.FC = () => {
     selectService,
     readText,
     stopAudio,
-    isSpeaking
+    isSpeaking,
+    openSampleFormModal
   } = useApp();
 
   const [checkedKeys, setCheckedKeys] = useState<Record<string, boolean>>({});
@@ -335,7 +338,17 @@ export const VisitPlanModal: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0 print:hidden">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
+                          {SAMPLE_FORMS_BY_SERVICE[srv.id] && (
+                            <button
+                              type="button"
+                              onClick={() => openSampleFormModal(srv, 'blank')}
+                              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-bold text-xs cursor-pointer"
+                            >
+                              <FilePenLine className="w-3.5 h-3.5" />
+                              <span>In mẫu đơn</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {

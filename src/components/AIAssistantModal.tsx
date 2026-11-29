@@ -23,9 +23,11 @@ import {
   MapPin,
   AlertCircle,
   Loader2,
-  MessageSquareText
+  MessageSquareText,
+  FilePenLine
 } from 'lucide-react';
 import { useApp, sanitizeServiceNationalPortalUrl } from '../context/AppContext';
+import { SAMPLE_FORMS_BY_SERVICE } from '../data/sampleForms';
 import { AIAssistantIcon } from './AIAssistantIcon';
 import { VoiceRecognizer, speakText, stopSpeaking } from '../utils/speech';
 import { analyzeCitizenSpeech, AIAnalysisResult } from '../utils/aiAssistant';
@@ -103,7 +105,8 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     setTextScale,
     setAutoReadAloud,
     aiInitialQuestion,
-    clearAiInitialQuestion
+    clearAiInitialQuestion,
+    openSampleFormModal
   } = useApp();
 
   const [isListening, setIsListening] = useState(false);
@@ -903,6 +906,20 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                         {/* Direct Service Actions if Matched */}
                         {turn.matchedService && (
                           <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-3">
+                            {SAMPLE_FORMS_BY_SERVICE[turn.matchedService.id] && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  stopAllSpeech();
+                                  openSampleFormModal(turn.matchedService!, 'blank');
+                                }}
+                                className="min-h-[48px] px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm flex items-center gap-2 shadow-sm cursor-pointer"
+                              >
+                                <FilePenLine className="w-4 h-4" />
+                                <span>In mẫu tờ khai chuẩn</span>
+                              </button>
+                            )}
+
                             <button
                               type="button"
                               onClick={() => handleOpenServiceDetail(turn.matchedService!, turn.matchedCounter)}

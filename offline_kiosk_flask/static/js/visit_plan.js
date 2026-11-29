@@ -293,7 +293,8 @@ export function renderVisitPlanModal() {
             Lệ phí: <strong class="text-red-700">${srv.fee}</strong> · Thời hạn: <strong>${srv.processingDuration}</strong>
           </div>
         </div>
-        <div class="no-print flex items-center gap-2 shrink-0">
+        <div class="no-print flex flex-wrap items-center gap-2 shrink-0">
+          <a href="/service/${srv.id}?open_form=blank" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold text-xs">In mẫu đơn</a>
           <a href="/service/${srv.id}" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs">Chi tiết →</a>
           <button type="button" data-remove-plan-id="${srv.id}" class="px-2.5 py-2 rounded-xl bg-white hover:bg-red-50 text-slate-600 hover:text-red-700 border border-slate-200 font-semibold text-xs cursor-pointer">Bỏ</button>
         </div>

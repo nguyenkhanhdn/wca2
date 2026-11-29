@@ -104,7 +104,11 @@ body {
   body.printing-modal-only .print\:hidden {
     display: none !important;
   }
-  body.printing-modal-only {
+  body.printing-modal-only,
+  body.printing-sample-form-only {
     background: #ffffff !important;
+  }
+  body.printing-sample-form-only #app-main-shell {
+    display: none !important;
   }
 }

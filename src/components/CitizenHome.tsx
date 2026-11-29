@@ -20,9 +20,11 @@ import {
   ClipboardList,
   Plus,
   Check,
-  Compass
+  Compass,
+  Printer
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { SAMPLE_FORMS_BY_SERVICE } from '../data/sampleForms';
 import { VoiceSearchModal } from './VoiceSearchModal';
 import { AIAssistantIcon } from './AIAssistantIcon';
 import { removeVietnameseTones } from '../utils/speech';
@@ -44,7 +46,8 @@ export const CitizenHome: React.FC = () => {
     visitPlanIds,
     toggleVisitPlanService,
     addMultipleToVisitPlan,
-    setIsVisitPlanModalOpen
+    setIsVisitPlanModalOpen,
+    openSampleFormModal
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -553,7 +556,7 @@ export const CitizenHome: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {/* Save to Pre-Visit Plan Button */}
                         <button
                           type="button"
@@ -571,6 +574,22 @@ export const CitizenHome: React.FC = () => {
                           {isPlanned ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
                           <span>{isPlanned ? 'Đã lưu' : 'Lưu kế hoạch'}</span>
                         </button>
+
+                        {/* Direct Blank Statutory Form Preview / Print Button */}
+                        {SAMPLE_FORMS_BY_SERVICE[service.id] && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openSampleFormModal(service, 'blank');
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                            title="Mở mẫu tờ khai chuẩn theo quy định để xem và in điền thông tin"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>In mẫu đơn</span>
+                          </button>
+                        )}
 
                         {/* Audio Preview Button */}
                         <button

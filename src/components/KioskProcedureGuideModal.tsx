@@ -11,10 +11,12 @@ import {
   Sparkles,
   ArrowRight,
   Maximize2,
-  Minimize2
+  Minimize2,
+  Printer
 } from 'lucide-react';
 import { Counter, Officer, PublicService, Ward } from '../types';
 import { useApp } from '../context/AppContext';
+import { SAMPLE_FORMS_BY_SERVICE } from '../data/sampleForms';
 
 interface KioskProcedureGuideModalProps {
   isOpen: boolean;
@@ -35,7 +37,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
   ward,
   onOpenFullDetail
 }) => {
-  const { readText, stopAudio, isSpeaking, accessibility, setTextScale } = useApp();
+  const { readText, stopAudio, isSpeaking, accessibility, setTextScale, openSampleFormModal } = useApp();
   const [selectedServiceId, setSelectedServiceId] = useState<string>('');
   const [isMaximized, setIsMaximized] = useState<boolean>(true);
 
@@ -533,6 +535,20 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
             >
               Đóng lại
             </button>
+
+            {currentService && SAMPLE_FORMS_BY_SERVICE[currentService.id] && (
+              <button
+                type="button"
+                onClick={() => {
+                  stopAudio();
+                  openSampleFormModal(currentService, 'blank');
+                }}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm shadow-sm cursor-pointer transition-colors"
+              >
+                <Printer className="w-4 h-4" />
+                <span>In mẫu tờ khai chuẩn</span>
+              </button>
+            )}
 
             {currentService && (
               <button
