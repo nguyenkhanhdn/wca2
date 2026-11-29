@@ -3,27 +3,27 @@
 {% block title %}Sơ đồ Bố trí 8 Ô Tiếp nhận - UBND Phường Sơn Trà{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
+<div class="space-y-4">
 
   <!-- Tiêu đề trang -->
-  <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+  <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
     <div>
-      <div class="flex items-center gap-2 mb-1">
-        <span class="text-xs font-black text-[#be111a] bg-red-50 border border-red-200 px-3 py-0.5 rounded-full uppercase">
+      <div class="flex items-center gap-2 mb-0.5">
+        <span class="text-[11px] font-black text-[#be111a] bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-full uppercase">
           Sơ đồ Mặt bằng Điện tử
         </span>
-        <span class="text-xs text-slate-500 font-medium">UBND Phường Sơn Trà</span>
+        <span class="text-[11px] text-slate-500 font-medium">UBND Phường Sơn Trà</span>
       </div>
-      <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-        SƠ ĐỒ BỐ TRÍ CÁC BÀN TIẾP NHẬN & CHUYÊN VIÊN PHỤ TRÁCH
+      <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+        CHUYÊN VIÊN VÀ CÁC Ô DỊCH VỤ TIẾP NHẬN
       </h2>
-      <p class="text-xs sm:text-sm text-slate-600 mt-1">
+      <p class="text-xs text-slate-600 mt-0.5">
         Bản đồ vị trí 8 bàn tiếp nhận hồ sơ, quầy hướng dẫn phát số thứ tự và khu vực tiện ích công dân.
       </p>
     </div>
 
     <div class="flex items-center gap-2">
-      <button class="btn-open-ai-assistant px-4 py-2.5 bg-[#be111a] hover:bg-red-700 text-white font-extrabold text-xs rounded-xl flex items-center gap-2 cursor-pointer shadow-xs transition-colors">
+      <button class="btn-open-ai-assistant px-3.5 py-2 bg-[#be111a] hover:bg-red-700 text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors">
         <span>🤖</span>
         <span>Hỏi vị trí ô bàn qua AI</span>
       </button>
@@ -31,11 +31,11 @@
   </div>
 
   <!-- Sơ đồ trực quan dạng Grid bản đồ phân khu -->
-  <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+  <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
     
     <!-- Cửa vào trung tâm & Quầy hướng dẫn -->
-    <div class="p-4 rounded-2xl bg-amber-50/80 border-2 border-amber-300 text-center space-y-1">
-      <span class="text-xs font-black uppercase text-amber-900 tracking-widest block">
+    <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-300 text-center space-y-0.5">
+      <span class="text-[11px] font-black uppercase text-amber-900 tracking-wider block">
         🚪 CỬA VÀO CHÍNH BỘ PHẬN TIẾP NHẬN & TRẢ KẾT QUẢ MỘT CỬA
       </span>
       <p class="text-xs text-amber-800">
@@ -44,7 +44,7 @@
     </div>
 
     <!-- 8 Thẻ ô bàn tiếp nhận -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
       {% for c in counters %}
       <div class="p-5 rounded-2xl bg-slate-50 hover:bg-red-50/60 border-2 {% if c.code.startswith('Ô') %}border-slate-200 hover:border-red-300{% else %}border-emerald-200 bg-emerald-50/40{% endif %} transition-all flex flex-col justify-between group">
         <div>

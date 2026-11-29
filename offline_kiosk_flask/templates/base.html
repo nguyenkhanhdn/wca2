@@ -114,52 +114,52 @@
 
   {% block page_chrome %}
   <!-- Dải tiêu đề hành chính Quốc gia & Phường Sơn Trà -->
-  <header class="no-print bg-[#be111a] text-white shadow-md border-b-4 border-[#eab308] sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
-      <div class="flex flex-col md:flex-row items-center justify-between gap-2.5">
+  <header class="no-print bg-[#be111a] text-white shadow-md border-b-2 border-[#eab308] sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-2">
 
         <!-- Logo & Đơn vị -->
-        <a href="/" class="flex items-center gap-3 group">
-          <div class="w-10 h-10 rounded-full bg-white/10 ring-2 ring-yellow-400/80 flex items-center justify-center p-1.5 shrink-0 overflow-hidden shadow-inner">
+        <a href="/" class="flex items-center gap-2.5 group">
+          <div class="w-8 h-8 rounded-full bg-white/10 ring-2 ring-yellow-400/80 flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-inner">
             <img src="{{ url_for('static', filename='assets/wcaicon_2763340a.png') }}" alt="Biểu trưng" class="w-full h-full object-contain">
           </div>
           <div>
-            <div class="flex items-center gap-2">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-yellow-300">UBND PHƯỜNG SƠN TRÀ · ĐÀ NẴNG</span>
-              <span class="text-[10px] bg-yellow-400 text-red-950 px-2 py-0.5 rounded-full font-extrabold uppercase tracking-tight shadow-xs">Offline</span>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-yellow-300">UBND PHƯỜNG SƠN TRÀ · ĐÀ NẴNG</span>
+              <span class="text-[9px] bg-yellow-400 text-red-950 px-1.5 py-0.5 rounded-full font-extrabold uppercase tracking-tight shadow-xs">Offline</span>
             </div>
-            <h1 class="text-base sm:text-lg font-black tracking-tight text-white group-hover:text-yellow-200 transition-colors leading-tight">
+            <h1 class="text-sm sm:text-base font-black tracking-tight text-white group-hover:text-yellow-200 transition-colors leading-tight">
               HỆ THỐNG TRA CỨU DỊCH VỤ CÔNG MỘT CỬA
             </h1>
           </div>
         </a>
 
         <!-- Thanh công cụ trợ năng cho người cao tuổi & Đồng hồ Kiosk -->
-        <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+        <div class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
 
           <!-- Đồng hồ số Kiosk -->
-          <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-black/25 rounded-xl border border-white/10 text-xs font-mono text-yellow-300">
-            <svg class="w-4 h-4 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          <div class="hidden lg:flex items-center gap-1.5 px-2.5 py-1 bg-black/25 rounded-lg border border-white/10 text-[11px] font-mono text-yellow-300">
+            <svg class="w-3.5 h-3.5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             <span id="kiosk-live-clock">--:--:--</span>
           </div>
 
           <!-- Bộ chỉnh cỡ chữ cho Người cao tuổi -->
-          <div class="flex items-center bg-black/20 rounded-xl p-1 border border-white/15">
-            <span class="text-[11px] font-bold px-2 text-yellow-300">Cỡ chữ:</span>
-            <button data-scale="normal" title="Cỡ chữ vừa" class="px-2 py-1 text-xs font-bold rounded-lg hover:bg-white/20 transition-all cursor-pointer">A</button>
-            <button data-scale="large" title="Cỡ chữ lớn" class="px-2.5 py-1 text-sm font-extrabold rounded-lg bg-white text-red-800 shadow-xs cursor-pointer">A+</button>
-            <button data-scale="xlarge" title="Cỡ chữ rất lớn" class="px-2.5 py-1 text-base font-black rounded-lg hover:bg-white/20 transition-all cursor-pointer">A++</button>
+          <div class="flex items-center bg-black/20 rounded-lg p-0.5 border border-white/15">
+            <span class="text-[10px] font-bold px-1.5 text-yellow-300">Cỡ chữ:</span>
+            <button data-scale="normal" title="Cỡ chữ vừa" class="px-1.5 py-0.5 text-[11px] font-bold rounded-md hover:bg-white/20 transition-all cursor-pointer">A</button>
+            <button data-scale="large" title="Cỡ chữ lớn" class="px-2 py-0.5 text-xs font-extrabold rounded-md bg-white text-red-800 shadow-xs cursor-pointer">A+</button>
+            <button data-scale="xlarge" title="Cỡ chữ rất lớn" class="px-2 py-0.5 text-xs font-black rounded-md hover:bg-white/20 transition-all cursor-pointer">A++</button>
           </div>
 
           <!-- Nút đổi độ tương phản -->
-          <button id="btn-toggle-contrast" title="Chế độ màu tương phản cao" class="flex items-center gap-1 px-3 py-1.5 bg-black/20 hover:bg-black/30 rounded-xl border border-white/15 text-xs font-bold text-white transition-all cursor-pointer">
-            <svg class="w-4 h-4 text-yellow-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"></path></svg>
+          <button id="btn-toggle-contrast" title="Chế độ màu tương phản cao" class="flex items-center gap-1 px-2.5 py-1 bg-black/20 hover:bg-black/30 rounded-lg border border-white/15 text-[11px] font-bold text-white transition-all cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-yellow-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"></path></svg>
             <span class="hidden sm:inline">Tương phản</span>
           </button>
 
           <!-- Nút nghe thử giọng đọc -->
-          <button id="btn-test-audio" title="Thử loa phát thanh giọng nói chuẩn" class="flex items-center gap-1.5 px-3 py-1.5 bg-yellow-400 hover:bg-yellow-300 text-red-950 font-extrabold rounded-xl text-xs shadow-xs transition-all cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+          <button id="btn-test-audio" title="Thử loa phát thanh giọng nói chuẩn" class="flex items-center gap-1 px-2.5 py-1 bg-yellow-400 hover:bg-yellow-300 text-red-950 font-extrabold rounded-lg text-[11px] shadow-xs transition-all cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
             <span>Nghe thử</span>
           </button>
 
@@ -167,22 +167,22 @@
       </div>
 
       <!-- Menu Điều hướng chính -->
-      <nav class="mt-2.5 pt-2 border-t border-red-500/40 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-        <div class="flex items-center gap-1 sm:gap-2">
-          <a href="/" class="px-3 py-1.5 rounded-lg {% if request.path == '/' %}bg-white text-red-900 shadow-xs{% else %}text-white hover:bg-white/10{% endif %} transition-colors flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+      <nav class="mt-1.5 pt-1.5 border-t border-red-500/40 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
+        <div class="flex items-center gap-1 sm:gap-1.5">
+          <a href="/" class="px-2.5 py-1 rounded-lg {% if request.path == '/' %}bg-white text-red-900 shadow-xs{% else %}text-white hover:bg-white/10{% endif %} transition-colors flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
             Màn hình chờ Kiosk
           </a>
-          <a href="/citizen" class="px-3 py-1.5 rounded-lg {% if request.path.startswith('/citizen') %}bg-white text-red-900 shadow-xs{% else %}text-white hover:bg-white/10{% endif %} transition-colors flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+          <a href="/citizen" class="px-2.5 py-1 rounded-lg {% if request.path.startswith('/citizen') %}bg-white text-red-900 shadow-xs{% else %}text-white hover:bg-white/10{% endif %} transition-colors flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
             Tra cứu thủ tục
           </a>
-          <a href="/mindmap" class="px-3 py-1.5 rounded-lg {% if request.path == '/mindmap' %}bg-white text-red-900 shadow-xs{% else %}text-white hover:bg-white/10{% endif %} transition-colors flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
+          <a href="/mindmap" class="px-2.5 py-1 rounded-lg {% if request.path == '/mindmap' %}bg-white text-red-900 shadow-xs{% else %}text-white hover:bg-white/10{% endif %} transition-colors flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
             Sơ đồ 8 Ô tiếp nhận
           </a>
-          <a href="/admin" class="px-3 py-1.5 rounded-lg {% if request.path.startswith('/admin') %}bg-white text-red-900 shadow-xs{% else %}text-white hover:bg-white/10{% endif %} transition-colors flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+          <a href="/admin" class="px-2.5 py-1 rounded-lg {% if request.path.startswith('/admin') %}bg-white text-red-900 shadow-xs{% else %}text-white hover:bg-white/10{% endif %} transition-colors flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
             Quản trị Một cửa
           </a>
         </div>
