@@ -44,25 +44,30 @@ const CONFIRMATION_KEYWORDS = [
   'biet roi', 'duoc roi', 'xong roi', 'khong can nua', 'thoi duoc roi'
 ];
 
-// Các thủ tục thuộc thẩm quyền cơ quan khác / ngoài danh mục 14+1 thủ tục có sẵn tại phường
+// Các thủ tục thuần túy thuộc thẩm quyền cơ quan khác / ngoài danh mục 15 thủ tục tại phường
 const EXTERNAL_PROCEDURE_PATTERNS = [
-  'so do', 'cap so do', 'lam so do', 'so hong', 'sang ten dat', 'tach thua',
+  'cap so do', 'lam so do', 'so hong', 'sang ten dat', 'tach thua',
   'bien dong dat dai', 'chuyen muc dich su dung dat', 'giay chung nhan quyen su dung dat',
-  'lam can cuoc', 'cap can cuoc', 'doi can cuoc', 'cap lai cccd', 'lam the cccd', 'lam cccd', 'the can cuoc',
+  'lam can cuoc', 'cap can cuoc', 'doi can cuoc', 'cap lai cccd', 'lam the cccd', 'lam cccd',
+  'lam the can cuoc', 'cap the can cuoc', 'doi the can cuoc', 'cap lai the can cuoc',
   'ho chieu', 'passport', 'visa', 'xuat nhap canh',
   'bang lai xe', 'giay phep lai xe', 'dang ky xe', 'bien so xe', 'sang ten xe',
-  'tam tru', 'thuong tru', 'tach ho khau', 'nhap khau', 'xac nhan cu tru',
-  'ly lich tu phap', 'bao hiem that nghiep', 'thai san', 'om dau',
-  'thue thu nhap', 'ma so thue', 'di chuc', 'thua ke', 'ly hon',
-  'tranh chap', 'khieu nai', 'to cao', 'thanh lap cong ty', 'doanh nghiep'
+  'dang ky tam tru', 'lam tam tru', 'xin tam tru', 'dang ky thuong tru', 'tach ho khau', 'nhap khau',
+  'xac nhan cu tru', 'xac nhan thong tin cu tru',
+  'ly lich tu phap', 'bao hiem that nghiep', 'tro cap that nghiep', 'thai san', 'che do om dau',
+  'thue thu nhap', 'quyet toan thue', 'thanh lap cong ty', 'khoi kien', 'toa an'
 ];
 
-// Từ khóa biểu thị người dân muốn hỏi thêm tình huống ngoại lệ/sâu ngoài nội dung chuẩn đã lưu
+// Từ khóa biểu thị người dân CHỦ ĐÍCH hỏi thêm tình huống ngoại lệ/ngoài quy định chuẩn đã lưu
+const EXPLICIT_OUTSIDE_SYSTEM_PATTERNS = [
+  'ngoai quy dinh', 'ngoai danh muc', 'ngoai he thong', 'ngoai thu tuc'
+];
+
 const EXTRA_OUT_OF_SYSTEM_PATTERNS = [
-  'ngoai quy dinh', 'ngoai danh muc', 'ngoai he thong', 'ngoai thu tuc',
-  'hoi them', 'giai thich them', 'tu van them', 'truong hop dac biet',
-  'ngoai le', 'chua ket hon', 'chua dang ky ket hon', 'khong co giay chung sinh', 'mat giay chung sinh',
-  'mat ban chinh', 'nguoi nuoc ngoai', 'o tinh khac', 'uy quyen tu xa',
+  ...EXPLICIT_OUTSIDE_SYSTEM_PATTERNS,
+  'truong hop dac biet', 'ngoai le', 'chua ket hon', 'chua dang ky ket hon',
+  'khong co giay chung sinh', 'mat giay chung sinh', 'mat ban chinh',
+  'nguoi nuoc ngoai', 'yeu to nuoc ngoai', 'uy quyen tu xa',
   'ly than', 'tai san chung', 'tai san rieng', 'tranh chap'
 ];
 
@@ -82,7 +87,13 @@ function detectQuestionFocus(normQuery: string): QuestionFocus {
   if (/(mau don|form|to khai|bieu mau|mau gi|giay to|ho so|mang gi|chuan bi gi)/.test(normQuery)) {
     return 'forms';
   }
-  if (/(bieu phi|le phi|muc thu|bao nhieu tien|mat phi|mien phi|bao lau|may ngay|thoi han|hoan thanh|tra ket qua)/.test(normQuery)) {
+  if (/(bieu phi|le phi|muc thu|bao nhieu tien|mat phi|mien phi|bao lau|may ngay|thoi han|hoan thanh)/.test(normQuery)) {
+    return 'fee_duration';
+  }
+  if (/(o dau|o nao|ban nao|ban so|ai tiep nhan|can bo nao|gap ai|noi nao|quay nao)/.test(normQuery)) {
+    return 'counter';
+  }
+  if (/(tra ket qua|nhan ket qua)/.test(normQuery)) {
     return 'fee_duration';
   }
   if (/(cach thuc|cac buoc|quy trinh|lam sao|nhu the nao|truc tuyen|online)/.test(normQuery)) {
@@ -91,29 +102,39 @@ function detectQuestionFocus(normQuery: string): QuestionFocus {
   if (/(quy dinh|can cu|phap ly|luat|nghi dinh|thong tu|quyet dinh)/.test(normQuery)) {
     return 'legal';
   }
-  if (/(o dau|o nao|ban nao|ban so|ai tiep nhan|can bo nao|gap ai)/.test(normQuery)) {
-    return 'counter';
-  }
   return 'general';
 }
 
-function isExplicitExternalProcedure(normQuery: string): boolean {
-  // Nếu người dân đang hỏi công chứng / sao y / chứng thực / xác nhận hôn nhân / khai sinh / khai tử / VNeID
-  // thì đó thuộc thủ tục trong hệ thống chứ không phải thủ tục ngoài phường
-  const hasWardProcedureAnchor =
-    /(chung thuc|sao y|cong chung|xac nhan hon nhan|tinh trang hon nhan|doc than|khai sinh|khai tu|cai dat vneid|kich hoat vneid|nop ho so truc tuyen)/.test(
+function hasBuiltInWardAnchor(normQuery: string, services: PublicService[]): boolean {
+  if (
+    /(khai sinh|sinh con|chau moi sinh|ket hon|lay vo|lay chong|khai tu|nguoi mat|qua doi|mai tang|bao tu|chung thuc|sao y|cong chung|chu ky|so yeu ly lich|uy quyen|xac nhan hon nhan|tinh trang hon nhan|doc than|ton giao|tin nguong|le hoi|ho kinh doanh|mo quan|tap hoa|an toan thuc pham|attp|ve sinh thuc pham|70 tuoi|75 tuoi|80 tuoi|nguoi gia|nguoi cao tuoi|tro cap xa hoi|huu tri|luong huu|nghi huu|so huu|tien huu|bao hiem xa hoi|bhxh|vssid|khuyet tat|tan tat|da cam|hoc phi|mien giam|thuoc la|ban le ruou|ban ruou|ruou bia|vneid|vi en ai di|dinh danh muc 2|dinh danh dien tu|nop ho so truc tuyen|dich vu cong truc tuyen)/.test(
       normQuery
-    );
+    )
+  ) {
+    return true;
+  }
+  return services.some((s) => s.code && normQuery.includes(s.code.toLowerCase()));
+}
 
-  if (hasWardProcedureAnchor) {
-    // Ngoại lệ: nếu vừa nói "thủ tục sang tên đất" hay "cấp đổi căn cước" thuần túy thì vẫn là ngoài phường
-    const strictPoliceOrLand = /(cap so do|lam so do|sang ten dat|bien dong dat dai|lam can cuoc|cap can cuoc|doi can cuoc|cap lai cccd|lam the cccd)/.test(
-      normQuery
-    );
-    if (!strictPoliceOrLand) return false;
+function isExplicitExternalProcedure(normQuery: string, services: PublicService[]): boolean {
+  // Nếu có từ khóa thủ tục có sẵn trong 15 thủ tục tại phường thì ưu tiên tra cứu trong hệ thống
+  if (hasBuiltInWardAnchor(normQuery, services)) {
+    // Chỉ coi là ngoài phường nếu hỏi thuần túy thủ tục của Công an / Văn phòng Đăng ký đất đai
+    // mà không gắn với cài VNeID / chứng thực / khai sinh / kết hôn / hưu trí / hộ kinh doanh...
+    const hasStrictExternalOnly =
+      /(cap so do|lam so do|sang ten dat|tach thua|bien dong dat dai|lam can cuoc|cap can cuoc|doi can cuoc|cap lai cccd|lam the cccd|lam the can cuoc|cap the can cuoc|doi the can cuoc|ho chieu|passport|bang lai xe|giay phep lai xe)/.test(
+        normQuery
+      ) &&
+      !/(khai sinh|ket hon|khai tu|chung thuc|sao y|cong chung|chu ky|xac nhan hon nhan|doc than|ton giao|ho kinh doanh|an toan thuc pham|nguoi cao tuoi|huu tri|luong huu|khuyet tat|hoc phi|thuoc la|ban le ruou)/.test(
+        normQuery
+      );
+    return hasStrictExternalOnly;
   }
 
-  return EXTERNAL_PROCEDURE_PATTERNS.some((p) => normQuery.includes(p));
+  return (
+    EXTERNAL_PROCEDURE_PATTERNS.some((p) => normQuery.includes(p)) ||
+    /\b(so do|the can cuoc|thuong tru|tam tru|ly hon|thua ke|di chuc)\b/.test(normQuery)
+  );
 }
 
 function scoreServiceMatch(normQuery: string, tokens: string[], srv: PublicService): number {
@@ -124,34 +145,36 @@ function scoreServiceMatch(normQuery: string, tokens: string[], srv: PublicServi
   const normDocs = srv.requiredDocuments.map((d) => removeVietnameseTones(d.name)).join(' ');
   const code = srv.code.toLowerCase();
 
-  if (normQuery.length >= 4 && normName.includes(normQuery)) score += 35;
-  if (normQuery.length >= 4 && normKeywords.includes(normQuery)) score += 30;
+  if (normQuery.length >= 4 && normName.includes(normQuery)) score += 45;
+  if (normQuery.length >= 4 && normKeywords.includes(normQuery)) score += 35;
   if (normQuery.length >= 6 && normSummary.includes(normQuery)) score += 20;
-  if (code && normQuery.includes(code)) score += 40;
+  if (code && normQuery.includes(code)) score += 60;
 
   tokens.forEach((tok) => {
     if (normName.includes(tok)) score += 6;
     if (normKeywords.includes(tok)) score += 5;
     if (normSummary.includes(tok)) score += 2;
-    if (normDocs.includes(tok)) score += 2;
+    if (normDocs.includes(tok)) score += 1;
   });
 
-  // Semantic mappings đầy đủ cho toàn bộ 15 thủ tục trong hệ thống
-  if (/(khai sinh|sinh con|chau moi sinh|giay khai sinh|lam khai sinh)/.test(normQuery) && srv.id === 'srv-khai-sinh') score += 55;
-  if (/(ket hon|lay vo|lay chong|dang ky ket hon)/.test(normQuery) && srv.id === 'srv-ket-hon') score += 55;
-  if (/(khai tu|nguoi mat|qua doi|mai tang|chung tu|bao tu)/.test(normQuery) && srv.id === 'srv-khai-tu') score += 55;
-  if (/(cong chung|sao y|sao i|photo cong chung|chung thuc ban sao)/.test(normQuery) && srv.id === 'srv-chung-thuc-ban-sao') score += 50;
-  if (/(chu ky|so yeu ly lich|uy quyen|chung thuc chu ky)/.test(normQuery) && srv.id === 'srv-chung-thuc-chu-ky') score += 50;
-  if (/(doc than|tinh trang hon nhan|xac nhan hon nhan)/.test(normQuery) && srv.id === 'srv-xac-nhan-hon-nhan') score += 50;
-  if (/(ton giao|tin nguong|le hoi|sinh hoat tap trung)/.test(normQuery) && srv.id === 'srv-ton-giao-sinh-hoat') score += 55;
-  if (/(ho kinh doanh|mo quan|tap hoa|buon ban|cua hang|kinh doanh ca the)/.test(normQuery) && srv.id === 'srv-ho-kinh-doanh-moi') score += 50;
-  if (/(an toan thuc pham|attp|ve sinh quan an|ve sinh thuc pham)/.test(normQuery) && srv.id === 'srv-an-toan-thuc-pham') score += 55;
-  if (/(70 tuoi|75 tuoi|80 tuoi|nguoi gia|tro cap xa hoi|nguoi cao tuoi|tro cap nguoi cao)/.test(normQuery) && srv.id === 'srv-tro-cap-nguoi-cao-tuoi') score += 55;
-  if (/(huu tri|luong huu|bao hiem xa hoi|bhxh|tuat)/.test(normQuery) && srv.id === 'srv-huu-tri') score += 55;
-  if (/(khuyet tat|tan tat|da cam|muc do khuyet tat)/.test(normQuery) && srv.id === 'srv-tro-cap-khuyet-tat') score += 55;
-  if (/(hoc phi|mien giam|sinh vien|chi phi hoc tap)/.test(normQuery) && srv.id === 'srv-mien-giam-hoc-phi') score += 55;
-  if (/(thuoc la|ban le ruou|ban ruou|ruou bia)/.test(normQuery) && srv.id === 'srv-ban-le-thuoc-la-ruou') score += 55;
-  if (/(vneid|vi en ai di|dinh danh muc 2|cai dat vneid|nop truc tuyen|dich vu cong truc tuyen)/.test(normQuery) && srv.id === 'srv-ho-tro-vneid-dvc') score += 50;
+  // Semantic mappings đầy đủ cho toàn bộ 15 thủ tục của UBND Phường Sơn Trà
+  if (/(khai sinh|sinh con|chau moi sinh|giay khai sinh|lam khai sinh|giay chung sinh)/.test(normQuery) && srv.id === 'srv-khai-sinh') score += 65;
+  if (/(ket hon|lay vo|lay chong|dang ky ket hon)/.test(normQuery) && srv.id === 'srv-ket-hon') score += 65;
+  if (/(khai tu|nguoi mat|nguoi chet|qua doi|mai tang|chung tu|bao tu|xoa thuong tru)/.test(normQuery) && srv.id === 'srv-khai-tu') score += 65;
+  if (/(cong chung|sao y|sao i|photo cong chung|chung thuc ban sao|ban sao tu ban chinh)/.test(normQuery) && srv.id === 'srv-chung-thuc-ban-sao') score += 65;
+  if (/(chu ky|so yeu ly lich|uy quyen|chung thuc chu ky|giay cam ket)/.test(normQuery) && srv.id === 'srv-chung-thuc-chu-ky') score += 70;
+  if (/(doc than|tinh trang hon nhan|xac nhan hon nhan)/.test(normQuery) && srv.id === 'srv-xac-nhan-hon-nhan') score += 65;
+  if (/(ton giao|tin nguong|le hoi|sinh hoat tap trung|chua|nha tho)/.test(normQuery) && srv.id === 'srv-ton-giao-sinh-hoat') score += 65;
+  if (/(ho kinh doanh|mo quan|tap hoa|buon ban|cua hang|kinh doanh ca the|giay phep kinh doanh|dang ky kinh doanh)/.test(normQuery) && srv.id === 'srv-ho-kinh-doanh-moi') score += 65;
+  if (/(an toan thuc pham|attp|ve sinh quan an|ve sinh thuc pham|bep an|du dieu kien an toan)/.test(normQuery) && srv.id === 'srv-an-toan-thuc-pham') score += 65;
+  if (/(70 tuoi|75 tuoi|80 tuoi|nguoi gia|tro cap xa hoi|nguoi cao tuoi|tro cap nguoi cao)/.test(normQuery) && srv.id === 'srv-tro-cap-nguoi-cao-tuoi') score += 70;
+  if (/(huu tri|luong huu|che do huu tri|tro cap huu tri|nghi huu|so huu|tien huu|bao hiem xa hoi|bhxh|vssid|tuat)/.test(normQuery) && srv.id === 'srv-huu-tri') {
+    score += /(chu ky|uy quyen)/.test(normQuery) ? 20 : 75;
+  }
+  if (/(khuyet tat|tan tat|da cam|muc do khuyet tat|giam dinh y khoa)/.test(normQuery) && srv.id === 'srv-tro-cap-khuyet-tat') score += 65;
+  if (/(hoc phi|mien giam|sinh vien|chi phi hoc tap|ho ngheo di hoc)/.test(normQuery) && srv.id === 'srv-mien-giam-hoc-phi') score += 65;
+  if (/(thuoc la|ban le ruou|ban ruou|ruou bia|do uong co con)/.test(normQuery) && srv.id === 'srv-ban-le-thuoc-la-ruou') score += 65;
+  if (/(vneid|vi en ai di|dinh danh muc 2|dinh danh dien tu|cai dat vneid|kich hoat vneid|nop ho so online|nop truc tuyen|dich vu cong truc tuyen|tro giup so)/.test(normQuery) && srv.id === 'srv-ho-tro-vneid-dvc') score += 55;
 
   return score;
 }
@@ -385,8 +408,8 @@ export const analyzeCitizenSpeech = (
   }
 
   // 3. Nếu câu hỏi thuộc thủ tục NGOÀI danh mục hệ thống (Sổ đỏ, Căn cước mới, Hộ chiếu, Bằng lái xe, Tạm trú...)
-  // -> Chuyển cho Gemini AI xử lý mở rộng (không dùng cứng cho thông tin ngoài danh mục)
-  if (isExplicitExternalProcedure(normQuery)) {
+  // -> Chỉ chuyển cho Gemini AI nếu KHÔNG gắn với thủ tục sẵn có tại phường
+  if (isExplicitExternalProcedure(normQuery, services)) {
     return makeSimpleResult(
       `Thủ tục này nằm ngoài danh mục 15 thủ tục tiếp nhận trực tiếp tại UBND ${ward.name}. Bác có thể dùng Trợ lý Gemini AI để tra cứu thông tin mở rộng hoặc ghé Quầy Hướng dẫn (Đ/c Phạm Duy Đại) để được chỉ dẫn đúng cơ quan có thẩm quyền ạ.`,
       {
@@ -407,11 +430,9 @@ export const analyzeCitizenSpeech = (
   const hasFacilityIntent = /(photo|sao chup|nuoc uong|kinh lup)/.test(normQuery);
   const hasWardOfficeIntent =
     /(gio lam viec|may gio|mo cua|dong cua|dia chi|so dien thoai|hotline|thu bay|chu nhat)/.test(normQuery) &&
-    !/(khai sinh|ket hon|khai tu|chung thuc|ho kinh doanh|tro cap|huu tri|khuyet tat|hoc phi|ton giao|an toan thuc pham|thuoc la)/.test(
-      normQuery
-    );
+    !hasBuiltInWardAnchor(normQuery, services);
 
-  // 5. Đối chiếu toàn bộ danh mục thủ tục trong hệ thống
+  // 5. Đối chiếu toàn bộ danh mục 15 thủ tục trong hệ thống
   const tokens = normQuery.split(/\s+/).filter((t) => t.length > 1 && !GENERIC_STOPWORDS.has(t));
   let bestMatch: PublicService | null = null;
   let highestScore = 0;
@@ -435,14 +456,17 @@ export const analyzeCitizenSpeech = (
     }
   }
 
-  // Nếu khớp thủ tục trong hệ thống: kiểm tra xem người dân có đang hỏi thêm TÌNH HUỐNG NGOÀI QUY ĐỊNH đã lưu không
+  // Nếu khớp thủ tục trong hệ thống: trả lời trực tiếp từ dữ liệu hệ thống,
+  // chỉ gọi Gemini nếu người dân chủ đích hỏi tình huống NGOÀI quy định/ngoại lệ
   if (bestMatch && highestScore >= 12) {
+    const explicitOutsideRequest = EXPLICIT_OUTSIDE_SYSTEM_PATTERNS.some((p) => normQuery.includes(p));
     const asksExtraBeyondSystem =
-      EXTRA_OUT_OF_SYSTEM_PATTERNS.some((p) => normQuery.includes(p)) &&
-      focus !== 'fee_duration' &&
-      focus !== 'forms' &&
-      focus !== 'legal' &&
-      focus !== 'counter';
+      explicitOutsideRequest ||
+      (EXTRA_OUT_OF_SYSTEM_PATTERNS.some((p) => normQuery.includes(p)) &&
+        focus !== 'fee_duration' &&
+        focus !== 'forms' &&
+        focus !== 'legal' &&
+        focus !== 'counter');
 
     const built = buildStructuredFromService(bestMatch, counters, officers, focus);
 

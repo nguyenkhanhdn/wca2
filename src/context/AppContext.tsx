@@ -206,13 +206,39 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const parsed: PublicService[] = JSON.parse(saved);
         const migrated = parsed.map(s => {
           const defaultSrv = INITIAL_SERVICES.find(d => d.id === s.id);
-          if (s.id === 'srv-tro-cap-nguoi-cao-tuoi' && defaultSrv && s.summary?.includes('75-80 tuổi')) {
+          if (defaultSrv) {
             return {
+              ...defaultSrv,
               ...s,
-              summary: defaultSrv.summary,
-              audioScript: defaultSrv.audioScript,
-              searchKeywords: defaultSrv.searchKeywords,
-              legalBasis: defaultSrv.legalBasis,
+              wardId: s.wardId || defaultSrv.wardId,
+              summary:
+                s.id === 'srv-tro-cap-nguoi-cao-tuoi' && s.summary?.includes('75-80 tuổi')
+                  ? defaultSrv.summary
+                  : s.summary || defaultSrv.summary,
+              audioScript:
+                s.id === 'srv-tro-cap-nguoi-cao-tuoi' && s.summary?.includes('75-80 tuổi')
+                  ? defaultSrv.audioScript
+                  : s.audioScript || defaultSrv.audioScript,
+              searchKeywords:
+                Array.isArray(s.searchKeywords) && s.searchKeywords.length >= defaultSrv.searchKeywords.length
+                  ? s.searchKeywords
+                  : defaultSrv.searchKeywords,
+              legalBasis:
+                Array.isArray(s.legalBasis) && s.legalBasis.length > 0
+                  ? s.legalBasis
+                  : defaultSrv.legalBasis,
+              requiredDocuments:
+                Array.isArray(s.requiredDocuments) && s.requiredDocuments.length > 0
+                  ? s.requiredDocuments
+                  : defaultSrv.requiredDocuments,
+              steps:
+                Array.isArray(s.steps) && s.steps.length > 0
+                  ? s.steps
+                  : defaultSrv.steps,
+              faq:
+                Array.isArray(s.faq) && s.faq.length > 0
+                  ? s.faq
+                  : defaultSrv.faq,
               nationalPortalUrl: sanitizeServiceNationalPortalUrl(s)
             };
           }

@@ -18,22 +18,26 @@ GENERIC_STOPWORDS = {
 }
 
 EXTERNAL_PROCEDURE_PATTERNS = [
-    'so do', 'cap so do', 'lam so do', 'so hong', 'sang ten dat', 'tach thua',
+    'cap so do', 'lam so do', 'so hong', 'sang ten dat', 'tach thua',
     'bien dong dat dai', 'chuyen muc dich su dung dat', 'giay chung nhan quyen su dung dat',
-    'lam can cuoc', 'cap can cuoc', 'doi can cuoc', 'cap lai cccd', 'lam the cccd', 'lam cccd', 'the can cuoc',
+    'lam can cuoc', 'cap can cuoc', 'doi can cuoc', 'cap lai cccd', 'lam the cccd', 'lam cccd',
+    'lam the can cuoc', 'cap the can cuoc', 'doi the can cuoc', 'cap lai the can cuoc',
     'ho chieu', 'passport', 'visa', 'xuat nhap canh',
     'bang lai xe', 'giay phep lai xe', 'dang ky xe', 'bien so xe', 'sang ten xe',
-    'tam tru', 'thuong tru', 'tach ho khau', 'nhap khau', 'xac nhan cu tru',
-    'ly lich tu phap', 'bao hiem that nghiep', 'thai san', 'om dau',
-    'thue thu nhap', 'ma so thue', 'di chuc', 'thua ke', 'ly hon',
-    'tranh chap', 'khieu nai', 'to cao', 'thanh lap cong ty', 'doanh nghiep',
+    'dang ky tam tru', 'lam tam tru', 'xin tam tru', 'dang ky thuong tru', 'tach ho khau', 'nhap khau',
+    'xac nhan cu tru', 'xac nhan thong tin cu tru',
+    'ly lich tu phap', 'bao hiem that nghiep', 'tro cap that nghiep', 'thai san', 'che do om dau',
+    'thue thu nhap', 'quyet toan thue', 'thanh lap cong ty', 'khoi kien', 'toa an',
 ]
 
-EXTRA_OUT_OF_SYSTEM_PATTERNS = [
+EXPLICIT_OUTSIDE_SYSTEM_PATTERNS = [
     'ngoai quy dinh', 'ngoai danh muc', 'ngoai he thong', 'ngoai thu tuc',
-    'hoi them', 'giai thich them', 'tu van them', 'truong hop dac biet',
-    'ngoai le', 'chua ket hon', 'chua dang ky ket hon', 'khong co giay chung sinh', 'mat giay chung sinh',
-    'mat ban chinh', 'nguoi nuoc ngoai', 'o tinh khac', 'uy quyen tu xa',
+]
+
+EXTRA_OUT_OF_SYSTEM_PATTERNS = EXPLICIT_OUTSIDE_SYSTEM_PATTERNS + [
+    'truong hop dac biet', 'ngoai le', 'chua ket hon', 'chua dang ky ket hon',
+    'khong co giay chung sinh', 'mat giay chung sinh', 'mat ban chinh',
+    'nguoi nuoc ngoai', 'yeu to nuoc ngoai', 'uy quyen tu xa',
     'ly than', 'tai san chung', 'tai san rieng', 'tranh chap',
 ]
 
@@ -64,34 +68,53 @@ def _format_number_ranges_for_speech(text: str) -> str:
 def _detect_focus(norm_query: str) -> str:
     if re.search(r'(mau don|form|to khai|bieu mau|mau gi|giay to|ho so|mang gi|chuan bi gi)', norm_query):
         return 'forms'
-    if re.search(r'(bieu phi|le phi|muc thu|bao nhieu tien|mat phi|mien phi|bao lau|may ngay|thoi han|hoan thanh|tra ket qua)', norm_query):
+    if re.search(r'(bieu phi|le phi|muc thu|bao nhieu tien|mat phi|mien phi|bao lau|may ngay|thoi han|hoan thanh)', norm_query):
+        return 'fee_duration'
+    if re.search(r'(o dau|o nao|ban nao|ban so|ai tiep nhan|can bo nao|gap ai|noi nao|quay nao)', norm_query):
+        return 'counter'
+    if re.search(r'(tra ket qua|nhan ket qua)', norm_query):
         return 'fee_duration'
     if re.search(r'(cach thuc|cac buoc|quy trinh|lam sao|nhu the nao|truc tuyen|online)', norm_query):
         return 'steps'
     if re.search(r'(quy dinh|can cu|phap ly|luat|nghi dinh|thong tu|quyet dinh)', norm_query):
         return 'legal'
-    if re.search(r'(o dau|o nao|ban nao|ban so|ai tiep nhan|can bo nao|gap ai)', norm_query):
-        return 'counter'
     return 'general'
 
 
-def _is_explicit_external_procedure(norm_query: str) -> bool:
-    has_ward_anchor = bool(
-        re.search(
-            r'(chung thuc|sao y|cong chung|xac nhan hon nhan|tinh trang hon nhan|doc than|khai sinh|khai tu|cai dat vneid|kich hoat vneid|nop ho so truc tuyen)',
-            norm_query,
-        )
-    )
-    if has_ward_anchor:
+def _has_built_in_ward_anchor(norm_query: str, services: List[Dict[str, Any]]) -> bool:
+    if re.search(
+        r'(khai sinh|sinh con|chau moi sinh|ket hon|lay vo|lay chong|khai tu|nguoi mat|qua doi|mai tang|bao tu|'
+        r'chung thuc|sao y|cong chung|chu ky|so yeu ly lich|uy quyen|xac nhan hon nhan|tinh trang hon nhan|doc than|'
+        r'ton giao|tin nguong|le hoi|ho kinh doanh|mo quan|tap hoa|an toan thuc pham|attp|ve sinh thuc pham|'
+        r'70 tuoi|75 tuoi|80 tuoi|nguoi gia|nguoi cao tuoi|tro cap xa hoi|huu tri|luong huu|nghi huu|so huu|tien huu|'
+        r'bao hiem xa hoi|bhxh|vssid|khuyet tat|tan tat|da cam|hoc phi|mien giam|thuoc la|ban le ruou|ban ruou|ruou bia|'
+        r'vneid|vi en ai di|dinh danh muc 2|dinh danh dien tu|nop ho so truc tuyen|dich vu cong truc tuyen)',
+        norm_query,
+    ):
+        return True
+    return any((s.get('code') or '').lower() in norm_query for s in services if s.get('code'))
+
+
+def _is_explicit_external_procedure(norm_query: str, services: List[Dict[str, Any]]) -> bool:
+    if _has_built_in_ward_anchor(norm_query, services):
         strict_external = bool(
             re.search(
-                r'(cap so do|lam so do|sang ten dat|bien dong dat dai|lam can cuoc|cap can cuoc|doi can cuoc|cap lai cccd|lam the cccd)',
+                r'(cap so do|lam so do|sang ten dat|tach thua|bien dong dat dai|'
+                r'lam can cuoc|cap can cuoc|doi can cuoc|cap lai cccd|lam the cccd|'
+                r'lam the can cuoc|cap the can cuoc|doi the can cuoc|ho chieu|passport|bang lai xe|giay phep lai xe)',
+                norm_query,
+            )
+            and not re.search(
+                r'(khai sinh|ket hon|khai tu|chung thuc|sao y|cong chung|chu ky|xac nhan hon nhan|doc than|'
+                r'ton giao|ho kinh doanh|an toan thuc pham|nguoi cao tuoi|huu tri|luong huu|khuyet tat|hoc phi|thuoc la|ban le ruou)',
                 norm_query,
             )
         )
-        if not strict_external:
-            return False
-    return any(p in norm_query for p in EXTERNAL_PROCEDURE_PATTERNS)
+        return strict_external
+    return (
+        any(p in norm_query for p in EXTERNAL_PROCEDURE_PATTERNS)
+        or bool(re.search(r'\b(so do|the can cuoc|thuong tru|tam tru|ly hon|thua ke|di chuc)\b', norm_query))
+    )
 
 
 def _find_matching_faq(norm_query: str, services: List[Dict[str, Any]]) -> Optional[Tuple[Dict[str, Any], Dict[str, str]]]:
@@ -545,8 +568,8 @@ def analyze_citizen_speech(
         return _format_structured_from_service(srv, counters, officers, focus='faq', faq_override=faq_item)
 
     # 3. Các thủ tục NGOÀI danh mục hệ thống (Sổ đỏ, Căn cước mới, Hộ chiếu, Bằng lái xe, Tạm trú...)
-    # -> Chỉ lúc này mới thử gọi Gemini AI (nếu online & có key); nếu offline trả về hướng dẫn SQLite tại chỗ.
-    if _is_explicit_external_procedure(norm_query):
+    # -> Chỉ gọi Gemini AI nếu KHÔNG gắn với thủ tục sẵn có tại phường
+    if _is_explicit_external_procedure(norm_query, services):
         gemini_result = _try_gemini_if_configured(
             query_text=query_text,
             history=history or [],
@@ -574,13 +597,13 @@ def analyze_citizen_speech(
         code = (srv.get('code') or '').lower()
 
         if len(norm_query) >= 4 and norm_query in norm_name:
-            score += 35
+            score += 45
         if len(norm_query) >= 4 and norm_query in norm_keywords:
-            score += 30
+            score += 35
         if len(norm_query) >= 6 and norm_query in norm_summary:
             score += 20
         if code and code in norm_query:
-            score += 40
+            score += 60
 
         for tok in tokens:
             if tok in norm_name:
@@ -590,39 +613,39 @@ def analyze_citizen_speech(
             if tok in norm_summary:
                 score += 2
             if tok in norm_docs:
-                score += 2
+                score += 1
 
         srv_id = srv.get('id', '')
-        if re.search(r'(khai sinh|sinh con|chau moi sinh|giay khai sinh|lam khai sinh)', norm_query) and srv_id == 'srv-khai-sinh':
-            score += 55
+        if re.search(r'(khai sinh|sinh con|chau moi sinh|giay khai sinh|lam khai sinh|giay chung sinh)', norm_query) and srv_id == 'srv-khai-sinh':
+            score += 65
         if re.search(r'(ket hon|lay vo|lay chong|dang ky ket hon)', norm_query) and srv_id == 'srv-ket-hon':
-            score += 55
-        if re.search(r'(khai tu|nguoi mat|qua doi|mai tang|chung tu|bao tu)', norm_query) and srv_id == 'srv-khai-tu':
-            score += 55
-        if re.search(r'(cong chung|sao y|sao i|photo cong chung|chung thuc ban sao)', norm_query) and srv_id == 'srv-chung-thuc-ban-sao':
-            score += 50
-        if re.search(r'(chu ky|so yeu ly lich|uy quyen|chung thuc chu ky)', norm_query) and srv_id == 'srv-chung-thuc-chu-ky':
-            score += 50
+            score += 65
+        if re.search(r'(khai tu|nguoi mat|nguoi chet|qua doi|mai tang|chung tu|bao tu|xoa thuong tru)', norm_query) and srv_id == 'srv-khai-tu':
+            score += 65
+        if re.search(r'(cong chung|sao y|sao i|photo cong chung|chung thuc ban sao|ban sao tu ban chinh)', norm_query) and srv_id == 'srv-chung-thuc-ban-sao':
+            score += 65
+        if re.search(r'(chu ky|so yeu ly lich|uy quyen|chung thuc chu ky|giay cam ket)', norm_query) and srv_id == 'srv-chung-thuc-chu-ky':
+            score += 70
         if re.search(r'(doc than|tinh trang hon nhan|xac nhan hon nhan)', norm_query) and srv_id == 'srv-xac-nhan-hon-nhan':
-            score += 50
-        if re.search(r'(ton giao|tin nguong|le hoi|sinh hoat tap trung)', norm_query) and srv_id == 'srv-ton-giao-sinh-hoat':
-            score += 55
-        if re.search(r'(ho kinh doanh|mo quan|tap hoa|buon ban|cua hang|kinh doanh ca the)', norm_query) and srv_id == 'srv-ho-kinh-doanh-moi':
-            score += 50
-        if re.search(r'(an toan thuc pham|attp|ve sinh quan an|ve sinh thuc pham)', norm_query) and srv_id == 'srv-an-toan-thuc-pham':
-            score += 55
+            score += 65
+        if re.search(r'(ton giao|tin nguong|le hoi|sinh hoat tap trung|chua|nha tho)', norm_query) and srv_id == 'srv-ton-giao-sinh-hoat':
+            score += 65
+        if re.search(r'(ho kinh doanh|mo quan|tap hoa|buon ban|cua hang|kinh doanh ca the|giay phep kinh doanh|dang ky kinh doanh)', norm_query) and srv_id == 'srv-ho-kinh-doanh-moi':
+            score += 65
+        if re.search(r'(an toan thuc pham|attp|ve sinh quan an|ve sinh thuc pham|bep an|du dieu kien an toan)', norm_query) and srv_id == 'srv-an-toan-thuc-pham':
+            score += 65
         if re.search(r'(70 tuoi|75 tuoi|80 tuoi|nguoi gia|tro cap xa hoi|nguoi cao tuoi|tro cap nguoi cao)', norm_query) and srv_id == 'srv-tro-cap-nguoi-cao-tuoi':
+            score += 70
+        if re.search(r'(huu tri|luong huu|che do huu tri|tro cap huu tri|nghi huu|so huu|tien huu|bao hiem xa hoi|bhxh|vssid|tuat)', norm_query) and srv_id == 'srv-huu-tri':
+            score += 20 if re.search(r'(chu ky|uy quyen)', norm_query) else 75
+        if re.search(r'(khuyet tat|tan tat|da cam|muc do khuyet tat|giam dinh y khoa)', norm_query) and srv_id == 'srv-tro-cap-khuyet-tat':
+            score += 65
+        if re.search(r'(hoc phi|mien giam|sinh vien|chi phi hoc tap|ho ngheo di hoc)', norm_query) and srv_id == 'srv-mien-giam-hoc-phi':
+            score += 65
+        if re.search(r'(thuoc la|ban le ruou|ban ruou|ruou bia|do uong co con)', norm_query) and srv_id == 'srv-ban-le-thuoc-la-ruou':
+            score += 65
+        if re.search(r'(vneid|vi en ai di|dinh danh muc 2|dinh danh dien tu|cai dat vneid|kich hoat vneid|nop ho so online|nop truc tuyen|dich vu cong truc tuyen|tro giup so)', norm_query) and srv_id == 'srv-ho-tro-vneid-dvc':
             score += 55
-        if re.search(r'(huu tri|luong huu|bao hiem xa hoi|bhxh|tuat)', norm_query) and srv_id == 'srv-huu-tri':
-            score += 55
-        if re.search(r'(khuyet tat|tan tat|da cam|muc do khuyet tat)', norm_query) and srv_id == 'srv-tro-cap-khuyet-tat':
-            score += 55
-        if re.search(r'(hoc phi|mien giam|sinh vien|chi phi hoc tap)', norm_query) and srv_id == 'srv-mien-giam-hoc-phi':
-            score += 55
-        if re.search(r'(thuoc la|ban le ruou|ban ruou|ruou bia)', norm_query) and srv_id == 'srv-ban-le-thuoc-la-ruou':
-            score += 55
-        if re.search(r'(vneid|vi en ai di|dinh danh muc 2|cai dat vneid|nop truc tuyen|dich vu cong truc tuyen)', norm_query) and srv_id == 'srv-ho-tro-vneid-dvc':
-            score += 50
 
         if score > highest_score:
             highest_score = score
@@ -636,7 +659,8 @@ def analyze_citizen_speech(
             highest_score = max(highest_score, 30)
 
     if best_match and highest_score >= 12:
-        asks_extra = (
+        explicit_outside = any(p in norm_query for p in EXPLICIT_OUTSIDE_SYSTEM_PATTERNS)
+        asks_extra = explicit_outside or (
             any(p in norm_query for p in EXTRA_OUT_OF_SYSTEM_PATTERNS)
             and focus not in {'fee_duration', 'forms', 'legal', 'counter'}
         )
@@ -757,7 +781,7 @@ def analyze_citizen_speech(
             'suggestedQuestions': [],
         }
 
-    if re.search(r'(gio lam viec|may gio|mo cua|dong cua|dia chi|so dien thoai|hotline|thu bay|chu nhat)', norm_query):
+    if re.search(r'(gio lam viec|may gio|mo cua|dong cua|dia chi|so dien thoai|hotline|thu bay|chu nhat)', norm_query) and not _has_built_in_ward_anchor(norm_query, services):
         msg = (
             f"Dạ thưa Bác! Bộ phận Một cửa UBND {ward.get('name', 'Phường Sơn Trà')} đặt tại {ward.get('address', '')}. "
             f"Giờ tiếp nhận hồ sơ: {ward.get('working_hours', 'Sáng 07h30 - 11h30 | Chiều 13h30 - 17h00')} (Thứ Bảy và Chủ Nhật nghỉ). "

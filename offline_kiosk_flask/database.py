@@ -103,8 +103,61 @@ def init_db(force_reseed: bool = False):
 
     if count == 0 or force_reseed:
         seed_data(conn)
+    else:
+        sync_missing_defaults(conn)
 
     conn.close()
+
+
+def sync_missing_defaults(conn: sqlite3.Connection):
+    """Đồng bộ bổ sung các thủ tục mặc định còn thiếu hoặc thiếu từ khóa nếu DB được tạo từ phiên bản cũ."""
+    if not os.path.exists(INITIAL_DATA_FILE):
+        return
+    with open(INITIAL_DATA_FILE, 'r', encoding='utf-8') as f:
+        data = json.load(f)
+
+    cursor = conn.cursor()
+    existing_ids = {row[0] for row in cursor.execute("SELECT id FROM services").fetchall()}
+
+    for s in data.get('services', []):
+        if s['id'] not in existing_ids:
+            cursor.execute("""
+            INSERT OR IGNORE INTO services (
+                id, ward_id, code, name, category, level, counter_id, summary,
+                processing_duration, fee, required_documents_json, steps_json,
+                audio_script, legal_basis_json, faq_json, search_keywords_json,
+                national_portal_url, is_popular
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                s['id'], s['wardId'], s['code'], s['name'], s['category'], s.get('level', 'Toàn trình'),
+                s.get('counterId', ''), s.get('summary', ''), s.get('processingDuration', ''), s.get('fee', ''),
+                json.dumps(s.get('requiredDocuments', []), ensure_ascii=False),
+                json.dumps(s.get('steps', []), ensure_ascii=False),
+                s.get('audioScript', ''),
+                json.dumps(s.get('legalBasis', []), ensure_ascii=False),
+                json.dumps(s.get('faq', []), ensure_ascii=False),
+                json.dumps(s.get('searchKeywords', []), ensure_ascii=False),
+                s.get('nationalPortalUrl', ''),
+                1 if s.get('isPopular', False) else 0
+            ))
+        else:
+            row = cursor.execute(
+                "SELECT search_keywords_json, legal_basis_json FROM services WHERE id = ?",
+                (s['id'],),
+            ).fetchone()
+            if row:
+                kw_val = (row[0] or '').strip()
+                lb_val = (row[1] or '').strip()
+                if kw_val in ('', '[]') or lb_val in ('', '[]'):
+                    cursor.execute(
+                        "UPDATE services SET search_keywords_json = ?, legal_basis_json = ? WHERE id = ?",
+                        (
+                            json.dumps(s.get('searchKeywords', []), ensure_ascii=False),
+                            json.dumps(s.get('legalBasis', []), ensure_ascii=False),
+                            s['id'],
+                        ),
+                    )
+    conn.commit()
 
 def seed_data(conn: sqlite3.Connection):
     cursor = conn.cursor()

@@ -128,6 +128,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   const isLoadingRef = useRef<boolean>(false);
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const submitQuestionRef = useRef<(q: string, forceGemini?: boolean) => Promise<void> | void>(() => {});
 
   const resetInactivityTimer = useCallback(() => {
     setSecondsRemaining(INACTIVITY_TIMEOUT_SECONDS);
@@ -387,6 +388,10 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     setCurrentScreen
   ]);
 
+  useEffect(() => {
+    submitQuestionRef.current = submitQuestion;
+  }, [submitQuestion]);
+
   // Auto-scroll when new conversation turns arrive
   useEffect(() => {
     if (turns.length > 0) {
@@ -425,7 +430,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
         setQuestionInput(text);
         resetInactivityTimer();
         if (isFinal && text.trim().length > 2) {
-          submitQuestion(text);
+          submitQuestionRef.current(text);
         }
       },
       onError: (err) => {
@@ -441,7 +446,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     if (aiInitialQuestion && aiInitialQuestion.trim()) {
       const q = aiInitialQuestion.trim();
       clearAiInitialQuestion();
-      submitQuestion(q);
+      submitQuestionRef.current(q);
     } else if (accessibility.autoReadAloud) {
       const welcomeGreeting = `Kính chào Bác! Cháu là Trợ lý AI Một cửa ${selectedWard.name}. Bác cần hỏi về thủ tục, mẫu tờ khai hay quy định nào, Bác chạm vào gợi ý, gõ câu hỏi hoặc bấm nút Nói cho cháu nghe nhé!`;
       speakAI(welcomeGreeting, 'welcome');
