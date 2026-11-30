@@ -439,6 +439,33 @@
   </script>
 
   <!-- Script Trợ lý AI, Kế hoạch chuẩn bị & Trợ năng Kiosk -->
+  <script>
+    (function () {
+      document.addEventListener('click', function (e) {
+        if (window.__kioskAIReady) return;
+        var openBtn = e.target.closest('.btn-open-ai-assistant');
+        var qBtn = e.target.closest('[data-ai-question]');
+        var closeBtn = e.target.closest('#ai-modal-close');
+        var modal = document.getElementById('ai-assistant-modal');
+        if (!modal) return;
+        if (closeBtn) {
+          e.preventDefault();
+          modal.classList.add('hidden');
+          modal.style.display = 'none';
+          document.body.classList.remove('overflow-hidden');
+          return;
+        }
+        if (openBtn || qBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          modal.classList.remove('hidden');
+          modal.style.display = 'flex';
+          document.body.classList.add('overflow-hidden');
+          window.__pendingAIOpenQuestion = qBtn ? (qBtn.getAttribute('data-ai-question') || '') : '';
+        }
+      });
+    })();
+  </script>
   <script type="module" src="{{ url_for('static', filename='js/kiosk.js') }}"></script>
   <script type="module" src="{{ url_for('static', filename='js/visit_plan.js') }}"></script>
   {% block extra_scripts %}{% endblock %}

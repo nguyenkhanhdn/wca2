@@ -541,4 +541,8 @@ export function initVisitPlanModule() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', initVisitPlanModule);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initVisitPlanModule);
+} else {
+  initVisitPlanModule();
+}

@@ -122,7 +122,7 @@ export const WardMindmapView: React.FC = () => {
                 Thống kê chuyên viên và phân công trách nhiệm các ô
               </h2>
               <p className="text-xs text-amber-100 max-w-2xl mx-auto mt-0.5">
-                Bác hoặc công dân có thể chạm vào từng cán bộ bên dưới để xem chi tiết các thủ tục hành chính tiếp nhận tại ô đó.
+                Bác hoặc công dân có thể chạm vào từng ô bên dưới để xem chi tiết các thủ tục hành chính tiếp nhận tại ô đó.
               </p>
             </div>
 

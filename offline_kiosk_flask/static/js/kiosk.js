@@ -21,10 +21,18 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+function bootstrapKiosk() {
+  if (window.__kioskInitialized) return;
+  window.__kioskInitialized = true;
   initAccessibility();
   initAIAssistantModal();
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootstrapKiosk);
+} else {
+  bootstrapKiosk();
+}
 
 function initAccessibility() {
   const savedScale = localStorage.getItem('kiosk_text_size') || 'large';
@@ -111,8 +119,6 @@ function applyContrast(enabled) {
 function initAIAssistantModal() {
   const modal = document.getElementById('ai-assistant-modal');
   const dialog = document.getElementById('ai-modal-dialog');
-  const openButtons = document.querySelectorAll('.btn-open-ai-assistant');
-  const prefilledButtons = document.querySelectorAll('[data-ai-question]');
   const closeBtn = document.getElementById('ai-modal-close');
   const micBtn = document.getElementById('ai-mic-btn');
   const micStatus = document.getElementById('ai-mic-status');
@@ -480,6 +486,7 @@ function initAIAssistantModal() {
 
   const openModal = (initialQuestion = '') => {
     modal.classList.remove('hidden');
+    modal.style.display = 'flex';
     document.body.classList.add('overflow-hidden');
     resetTimer();
     updateAutoReadUI();
@@ -512,6 +519,7 @@ function initAIAssistantModal() {
 
   const closeModal = () => {
     modal.classList.add('hidden');
+    modal.style.display = 'none';
     document.body.classList.remove('overflow-hidden');
     stopSpeaking();
     isSpeaking = false;
@@ -519,22 +527,33 @@ function initAIAssistantModal() {
     if (countdownTimer) clearInterval(countdownTimer);
   };
 
-  openButtons.forEach((btn) =>
-    btn.addEventListener('click', (e) => {
+  window.openAIAssistantModal = openModal;
+  window.closeAIAssistantModal = closeModal;
+  window.__kioskAIReady = true;
+
+  document.addEventListener('click', (e) => {
+    const openBtn = e.target.closest('.btn-open-ai-assistant');
+    if (openBtn) {
       e.preventDefault();
       e.stopPropagation();
       openModal();
-    })
-  );
+      return;
+    }
 
-  prefilledButtons.forEach((btn) =>
-    btn.addEventListener('click', (e) => {
+    const prefilledBtn = e.target.closest('[data-ai-question]');
+    if (prefilledBtn) {
       e.preventDefault();
       e.stopPropagation();
-      const q = btn.getAttribute('data-ai-question') || '';
+      const q = prefilledBtn.getAttribute('data-ai-question') || '';
       openModal(q);
-    })
-  );
+    }
+  });
+
+  if (window.__pendingAIOpenQuestion !== undefined) {
+    const pendingQ = window.__pendingAIOpenQuestion;
+    delete window.__pendingAIOpenQuestion;
+    openModal(pendingQ || '');
+  }
 
   closeBtn?.addEventListener('click', closeModal);
   resetChatBtn?.addEventListener('click', resetConversation);

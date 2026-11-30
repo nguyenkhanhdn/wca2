@@ -8,12 +8,28 @@ Không phụ thuộc internet, hoạt động độc lập trên máy Kiosk.
 
 import os
 import json
+import mimetypes
 from flask import Flask, render_template, request, jsonify, redirect, url_for, send_file
 import database
 from ai_assistant import analyze_citizen_speech
 
+# Sửa lỗi Windows Registry gán .js là text/plain khiến trình duyệt chặn <script type="module">
+mimetypes.init()
+mimetypes.add_type('application/javascript', '.js', strict=False)
+mimetypes.add_type('application/javascript', '.mjs', strict=False)
+mimetypes.add_type('text/css', '.css', strict=False)
+
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'sontra-kiosk-offline-secret-key-2026'
+
+@app.after_request
+def ensure_static_mimetypes(response):
+    path = (request.path or '').lower()
+    if path.endswith('.js') or path.endswith('.mjs'):
+        response.headers['Content-Type'] = 'application/javascript; charset=utf-8'
+    elif path.endswith('.css'):
+        response.headers['Content-Type'] = 'text/css; charset=utf-8'
+    return response
 
 # Khởi tạo cơ sở dữ liệu SQLite khi khởi động
 database.init_db()
