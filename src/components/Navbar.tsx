@@ -10,8 +10,7 @@ import {
   Layers, 
   Tv, 
   ChevronDown,
-  Check,
-  Download
+  Check
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AIAssistantIcon } from './AIAssistantIcon';
@@ -142,16 +141,6 @@ export const Navbar: React.FC = () => {
             <Tv className="w-3.5 h-3.5" />
             Màn hình chờ Kiosk
           </button>
-
-          <a
-            href="/assets/dvc_sontra_offline_flask.zip"
-            download="dvc_sontra_offline_flask.zip"
-            className="flex items-center gap-1 py-1 text-emerald-700 hover:text-emerald-900 font-bold transition-colors whitespace-nowrap"
-            title="Tải về trọn bộ cài đặt Offline cho Windows (Python + Flask + SQLite)"
-          >
-            <Download className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Tải bộ Offline</span>
-          </a>
         </nav>
 
         {/* Zone 3: Senior Citizen Accessibility Controls & Voice */}
@@ -219,17 +208,6 @@ export const Navbar: React.FC = () => {
             <span className="hidden sm:inline">Trợ lý AI</span>
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
           </button>
-
-          {/* Compact Offline ZIP Download for <lg screens */}
-          <a
-            href="/assets/dvc_sontra_offline_flask.zip"
-            download="dvc_sontra_offline_flask.zip"
-            className="lg:hidden px-2 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors shrink-0"
-            title="Tải về trọn bộ cài đặt Offline cho Windows (Python + Flask + SQLite)"
-          >
-            <Download className="w-3.5 h-3.5 text-emerald-600" />
-            <span className="hidden sm:inline">Offline</span>
-          </a>
 
           {/* Voice Prompt Play/Stop */}
           <button
