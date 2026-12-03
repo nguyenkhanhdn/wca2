@@ -117,9 +117,18 @@ export const VisitPlanModal: React.FC = () => {
       lines.push(`  ${idx + 1}. ${doc.displayName} ${reqTag}`);
     });
 
+    const guideCounter = currentWardCounters.find((c) => c.id.endsWith('guide'));
+    const facilityCounter = currentWardCounters.find((c) => c.id.endsWith('facility'));
+    const guideText = guideCounter
+      ? `Quầy Hướng dẫn (${guideCounter.officerName})`
+      : 'Quầy Hướng dẫn';
+    const facilityText = facilityCounter
+      ? `Khu Tiện ích (${facilityCounter.officerName})`
+      : 'Khu Tiện ích';
+
     lines.push(
       '',
-      'Lưu ý: Tại Quầy Hướng dẫn (Đ/c Phạm Duy Đại) hỗ trợ viết hộ đơn miễn phí; Khu Tiện ích (Đ/c Mai Thị Thanh Tâm) photocopy miễn phí cho người dân.'
+      `Lưu ý: Tại ${guideText} hỗ trợ viết hộ đơn miễn phí; ${facilityText} photocopy miễn phí cho người dân.`
     );
     return lines.join('\n');
   };
@@ -339,7 +348,7 @@ export const VisitPlanModal: React.FC = () => {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
-                          {SAMPLE_FORMS_BY_SERVICE[srv.id] && (
+                          {SAMPLE_FORMS_BY_SERVICE[srv.templateServiceId || srv.id] && (
                             <button
                               type="button"
                               onClick={() => openSampleFormModal(srv, 'blank')}

@@ -28,6 +28,7 @@ import { SAMPLE_FORMS_BY_SERVICE } from '../data/sampleForms';
 import { VoiceSearchModal } from './VoiceSearchModal';
 import { AIAssistantIcon } from './AIAssistantIcon';
 import { removeVietnameseTones } from '../utils/speech';
+import { getDialectConfig, matchesDialectSearch } from '../data/regionalDialects';
 import {
   getServiceLevelInfo,
   getWardOfficeStatus,
@@ -57,6 +58,7 @@ export const CitizenHome: React.FC = () => {
 
   const officeStatus = getWardOfficeStatus();
   const activeScenario = LIFE_SCENARIOS.find((s) => s.id === selectedScenarioId) || null;
+  const dialectConfig = getDialectConfig(selectedWard.dialectProfile);
 
   // Quick categories for senior citizens
   const categories: { id: string; label: string; icon: any; color: string; desc: string }[] = [
@@ -104,10 +106,11 @@ export const CitizenHome: React.FC = () => {
     }
   ];
 
-  // Filter services by scenario, category, and text search
+  // Filter services by scenario, category, and dialect-aware text search
   const filteredServices = useMemo(() => {
     return currentWardServices.filter(service => {
-      if (activeScenario && !activeScenario.serviceIds.includes(service.id)) {
+      const baseId = service.templateServiceId || service.id;
+      if (activeScenario && !activeScenario.serviceIds.includes(service.id) && !activeScenario.serviceIds.includes(baseId)) {
         return false;
       }
 
@@ -116,20 +119,10 @@ export const CitizenHome: React.FC = () => {
         return false;
       }
 
-      // Search filter
+      // Search filter (hỗ trợ tiếng địa phương Quảng Nam & Huế, loại bỏ nhiễu từ hỏi)
       if (searchQuery.trim()) {
-        const query = removeVietnameseTones(searchQuery);
-        const name = removeVietnameseTones(service.name);
-        const summary = removeVietnameseTones(service.summary);
-        const keywords = service.searchKeywords.map(k => removeVietnameseTones(k)).join(' ');
-        const code = service.code.toLowerCase();
-
-        return (
-          name.includes(query) ||
-          summary.includes(query) ||
-          keywords.includes(query) ||
-          code.includes(query)
-        );
+        const haystack = `${service.name} ${service.summary} ${service.searchKeywords.join(' ')} ${service.code}`;
+        return matchesDialectSearch(searchQuery, haystack);
       }
 
       return true;
@@ -155,10 +148,10 @@ export const CitizenHome: React.FC = () => {
                 Cổng Dịch vụ công Quốc gia · Bộ phận Một cửa
               </span>
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight">
-                Kính chào Bác! Hôm nay Bác cần làm giấy tờ gì?
+                {dialectConfig.heroTitle}
               </h1>
               <p className="text-amber-100 text-sm sm:text-base mt-1">
-                Bác có thể chạm chọn các mục bên dưới hoặc bấm vào nút Micro để nói trực tiếp.
+                {dialectConfig.heroSubtitle}
               </p>
             </div>
 
@@ -207,7 +200,7 @@ export const CitizenHome: React.FC = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Gõ tên thủ tục hoặc câu hỏi (ví dụ: Làm khai sinh cần mẫu đơn gì?)"
+                  placeholder={dialectConfig.searchPlaceholder}
                   className="w-full px-3 py-3 text-base sm:text-lg font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-hidden bg-transparent"
                 />
 
@@ -255,12 +248,7 @@ export const CitizenHome: React.FC = () => {
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                {[
-                  'Làm giấy khai sinh cần mẫu tờ khai và giấy tờ gì?',
-                  'Người cao tuổi 70 đến 80 tuổi được hưởng trợ cấp thế nào?',
-                  'Thủ tục giải quyết chế độ Hưu trí làm ở đâu?',
-                  'Mắt kém chưa biết viết tờ khai thì ai hỗ trợ?'
-                ].map((q, i) => (
+                {dialectConfig.quickTapQuestions.map((q, i) => (
                   <button
                     key={i}
                     type="button"
@@ -381,7 +369,10 @@ export const CitizenHome: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  addMultipleToVisitPlan(activeScenario.serviceIds);
+                  const matchedIds = currentWardServices
+                    .filter(s => activeScenario.serviceIds.includes(s.templateServiceId || s.id))
+                    .map(s => s.id);
+                  addMultipleToVisitPlan(matchedIds.length > 0 ? matchedIds : activeScenario.serviceIds);
                   setIsVisitPlanModalOpen(true);
                 }}
                 className="shrink-0 px-4 py-2 rounded-xl bg-[#be111a] hover:bg-red-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
@@ -576,7 +567,7 @@ export const CitizenHome: React.FC = () => {
                         </button>
 
                         {/* Direct Blank Statutory Form Preview / Print Button */}
-                        {SAMPLE_FORMS_BY_SERVICE[service.id] && (
+                        {SAMPLE_FORMS_BY_SERVICE[service.templateServiceId || service.id] && (
                           <button
                             type="button"
                             onClick={(e) => {

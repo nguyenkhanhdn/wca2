@@ -1,6 +1,9 @@
 // Web Speech Synthesis (TTS) and Web Speech Recognition (STT) for Vietnamese
 // Optimized for senior citizens: High naturalness, correct pronunciation ("AI" -> "Ây-ai", "Đ/c" -> "đồng chí"), 
-// robust sentence queueing that never cuts off mid-speech, and automatic voice enhancement.
+// robust sentence queueing that never cuts off mid-speech, and regional dialect prosody/localization.
+
+import { DialectProfile } from '../types';
+import { getDialectConfig, localizeSpokenTextForDialect } from '../data/regionalDialects';
 
 let activeUtterances: SpeechSynthesisUtterance[] = [];
 let speechQueue: string[] = [];
@@ -42,7 +45,10 @@ export const isSpeechRecognitionSupported = (): boolean => {
  * - Expands numbers and currency: 02 ngày -> hai ngày, 10.000 VNĐ -> mười nghìn đồng
  * - Removes markdown, URLs, brackets, and awkward symbols
  */
-export const prepareVietnameseSpokenText = (rawText: string): string => {
+export const prepareVietnameseSpokenText = (
+  rawText: string,
+  dialectProfile?: DialectProfile
+): string => {
   if (!rawText) return '';
 
   const UPPER_VIET = 'A-ZÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴĐ';
@@ -411,7 +417,11 @@ export const prepareVietnameseSpokenText = (rawText: string): string => {
     .replace(/\bVNe-?ID\b/gi, 'Vi En Ai đi')
     .replace(/\bvneid\b/gi, 'Vi En Ai đi')
     .replace(/\bTP\.?\s*Đà Nẵng\b/gi, 'Thành phố Đà Nẵng')
-    .replace(/\bP\.?\s*Sơn Trà\b/gi, 'Phường Sơn Trà');
+    .replace(/\bTP\.?\s*Huế\b/gi, 'Thành phố Huế')
+    .replace(/\bTP\.?\s*Tam Kỳ\b/gi, 'Thành phố Tam Kỳ')
+    .replace(/\bP\.?\s*Sơn Trà\b/gi, 'Phường Sơn Trà')
+    .replace(/\bP\.?\s*Tam Kỳ\b/gi, 'Phường Tam Kỳ')
+    .replace(/\bP\.?\s*Thuận Hóa\b/gi, 'Phường Thuận Hóa');
 
   // 5. Ensure letter "y" is read as vowel sound "i", never spelled out as "y dài"
   text = text.replace(new RegExp('(?<![' + VIET_CHARS + '])[Yy]\\s+tế(?![' + VIET_CHARS + '])', 'g'), 'i tế');
@@ -451,6 +461,10 @@ export const prepareVietnameseSpokenText = (rawText: string): string => {
     .replace(/,\s*$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+
+  if (dialectProfile) {
+    text = localizeSpokenTextForDialect(text, dialectProfile);
+  }
 
   return text;
 };
@@ -584,7 +598,8 @@ export const speakText = (
   speed: number = 0.9, 
   onStart?: () => void, 
   onEnd?: () => void,
-  onError?: (err: any) => void
+  onError?: (err: any) => void,
+  dialectProfile?: DialectProfile
 ) => {
   if (!isSpeechSynthesisSupported()) {
     console.warn('Speech synthesis not supported in this browser.');
@@ -595,7 +610,8 @@ export const speakText = (
   // Stop any previous speech & reset queue
   stopSpeaking();
 
-  const preparedText = prepareVietnameseSpokenText(text);
+  const dialectConfig = getDialectConfig(dialectProfile);
+  const preparedText = prepareVietnameseSpokenText(text, dialectProfile);
   if (!preparedText) return;
 
   const sentences = splitIntoSentences(preparedText);
@@ -643,9 +659,10 @@ export const speakText = (
     const currentSentence = speechQueue.shift()!;
     const utterance = new SpeechSynthesisUtterance(currentSentence);
     utterance.lang = 'vi-VN';
-    // Gentle, natural reading speed (0.88 - 0.92 is optimal for elderly citizens)
-    utterance.rate = Math.max(0.75, Math.min(1.2, speed || 0.9));
-    utterance.pitch = 1.0;
+    // Gentle, natural reading speed adjusted subtly by regional dialect prosody
+    const effectiveRate = (speed || 0.9) * dialectConfig.ttsProsody.rateMultiplier;
+    utterance.rate = Math.max(0.75, Math.min(1.2, effectiveRate));
+    utterance.pitch = dialectConfig.ttsProsody.pitch;
 
     const voice = getVietnameseVoice();
     if (voice) {

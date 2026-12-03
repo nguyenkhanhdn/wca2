@@ -1,6 +1,11 @@
 import { PublicService, Counter, Officer, Ward } from '../types';
 import { SAMPLE_FORMS_BY_SERVICE } from '../data/sampleForms';
 import { removeVietnameseTones } from './speech';
+import {
+  normalizeRegionalDialectForSearch,
+  localizeSpokenTextForDialect,
+  getDialectConfig
+} from '../data/regionalDialects';
 
 export type QuestionFocus = 'general' | 'forms' | 'fee_duration' | 'steps' | 'legal' | 'counter' | 'faq';
 
@@ -40,8 +45,8 @@ const GENERIC_STOPWORDS = new Set([
 ]);
 
 const CONFIRMATION_KEYWORDS = [
-  'da ro', 'da hieu', 'hieu roi', 'cam on', 'cam on chau', 'cam on em',
-  'biet roi', 'duoc roi', 'xong roi', 'khong can nua', 'thoi duoc roi'
+  'da ro', 'da hieu', 'hieu roi', 'cam on', 'cam on chau', 'cam on con', 'cam on em',
+  'biet roi', 'duoc roi', 'xong roi', 'khong can nua', 'thoi duoc roi', 'dang roi'
 ];
 
 // Các thủ tục thuần túy thuộc thẩm quyền cơ quan khác / ngoài danh mục 15 thủ tục tại phường
@@ -139,6 +144,7 @@ function isExplicitExternalProcedure(normQuery: string, services: PublicService[
 
 function scoreServiceMatch(normQuery: string, tokens: string[], srv: PublicService): number {
   let score = 0;
+  const baseId = srv.templateServiceId || srv.id;
   const normName = removeVietnameseTones(srv.name);
   const normSummary = removeVietnameseTones(srv.summary);
   const normKeywords = srv.searchKeywords.map((k) => removeVietnameseTones(k)).join(' ');
@@ -157,24 +163,24 @@ function scoreServiceMatch(normQuery: string, tokens: string[], srv: PublicServi
     if (normDocs.includes(tok)) score += 1;
   });
 
-  // Semantic mappings đầy đủ cho toàn bộ 15 thủ tục của UBND Phường Sơn Trà
-  if (/(khai sinh|sinh con|chau moi sinh|giay khai sinh|lam khai sinh|giay chung sinh)/.test(normQuery) && srv.id === 'srv-khai-sinh') score += 65;
-  if (/(ket hon|lay vo|lay chong|dang ky ket hon)/.test(normQuery) && srv.id === 'srv-ket-hon') score += 65;
-  if (/(khai tu|nguoi mat|nguoi chet|qua doi|mai tang|chung tu|bao tu|xoa thuong tru)/.test(normQuery) && srv.id === 'srv-khai-tu') score += 65;
-  if (/(cong chung|sao y|sao i|photo cong chung|chung thuc ban sao|ban sao tu ban chinh)/.test(normQuery) && srv.id === 'srv-chung-thuc-ban-sao') score += 65;
-  if (/(chu ky|so yeu ly lich|uy quyen|chung thuc chu ky|giay cam ket)/.test(normQuery) && srv.id === 'srv-chung-thuc-chu-ky') score += 70;
-  if (/(doc than|tinh trang hon nhan|xac nhan hon nhan)/.test(normQuery) && srv.id === 'srv-xac-nhan-hon-nhan') score += 65;
-  if (/(ton giao|tin nguong|le hoi|sinh hoat tap trung|chua|nha tho)/.test(normQuery) && srv.id === 'srv-ton-giao-sinh-hoat') score += 65;
-  if (/(ho kinh doanh|mo quan|tap hoa|buon ban|cua hang|kinh doanh ca the|giay phep kinh doanh|dang ky kinh doanh)/.test(normQuery) && srv.id === 'srv-ho-kinh-doanh-moi') score += 65;
-  if (/(an toan thuc pham|attp|ve sinh quan an|ve sinh thuc pham|bep an|du dieu kien an toan)/.test(normQuery) && srv.id === 'srv-an-toan-thuc-pham') score += 65;
-  if (/(70 tuoi|75 tuoi|80 tuoi|nguoi gia|tro cap xa hoi|nguoi cao tuoi|tro cap nguoi cao)/.test(normQuery) && srv.id === 'srv-tro-cap-nguoi-cao-tuoi') score += 70;
-  if (/(huu tri|luong huu|che do huu tri|tro cap huu tri|nghi huu|so huu|tien huu|bao hiem xa hoi|bhxh|vssid|tuat)/.test(normQuery) && srv.id === 'srv-huu-tri') {
+  // Semantic mappings đầy đủ cho toàn bộ 15 thủ tục chuẩn (hỗ trợ cả ID địa phương thông qua templateServiceId)
+  if (/(khai sinh|khai sanh|sinh con|chau moi sinh|giay khai sinh|lam khai sinh|giay chung sinh)/.test(normQuery) && baseId === 'srv-khai-sinh') score += 65;
+  if (/(ket hon|lay vo|lay chong|dang ky ket hon|hon thu)/.test(normQuery) && baseId === 'srv-ket-hon') score += 65;
+  if (/(khai tu|nguoi mat|nguoi chet|qua doi|mai tang|chung tu|bao tu|xoa thuong tru)/.test(normQuery) && baseId === 'srv-khai-tu') score += 65;
+  if (/(cong chung|sao y|sao i|photo cong chung|chung thuc ban sao|ban sao tu ban chinh|chung tho)/.test(normQuery) && baseId === 'srv-chung-thuc-ban-sao') score += 65;
+  if (/(chu ky|so yeu ly lich|uy quyen|chung thuc chu ky|giay cam ket)/.test(normQuery) && baseId === 'srv-chung-thuc-chu-ky') score += 70;
+  if (/(doc than|tinh trang hon nhan|xac nhan hon nhan)/.test(normQuery) && baseId === 'srv-xac-nhan-hon-nhan') score += 65;
+  if (/(ton giao|tin nguong|le hoi|sinh hoat tap trung|chua|nha tho)/.test(normQuery) && baseId === 'srv-ton-giao-sinh-hoat') score += 65;
+  if (/(ho kinh doanh|mo quan|tap hoa|buon ban|cua hang|kinh doanh ca the|giay phep kinh doanh|dang ky kinh doanh)/.test(normQuery) && baseId === 'srv-ho-kinh-doanh-moi') score += 65;
+  if (/(an toan thuc pham|attp|ve sinh quan an|ve sinh thuc pham|bep an|du dieu kien an toan)/.test(normQuery) && baseId === 'srv-an-toan-thuc-pham') score += 65;
+  if (/(70 tuoi|75 tuoi|80 tuoi|nguoi gia|nguoi cao tuoi|tro cap xa hoi|tien gia)/.test(normQuery) && baseId === 'srv-tro-cap-nguoi-cao-tuoi') score += 70;
+  if (/(huu tri|luong huu|che do huu tri|tro cap huu tri|nghi huu|so huu|tien huu|bao hiem xa hoi|bhxh|vssid|tuat)/.test(normQuery) && baseId === 'srv-huu-tri') {
     score += /(chu ky|uy quyen)/.test(normQuery) ? 20 : 75;
   }
-  if (/(khuyet tat|tan tat|da cam|muc do khuyet tat|giam dinh y khoa)/.test(normQuery) && srv.id === 'srv-tro-cap-khuyet-tat') score += 65;
-  if (/(hoc phi|mien giam|sinh vien|chi phi hoc tap|ho ngheo di hoc)/.test(normQuery) && srv.id === 'srv-mien-giam-hoc-phi') score += 65;
-  if (/(thuoc la|ban le ruou|ban ruou|ruou bia|do uong co con)/.test(normQuery) && srv.id === 'srv-ban-le-thuoc-la-ruou') score += 65;
-  if (/(vneid|vi en ai di|dinh danh muc 2|dinh danh dien tu|cai dat vneid|kich hoat vneid|nop ho so online|nop truc tuyen|dich vu cong truc tuyen|tro giup so)/.test(normQuery) && srv.id === 'srv-ho-tro-vneid-dvc') score += 55;
+  if (/(khuyet tat|tan tat|da cam|muc do khuyet tat|giam dinh y khoa)/.test(normQuery) && baseId === 'srv-tro-cap-khuyet-tat') score += 65;
+  if (/(hoc phi|mien giam|sinh vien|chi phi hoc tap|ho ngheo di hoc)/.test(normQuery) && baseId === 'srv-mien-giam-hoc-phi') score += 65;
+  if (/(thuoc la|ban le ruou|ban ruou|ruou bia|do uong co con)/.test(normQuery) && baseId === 'srv-ban-le-thuoc-la-ruou') score += 65;
+  if (/(vneid|vi en ai di|dinh danh muc 2|dinh danh dien tu|cai dat vneid|kich hoat vneid|nop ho so online|nop truc tuyen|dich vu cong truc tuyen|tro giup so)/.test(normQuery) && baseId === 'srv-ho-tro-vneid-dvc') score += 55;
 
   return score;
 }
@@ -212,6 +218,7 @@ function buildStructuredFromService(
   srv: PublicService,
   counters: Counter[],
   officers: Officer[],
+  ward: Ward,
   focus: QuestionFocus,
   faqOverride?: { question: string; answer: string }
 ): {
@@ -225,6 +232,10 @@ function buildStructuredFromService(
       officers.find((o) => o.name === matchedCounter.officerName) ||
       null
     : null;
+  const guideCounter = counters.find((c) => c.id.endsWith('guide')) || null;
+  const guideOfficerLabel = guideCounter?.officerName
+    ? cleanOfficerTitle(guideCounter.officerName)
+    : ward.supportOfficer;
 
   const cleanName = cleanServiceName(srv.name);
   const spokenOfficer = cleanOfficerTitle(matchedCounter?.officerName);
@@ -232,7 +243,8 @@ function buildStructuredFromService(
     ? `${matchedCounter.code}, Bàn số ${matchedCounter.positionNumber}`
     : 'Bộ phận Một cửa';
 
-  const sampleTemplate = SAMPLE_FORMS_BY_SERVICE[srv.id];
+  const formKey = srv.templateServiceId || srv.id;
+  const sampleTemplate = SAMPLE_FORMS_BY_SERVICE[formKey];
   const docs = srv.requiredDocuments.map((d) => {
     const formTag = d.sampleFormName ? ` (Mẫu: ${d.sampleFormName})` : '';
     const reqTag = d.isRequired ? 'Bắt buộc' : 'Tùy trường hợp';
@@ -242,7 +254,7 @@ function buildStructuredFromService(
 
   if (sampleTemplate) {
     docs.push(
-      `Biểu mẫu quy định trong hệ thống: ${sampleTemplate.title} (${sampleTemplate.officialFormRef || sampleTemplate.formCode}) — Bác có thể bấm "In mẫu tờ khai chuẩn" ngay bên dưới hoặc nhận mẫu miễn phí tại Quầy Hướng dẫn (Đ/c Phạm Duy Đại).`
+      `Biểu mẫu quy định trong hệ thống: ${sampleTemplate.title} (${sampleTemplate.officialFormRef || sampleTemplate.formCode}) — Bác có thể bấm "In mẫu tờ khai chuẩn" ngay bên dưới hoặc nhận mẫu miễn phí tại Quầy Hướng dẫn (${guideOfficerLabel}).`
     );
   }
 
@@ -251,7 +263,7 @@ function buildStructuredFromService(
   );
   const legalRegs = srv.legalBasis && srv.legalBasis.length > 0
     ? srv.legalBasis
-    : ['Theo quy định hiện hành tại Bộ phận Một cửa UBND Phường Sơn Trà'];
+    : [`Theo quy định hiện hành tại Bộ phận Một cửa UBND ${ward.name}`];
 
   const feeSpoken = formatNumberRangesForSpeech(srv.fee);
   const durationSpoken = formatNumberRangesForSpeech(srv.processingDuration);
@@ -272,7 +284,7 @@ function buildStructuredFromService(
       : sampleTemplate
         ? `${sampleTemplate.title} (${sampleTemplate.officialFormRef || sampleTemplate.formCode})`
         : 'cán bộ lập phiếu điện tử trực tiếp trên hệ thống';
-    answer = `Dạ thưa Bác, hồ sơ giấy tờ cho thủ tục ${cleanName} gồm: ${topDocs || 'CCCD gắn chip'}. Biểu mẫu sử dụng: ${formDesc}. Bác không cần lo tìm mẫu bên ngoài: có thể bấm nút In mẫu tờ khai chuẩn ngay trên màn hình hoặc đến Quầy Hướng dẫn (đồng chí Phạm Duy Đại) để được phát mẫu và viết hộ miễn phí, sau đó nộp tại ${counterLabel} gặp ${spokenOfficer} ạ.`;
+    answer = `Dạ thưa Bác, hồ sơ giấy tờ cho thủ tục ${cleanName} gồm: ${topDocs || 'CCCD gắn chip'}. Biểu mẫu sử dụng: ${formDesc}. Bác không cần lo tìm mẫu bên ngoài: có thể bấm nút In mẫu tờ khai chuẩn ngay trên màn hình hoặc đến Quầy Hướng dẫn (${guideOfficerLabel}) để được phát mẫu và viết hộ miễn phí, sau đó nộp tại ${counterLabel} gặp ${spokenOfficer} ạ.`;
     spokenSummary = `Thủ tục ${cleanName} dùng biểu mẫu ${formDesc} và cần chuẩn bị ${topDocs}. Nộp tại ${counterLabel} gặp ${spokenOfficer}.`;
   } else if (focus === 'fee_duration') {
     const feePhrase = /^miễn\s+phí/i.test(feeSpoken.trim())
@@ -299,6 +311,9 @@ function buildStructuredFromService(
     spokenSummary = `Thủ tục ${cleanName} nộp tại ${counterLabel} gặp ${spokenOfficer}. Thời gian ${durationSpoken}, ${feeSpoken}.`;
   }
 
+  answer = localizeSpokenTextForDialect(answer, ward.dialectProfile);
+  spokenSummary = localizeSpokenTextForDialect(spokenSummary, ward.dialectProfile);
+
   return {
     counter: matchedCounter,
     officer: matchedOfficer,
@@ -308,7 +323,7 @@ function buildStructuredFromService(
       matchedServiceId: srv.id,
       counterInfo: matchedCounter
         ? `${matchedCounter.code} · Bàn số ${matchedCounter.positionNumber} — ${cleanOfficerTitle(matchedCounter.officerName)}`
-        : 'Bộ phận Một cửa UBND Phường Sơn Trà',
+        : `Bộ phận Một cửa UBND ${ward.name}`,
       requiredFormsAndDocs: docs,
       stepByStepGuide: steps,
       feeAndDuration: `Biểu phí: ${srv.fee} · Thời gian hoàn thành: ${srv.processingDuration}`,
@@ -330,7 +345,18 @@ export const analyzeCitizenSpeech = (
   ward: Ward,
   activeServiceId?: string
 ): AIAnalysisResult => {
-  const normQuery = removeVietnameseTones(queryText);
+  const normQuery = normalizeRegionalDialectForSearch(queryText, ward.dialectProfile);
+  const dialectCfg = getDialectConfig(ward.dialectProfile);
+  const guideCounter = counters.find((c) => c.id.endsWith('guide')) || counters[0] || null;
+  const facilityCounter = counters.find((c) => c.id.endsWith('facility')) || counters[0] || null;
+  const guideOfficer = guideCounter
+    ? officers.find((o) => o.counterId === guideCounter.id) || null
+    : null;
+  const facilityOfficer = facilityCounter
+    ? officers.find((o) => o.counterId === facilityCounter.id) || null
+    : null;
+  const guideLabel = guideCounter ? cleanOfficerTitle(guideCounter.officerName) : ward.supportOfficer;
+  const facilityLabel = facilityCounter ? cleanOfficerTitle(facilityCounter.officerName) : 'cán bộ Khu Tiện ích';
 
   const makeSimpleResult = (
     spokenResponse: string,
@@ -374,7 +400,7 @@ export const analyzeCitizenSpeech = (
   // 1. Kiểm tra xác nhận đã hiểu / cảm ơn
   if (CONFIRMATION_KEYWORDS.some((keyword) => normQuery.includes(keyword)) && normQuery.split(/\s+/).length <= 10) {
     return makeSimpleResult(
-      `Dạ vâng, cháu rất vui vì đã hỗ trợ được Bác! Kính chúc Bác luôn dồi dào sức khỏe và một ngày thật nhiều niềm vui. Cháu xin phép trở về chế độ chờ Kiosk nhé ạ!`,
+      dialectCfg.aiGoodbyeMessage(ward.name),
       {
         isConfirmation: true,
         handledLocally: true,
@@ -390,6 +416,7 @@ export const analyzeCitizenSpeech = (
       faqMatch.service,
       counters,
       officers,
+      ward,
       'faq',
       { question: faqMatch.question, answer: faqMatch.answer }
     );
@@ -411,16 +438,15 @@ export const analyzeCitizenSpeech = (
   // -> Chỉ chuyển cho Gemini AI nếu KHÔNG gắn với thủ tục sẵn có tại phường
   if (isExplicitExternalProcedure(normQuery, services)) {
     return makeSimpleResult(
-      `Thủ tục này nằm ngoài danh mục 15 thủ tục tiếp nhận trực tiếp tại UBND ${ward.name}. Bác có thể dùng Trợ lý Gemini AI để tra cứu thông tin mở rộng hoặc ghé Quầy Hướng dẫn (Đ/c Phạm Duy Đại) để được chỉ dẫn đúng cơ quan có thẩm quyền ạ.`,
+      localizeSpokenTextForDialect(
+        `Thủ tục này nằm ngoài danh mục tiếp nhận trực tiếp tại UBND ${ward.name}. Bác có thể dùng Trợ lý Gemini AI để tra cứu thông tin mở rộng hoặc ghé Quầy Hướng dẫn (${guideLabel}) để được chỉ dẫn đúng cơ quan có thẩm quyền ạ.`,
+        ward.dialectProfile
+      ),
       {
         handledLocally: false,
         shouldUseGemini: true,
-        counterInfo: 'Ngoài danh mục thủ tục trực tiếp tại UBND phường — Chuyển Trợ lý Gemini AI hỗ trợ mở rộng',
-        suggestedQuestions: [
-          'Làm giấy khai sinh cho cháu cần giấy tờ gì?',
-          'Chứng thực bản sao căn cước công dân hết bao nhiêu tiền?',
-          'Trợ cấp hàng tháng cho người cao tuổi'
-        ]
+        counterInfo: `Ngoài danh mục thủ tục trực tiếp tại UBND ${ward.name} — Chuyển Trợ lý Gemini AI hỗ trợ mở rộng`,
+        suggestedQuestions: dialectCfg.quickTapQuestions.slice(0, 3)
       }
     );
   }
@@ -468,7 +494,7 @@ export const analyzeCitizenSpeech = (
         focus !== 'legal' &&
         focus !== 'counter');
 
-    const built = buildStructuredFromService(bestMatch, counters, officers, focus);
+    const built = buildStructuredFromService(bestMatch, counters, officers, ward, focus);
 
     if (asksExtraBeyondSystem) {
       return {
@@ -502,111 +528,101 @@ export const analyzeCitizenSpeech = (
 
   if (hasGuideIntent || hasFacilityIntent) {
     if (hasGuideIntent && hasFacilityIntent) {
-      const guideCounter = counters.find((c) => c.id === 'counter-guide') || counters[0] || null;
       return makeSimpleResult(
-        `Dạ thưa Bác! Nếu mắt kém chưa viết được tờ khai, Bác ghé Quầy Hướng dẫn ngay cửa vào gặp đồng chí Phạm Duy Đại để được phát mẫu và viết hộ miễn phí; còn cần photocopy giấy tờ thì ghé Khu Tiện ích gặp đồng chí Mai Thị Thanh Tâm để được photo hoàn toàn miễn phí ạ!`,
+        localizeSpokenTextForDialect(
+          `Dạ thưa Bác! Nếu mắt kém chưa viết được tờ khai, Bác ghé Quầy Hướng dẫn ngay cửa vào gặp ${guideLabel} để được phát mẫu và viết hộ miễn phí; còn cần photocopy giấy tờ thì ghé Khu Tiện ích gặp ${facilityLabel} để được photo hoàn toàn miễn phí ạ!`,
+          ward.dialectProfile
+        ),
         {
           handledLocally: true,
           shouldUseGemini: false,
           counter: guideCounter,
-          counterInfo: 'Quầy Hướng dẫn (Đ/c Phạm Duy Đại) & Khu Tiện ích (Đ/c Mai Thị Thanh Tâm)',
+          counterInfo: `Quầy Hướng dẫn (${guideCounter?.officerName || ward.supportOfficer}) & Khu Tiện ích (${facilityCounter?.officerName || 'Cán bộ Khu Tiện ích'})`,
           docs: [
             'Mang theo CCCD gắn chip hoặc giấy tờ bản chính để cán bộ hỗ trợ ghi và photocopy miễn phí.'
           ],
           steps: [
-            'Bước 1: Ghé Quầy Hướng dẫn (Đ/c Phạm Duy Đại) để nhận mẫu đơn, viết hộ và lấy số thứ tự.',
-            'Bước 2: Ghé Khu Tiện ích (Đ/c Mai Thị Thanh Tâm) để photocopy giấy tờ miễn phí nếu cần.',
+            `Bước 1: Ghé Quầy Hướng dẫn (${guideCounter?.officerName || ward.supportOfficer}) để nhận mẫu đơn, viết hộ và lấy số thứ tự.`,
+            `Bước 2: Ghé Khu Tiện ích (${facilityCounter?.officerName || 'Cán bộ Khu Tiện ích'}) để photocopy giấy tờ miễn phí nếu cần.`,
             'Bước 3: Chờ gọi số và nộp hồ sơ tại ô chuyên môn.'
           ],
           feeAndDuration: 'Hỗ trợ viết hộ đơn, phát mẫu, lấy số và photocopy hoàn toàn miễn phí.',
-          legal: ['Mô hình Bộ phận Một cửa thân thiện UBND Phường Sơn Trà'],
-          suggestedQuestions: [
-            'Làm giấy khai sinh cho cháu cần giấy tờ gì?',
-            'Thủ tục trợ cấp người cao tuổi',
-            'Chứng thực bản sao căn cước công dân hết bao nhiêu tiền?'
-          ]
+          legal: [`Mô hình Bộ phận Một cửa thân thiện UBND ${ward.name}`],
+          suggestedQuestions: dialectCfg.quickTapQuestions.slice(0, 3)
         }
       );
     }
 
     if (hasGuideIntent) {
-      const guideCounter = counters.find((c) => c.id === 'counter-guide') || counters[0] || null;
-      const guideOfficer = officers.find((o) => o.counterId === 'counter-guide') || null;
       return makeSimpleResult(
-        `Dạ thưa Bác! Để lấy số thứ tự, nhận mẫu đơn hoặc nhờ viết hộ tờ khai, Bác đến ngay Quầy Hướng dẫn ở cửa ra vào gặp đồng chí Phạm Duy Đại nhé ạ. Đồng chí Đại sẽ phát số, viết hộ miễn phí và chỉ Bác đến đúng ô chuyên môn ạ!`,
+        localizeSpokenTextForDialect(
+          `Dạ thưa Bác! Để lấy số thứ tự, nhận mẫu đơn hoặc nhờ viết hộ tờ khai, Bác đến ngay Quầy Hướng dẫn ở cửa ra vào gặp ${guideLabel} nhé ạ. Cán bộ sẽ phát số, viết hộ miễn phí và chỉ Bác đến đúng ô chuyên môn ạ!`,
+          ward.dialectProfile
+        ),
         {
           handledLocally: true,
           shouldUseGemini: false,
           counter: guideCounter,
           officer: guideOfficer,
-          counterInfo: `${guideCounter?.code || 'Quầy Hướng dẫn'} · ${guideCounter?.officerName || 'Đ/c Phạm Duy Đại'}`,
+          counterInfo: `${guideCounter?.code || 'Quầy Hướng dẫn'} · ${guideCounter?.officerName || ward.supportOfficer}`,
           docs: ['Mang theo CCCD gắn chip để cán bộ điền đúng thông tin, không cần mua mẫu ở ngoài.'],
           steps: [
-            'Bước 1: Ghé Quầy Hướng dẫn ngay cửa vào gặp Đ/c Phạm Duy Đại.',
+            `Bước 1: Ghé Quầy Hướng dẫn ngay cửa vào gặp ${guideCounter?.officerName || ward.supportOfficer}.`,
             'Bước 2: Nêu nhu cầu để được phát mẫu tờ khai, viết hộ và lấy số thứ tự miễn phí.'
           ],
           feeAndDuration: 'Hoàn toàn miễn phí tại Quầy Hướng dẫn.',
-          legal: ['Quy chế thực hiện cơ chế một cửa tại UBND Phường Sơn Trà'],
-          suggestedQuestions: [
-            'Làm giấy khai sinh cho cháu',
-            'Đăng ký kết hôn',
-            'Công chứng căn cước công dân'
-          ]
+          legal: [`Quy chế thực hiện cơ chế một cửa tại UBND ${ward.name}`],
+          suggestedQuestions: dialectCfg.quickTapQuestions.slice(0, 3)
         }
       );
     }
 
-    const facilityCounter = counters.find((c) => c.id === 'counter-facility') || counters[0] || null;
-    const facilityOfficer = officers.find((o) => o.counterId === 'counter-facility') || null;
     return makeSimpleResult(
-      `Dạ thưa Bác! Phường có bố trí máy photocopy miễn phí, kính lúp đọc chữ và nước uống nóng lạnh phục vụ bà con tại Khu Tiện ích, do đồng chí Mai Thị Thanh Tâm phụ trách. Bác cứ ghé qua photo giấy tờ mà không tốn tiền đâu ạ!`,
+      localizeSpokenTextForDialect(
+        `Dạ thưa Bác! Phường có bố trí máy photocopy miễn phí, kính lúp đọc chữ và nước uống nóng lạnh phục vụ bà con tại Khu Tiện ích, do ${facilityLabel} phụ trách. Bác cứ ghé qua photo giấy tờ mà không tốn tiền đâu ạ!`,
+        ward.dialectProfile
+      ),
       {
         handledLocally: true,
         shouldUseGemini: false,
         counter: facilityCounter,
         officer: facilityOfficer,
-        counterInfo: `${facilityCounter?.code || 'Khu Tiện ích'} · ${facilityCounter?.officerName || 'Đ/c Mai Thị Thanh Tâm'}`,
+        counterInfo: `${facilityCounter?.code || 'Khu Tiện ích'} · ${facilityCounter?.officerName || 'Cán bộ Khu Tiện ích'}`,
         docs: ['Mang theo giấy tờ bản chính cần sao chụp.'],
-        steps: ['Ghé Khu Tiện ích (Bàn 8) gặp Đ/c Mai Thị Thanh Tâm để được photocopy miễn phí.'],
+        steps: [`Ghé Khu Tiện ích (Bàn 8) gặp ${facilityCounter?.officerName || 'Cán bộ Khu Tiện ích'} để được photocopy miễn phí.`],
         feeAndDuration: 'Hoàn toàn miễn phí phục vụ công dân.',
-        legal: ['Mô hình Bộ phận Một cửa thân thiện phục vụ nhân dân UBND Phường Sơn Trà'],
-        suggestedQuestions: [
-          'Chứng thực bản sao căn cước công dân',
-          'Làm giấy khai sinh cho cháu'
-        ]
+        legal: [`Mô hình Bộ phận Một cửa thân thiện phục vụ nhân dân UBND ${ward.name}`],
+        suggestedQuestions: dialectCfg.quickTapQuestions.slice(0, 2)
       }
     );
   }
 
   if (hasWardOfficeIntent) {
     return makeSimpleResult(
-      `Dạ thưa Bác! Bộ phận Một cửa UBND ${ward.name} đặt tại ${ward.address}. Giờ tiếp nhận hồ sơ: ${ward.workingHours} (Thứ Bảy và Chủ Nhật nghỉ). Đường dây nóng hỗ trợ: ${ward.hotline} ạ.`,
+      localizeSpokenTextForDialect(
+        `Dạ thưa Bác! Bộ phận Một cửa UBND ${ward.name} đặt tại ${ward.address}. Giờ tiếp nhận hồ sơ: ${ward.workingHours} (Thứ Bảy và Chủ Nhật nghỉ). Đường dây nóng hỗ trợ: ${ward.hotline} ạ.`,
+        ward.dialectProfile
+      ),
       {
         handledLocally: true,
         shouldUseGemini: false,
         counterInfo: `${ward.address} · Hotline: ${ward.hotline}`,
         feeAndDuration: `Giờ làm việc: ${ward.workingHours}`,
-        suggestedQuestions: [
-          'Làm giấy khai sinh cho cháu cần giấy tờ gì?',
-          'Thủ tục trợ cấp người cao tuổi',
-          'Chứng thực bản sao căn cước công dân'
-        ]
+        suggestedQuestions: dialectCfg.quickTapQuestions.slice(0, 3)
       }
     );
   }
 
   // 6. Không khớp với các thủ tục và quy định sẵn có trong hệ thống -> Gọi Gemini AI hỗ trợ mở rộng
   return makeSimpleResult(
-    `Câu hỏi này chưa có sẵn trong danh mục thủ tục và quy định lưu tại hệ thống. Cháu sẽ nhờ Trợ lý Gemini AI tra cứu thông tin mở rộng hỗ trợ Bác nhé ạ.`,
+    localizeSpokenTextForDialect(
+      `Câu hỏi này chưa có sẵn trong danh mục thủ tục và quy định lưu tại hệ thống. Cháu sẽ nhờ Trợ lý Gemini AI tra cứu thông tin mở rộng hỗ trợ Bác nhé ạ.`,
+      ward.dialectProfile
+    ),
     {
       handledLocally: false,
       shouldUseGemini: true,
-      suggestedQuestions: [
-        'Làm giấy khai sinh cho cháu',
-        'Đăng ký kết hôn',
-        'Công chứng căn cước công dân',
-        'Trợ cấp hàng tháng cho người cao tuổi'
-      ]
+      suggestedQuestions: dialectCfg.quickTapQuestions
     }
   );
 };

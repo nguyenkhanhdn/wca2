@@ -1,0 +1,556 @@
+{
+  "version": "1.0",
+  "description": "Bộ từ điển chuẩn hóa tiếng nói địa phương Quảng Nam & Huế sang thuật ngữ hành chính chuẩn, kèm cấu hình xưng hô & ngữ điệu phát âm.",
+  "profiles": {
+    "quangnam": {
+      "id": "quangnam",
+      "label": "Giọng Quảng Nam (Gần gũi, mộc mạc, dễ hiểu)",
+      "shortLabel": "Quảng Nam",
+      "regionTag": "Tỉnh Quảng Nam",
+      "citizenHonorific": "Bác",
+      "citizenLower": "bác",
+      "assistantSelfRef": "cháu",
+      "heroTitle": "Dạ chào Bác! Bữa ni Bác cần làm giấy tờ chi ạ?",
+      "heroSubtitle": "Bác cứ nói tự nhiên tiếng Quảng mình (ở mô, mần răng, khai sanh, tiền già...) hoặc chạm vô mục bên dưới nghen.",
+      "searchPlaceholder": "Gõ hoặc nói tiếng Quảng (ví dụ: Làm khai sanh cho cháu ở mô?, Lãnh tiền già...)",
+      "quickTapQuestions": [
+        "Tui muốn làm giấy khai sanh cho cháu ngoại thì nộp ở ô mô?",
+        "Mần răng để lãnh tiền trợ cấp người già 70, 75 tuổi?",
+        "Thủ tục lãnh tiền hưu trí, lương hưu mần ở mô?",
+        "Mở quán mì Quảng, tiệm tạp hóa cần giấy tờ chi?"
+      ],
+      "externalSampleQuestions": [
+        "Làm sổ đỏ, sang tên nhà đất ở Tam Kỳ, Quảng Nam nộp chỗ mô?",
+        "Đổi thẻ căn cước công dân gắn chip ở Tam Kỳ làm ở mô?",
+        "Bố mẹ chưa đăng ký kết hôn thì làm khai sanh cho con răng?"
+      ],
+      "ttsProsody": {
+        "rateMultiplier": 0.97,
+        "pitch": 0.98
+      },
+      "regionalWordsHint": "Tối ưu tiếng Quảng Nam: ở mô, mần răng, bữa ni, đặng, khai sanh, quán mì Quảng, lãnh tiền già..."
+    },
+    "hue": {
+      "id": "hue",
+      "label": "Giọng Huế (Nhẹ nhàng, lễ phép, thưa Ôn/Mệ)",
+      "shortLabel": "Huế",
+      "regionTag": "Thành phố Huế",
+      "citizenHonorific": "Ôn Mệ",
+      "citizenLower": "Ôn Mệ",
+      "assistantSelfRef": "con",
+      "heroTitle": "Dạ thưa Ôn, thưa Mệ! Bữa ni Ôn Mệ cần làm giấy tờ chi rứa ạ?",
+      "heroSubtitle": "Ôn Mệ cứ nói nhẹ nhàng tiếng Huế mình (chộ mô, răng rứa, chứng thơ, tiền hưu...) hoặc chạm vô mục bên dưới ạ.",
+      "searchPlaceholder": "Gõ hoặc nói tiếng Huế (ví dụ: Chứng thơ giấy tờ chộ mô?, Tiền trợ cấp ôn mệ...)",
+      "quickTapQuestions": [
+        "Mệ muốn làm khai sanh cho cháu thì nộp chộ mô rứa?",
+        "Ôn Mệ 70 đến 75 tuổi xin tiền trợ cấp người cao tuổi mần răng?",
+        "Thủ tục giải quyết hưu trí, lương hưu hỏi ở ô mô ạ?",
+        "Mở quán bún bò Huế, quán chè nhỏ cần xin giấy phép chi?"
+      ],
+      "externalSampleQuestions": [
+        "Làm sổ đỏ, sang tên đất đai ở thành phố Huế nộp ở chộ mô?",
+        "Cấp đổi thẻ căn cước công dân tại Huế đi làm ở mô rứa?",
+        "Cha mạ chưa đăng ký kết hôn thì làm khai sanh cho cháu răng?"
+      ],
+      "ttsProsody": {
+        "rateMultiplier": 0.93,
+        "pitch": 0.96
+      },
+      "regionalWordsHint": "Tối ưu tiếng Huế: Ôn Mệ, chộ mô, răng rứa, nỏ biết, bữa ni, chứng thơ, quán bún bò..."
+    },
+    "danang": {
+      "id": "danang",
+      "label": "Giọng Đà Nẵng — Sơn Trà (Thân thiện, rõ ràng)",
+      "shortLabel": "Đà Nẵng",
+      "regionTag": "Thành phố Đà Nẵng",
+      "citizenHonorific": "Bác",
+      "citizenLower": "bác",
+      "assistantSelfRef": "cháu",
+      "heroTitle": "Kính chào Bác! Hôm nay Bác cần làm giấy tờ gì?",
+      "heroSubtitle": "Bác có thể chạm chọn các mục bên dưới hoặc bấm vào nút Micro để nói trực tiếp.",
+      "searchPlaceholder": "Gõ tên thủ tục hoặc câu hỏi (ví dụ: Làm khai sinh cần mẫu đơn gì?)",
+      "quickTapQuestions": [
+        "Làm giấy khai sinh cần mẫu tờ khai và giấy tờ gì?",
+        "Người cao tuổi 70 đến 80 tuổi được hưởng trợ cấp thế nào?",
+        "Thủ tục giải quyết chế độ Hưu trí làm ở đâu?",
+        "Mắt kém chưa biết viết tờ khai thì ai hỗ trợ?"
+      ],
+      "externalSampleQuestions": [
+        "Làm sổ đỏ, sang tên nhà đất nộp ở đâu tại Đà Nẵng?",
+        "Cấp đổi thẻ Căn cước công dân gắn chip ở đâu?",
+        "Bố mẹ chưa đăng ký kết hôn thì làm giấy khai sinh cho con thế nào?"
+      ],
+      "ttsProsody": {
+        "rateMultiplier": 1,
+        "pitch": 1
+      },
+      "regionalWordsHint": "Hiểu tiếng Đà Nẵng — miền Trung (ở mô, làm răng, khai sanh, chứng thơ...)"
+    }
+  },
+  "lexiconRulesCount": 31,
+  "lexicon": [
+    {
+      "id": "xh-01",
+      "region": "hue",
+      "dialectPatterns": [
+        "on me",
+        "on voi me",
+        "me muon",
+        "on muon",
+        "me hoi",
+        "on hoi",
+        "me di",
+        "on di"
+      ],
+      "standardReplacement": "bac nguoi cao tuoi",
+      "category": "xung_ho",
+      "note": "Cách gọi kính trọng người lớn tuổi ở Huế (Ôn: ông, Mệ: bà)"
+    },
+    {
+      "id": "xh-02",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "tui",
+        "tui muon",
+        "tau",
+        "toa"
+      ],
+      "standardReplacement": "toi",
+      "category": "xung_ho",
+      "note": "Đại từ ngôi thứ nhất phổ biến tại Quảng Nam, Huế"
+    },
+    {
+      "id": "xh-03",
+      "region": "hue",
+      "dialectPatterns": [
+        "bo ma",
+        "ba ma",
+        "cha ma",
+        "me cha"
+      ],
+      "standardReplacement": "bo me cha me",
+      "category": "xung_ho",
+      "note": "Cách gọi cha mẹ tại Huế và Bắc Trung Bộ"
+    },
+    {
+      "id": "xh-04",
+      "region": "quangnam",
+      "dialectPatterns": [
+        "cau mo",
+        "chu thim",
+        "o duong",
+        "bac chau"
+      ],
+      "standardReplacement": "nguoi than gia dinh",
+      "category": "xung_ho"
+    },
+    {
+      "id": "hd-01",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "cho mo",
+        "o mo",
+        "noi mo",
+        "ban mo",
+        "quay mo",
+        "o cho mo",
+        "tai mo"
+      ],
+      "standardReplacement": "o dau o nao ban nao quay nao",
+      "category": "hoi_dap",
+      "note": "Hỏi địa điểm, quầy tiếp nhận (mô = đâu/nào)"
+    },
+    {
+      "id": "hd-02",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "man rang",
+        "lam rang",
+        "rang rua",
+        "the mo",
+        "mo te rang rua"
+      ],
+      "standardReplacement": "lam sao nhu the nao",
+      "category": "hoi_dap",
+      "note": "Hỏi quy trình, cách thực hiện"
+    },
+    {
+      "id": "hd-03",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "chi",
+        "cai chi",
+        "giay chi",
+        "giay to chi",
+        "thu tuc chi",
+        "ho so chi",
+        "mau chi"
+      ],
+      "standardReplacement": "gi giay to gi thu tuc gi mau gi",
+      "category": "hoi_dap",
+      "note": "\"Chi\" nghĩa là \"gì\""
+    },
+    {
+      "id": "hd-04",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "may tien",
+        "het may",
+        "ton may",
+        "may dong",
+        "co ton tien khong",
+        "co mat tien khong",
+        "co mat tien hong"
+      ],
+      "standardReplacement": "bao nhieu tien le phi mat phi",
+      "category": "hoi_dap",
+      "note": "Hỏi về lệ phí, chi phí"
+    },
+    {
+      "id": "hd-05",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "may ngay lay dang",
+        "lau hong",
+        "lau khong",
+        "may bua xong",
+        "chac chung mo xong",
+        "may ngay xong"
+      ],
+      "standardReplacement": "bao lau may ngay thoi han hoan thanh",
+      "category": "hoi_dap",
+      "note": "Hỏi thời hạn giải quyết (\"đặng\" = được, \"bữa\" = ngày)"
+    },
+    {
+      "id": "hd-06",
+      "region": "hue",
+      "dialectPatterns": [
+        "no co",
+        "no biet",
+        "no thay",
+        "hong co",
+        "hong biet",
+        "hong ro"
+      ],
+      "standardReplacement": "khong co khong biet khong ro",
+      "category": "hoi_dap",
+      "note": "\"Nỏ\" (Huế) và \"hổng/hông\" (Quảng Nam) nghĩa là \"không\""
+    },
+    {
+      "id": "hd-07",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "bua ni",
+        "chu",
+        "hoi ni",
+        "bua mo",
+        "mai mot"
+      ],
+      "standardReplacement": "hom nay bay gio",
+      "category": "hoi_dap",
+      "note": "Từ chỉ thời gian miền Trung"
+    },
+    {
+      "id": "hd-08",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "viet giup",
+        "ghi gium",
+        "ghi ho",
+        "viet ho",
+        "mat lo mo",
+        "mat mo"
+      ],
+      "standardReplacement": "mat kem viet ho huong dan",
+      "category": "hoi_dap",
+      "note": "Nhờ cán bộ quầy hướng dẫn viết hộ tờ khai"
+    },
+    {
+      "id": "tp-01",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "khai sanh",
+        "giay khai sanh",
+        "lam khai sanh",
+        "khoi sanh",
+        "cho chau ngoai",
+        "cho con moi de",
+        "moi sinh"
+      ],
+      "standardReplacement": "giay khai sinh dang ky khai sinh",
+      "category": "ho_tich_chung_thuc",
+      "note": "Người Quảng Nam & Huế phát âm \"sinh\" gần với \"sanh\""
+    },
+    {
+      "id": "tp-02",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "ho tich",
+        "hu tich",
+        "tu phap hu tich"
+      ],
+      "standardReplacement": "tu phap ho tich",
+      "category": "ho_tich_chung_thuc",
+      "note": "Biến âm \"hộ\" -> \"hụ\" dễ bị STT ghi nhầm"
+    },
+    {
+      "id": "tp-03",
+      "region": "quangnam",
+      "dialectPatterns": [
+        "cang cuoc",
+        "can cuoc cong dan",
+        "cang cuoc cong dan",
+        "the cang cuoc",
+        "cccd"
+      ],
+      "standardReplacement": "can cuoc cong dan cccd",
+      "category": "ho_tich_chung_thuc",
+      "note": "Âm Quảng Nam \"căn\" đọc nặng hoặc bẹt thành \"căng/cang\""
+    },
+    {
+      "id": "tp-04",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "chung tho",
+        "di chung tho",
+        "chung thuc",
+        "sao y",
+        "sao i",
+        "cong chung sao i",
+        "photo cong chung",
+        "dong dau giay to"
+      ],
+      "standardReplacement": "chung thuc ban sao tu ban chinh sao y cong chung",
+      "category": "ho_tich_chung_thuc",
+      "note": "\"Chứng thơ\" là cách nói dân dã của người dân Quảng Nam và Huế cho việc chứng thực giấy tờ"
+    },
+    {
+      "id": "tp-05",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "ky ten chung thuc",
+        "chung thuc chu ki",
+        "uy quyen",
+        "uy quin",
+        "giay cam ket",
+        "so yeu li lich"
+      ],
+      "standardReplacement": "chung thuc chu ky uy quyen so yeu ly lich",
+      "category": "ho_tich_chung_thuc"
+    },
+    {
+      "id": "tp-06",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "giay doc than",
+        "chua co vo",
+        "chua co chong",
+        "o gia",
+        "xac nhan doc than",
+        "chung nhan doc than"
+      ],
+      "standardReplacement": "xac nhan tinh trang hon nhan doc than",
+      "category": "ho_tich_chung_thuc"
+    },
+    {
+      "id": "tp-07",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "cuoi vo",
+        "lay chong",
+        "hon thu",
+        "lam hon thu",
+        "giay ket hon",
+        "di dang ky cuoi"
+      ],
+      "standardReplacement": "dang ky ket hon",
+      "category": "ho_tich_chung_thuc",
+      "note": "\"Làm hôn thú\" là cách gọi quen thuộc của người lớn tuổi miền Trung"
+    },
+    {
+      "id": "tp-08",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "bao tu",
+        "khai tu",
+        "nguoi mat",
+        "qua doi",
+        "lam dam ma",
+        "giay chet",
+        "nguoi chet"
+      ],
+      "standardReplacement": "dang ky khai tu giay bao tu",
+      "category": "ho_tich_chung_thuc"
+    },
+    {
+      "id": "as-01",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "tien gia",
+        "lanh tien gia",
+        "tien nguoi gia",
+        "tro cap nguoi gia",
+        "tien on me",
+        "tro cap on me",
+        "70 tuoi",
+        "75 tuoi",
+        "80 tuoi",
+        "gia roi"
+      ],
+      "standardReplacement": "tro cap xa hoi nguoi cao tuoi 70 tuoi 75 tuoi",
+      "category": "an_sinh_huu_tri",
+      "note": "Gọi dân dã: tiền già / tiền trợ cấp Ôn Mệ cao tuổi"
+    },
+    {
+      "id": "as-02",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "tien huu",
+        "lanh tien huu",
+        "luong huu",
+        "so huu",
+        "nghi huu",
+        "huu chy",
+        "huu tri",
+        "bao hiem xa hoi",
+        "tien bhxh"
+      ],
+      "standardReplacement": "huu tri luong huu che do huu tri bao hiem xa hoi",
+      "category": "an_sinh_huu_tri",
+      "note": "Biến âm \"trí\" đôi khi STT ghi thành \"chý/chí\" hoặc gọi tắt \"tiền hưu\""
+    },
+    {
+      "id": "as-03",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "tan tat",
+        "nguoi tan tat",
+        "khuyet tat",
+        "nguoi benh tat",
+        "chat doc da cam",
+        "tro cap khuyet tat"
+      ],
+      "standardReplacement": "nguoi khuyet tat tro cap khuyet tat",
+      "category": "an_sinh_huu_tri"
+    },
+    {
+      "id": "as-04",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "xin giam hoc phi",
+        "mien hoc phi",
+        "tien di hoc",
+        "con di hoc",
+        "sinh vien ngheo",
+        "ho ngheo"
+      ],
+      "standardReplacement": "mien giam hoc phi ho tro chi phi hoc tap",
+      "category": "an_sinh_huu_tri"
+    },
+    {
+      "id": "kd-01",
+      "region": "quangnam",
+      "dialectPatterns": [
+        "quan mi quang",
+        "ban mi quang",
+        "quan cao lau",
+        "quan bun",
+        "tiem tap hoa",
+        "mo quan",
+        "buon ban nho",
+        "giay phep buon ban"
+      ],
+      "standardReplacement": "ho kinh doanh dang ky ho kinh doanh ca the",
+      "category": "kinh_doanh_doi_song",
+      "note": "Quán mì Quảng, Cao Lầu, tiệm tạp hóa tại Quảng Nam"
+    },
+    {
+      "id": "kd-02",
+      "region": "hue",
+      "dialectPatterns": [
+        "quan bun bo",
+        "bun bo hue",
+        "quan che hue",
+        "com hen",
+        "banh beo nam loc",
+        "mo hang an",
+        "sap cho dong ba"
+      ],
+      "standardReplacement": "ho kinh doanh dang ky ho kinh doanh ca the an toan thuc pham",
+      "category": "kinh_doanh_doi_song",
+      "note": "Quán bún bò Huế, cơm hến, sạp chợ tại Huế"
+    },
+    {
+      "id": "kd-03",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "ve sinh quan an",
+        "ve sinh thuc pham",
+        "bep an",
+        "giay ve sinh",
+        "attp"
+      ],
+      "standardReplacement": "an toan thuc pham giay chung nhan an toan thuc pham",
+      "category": "kinh_doanh_doi_song"
+    },
+    {
+      "id": "kd-04",
+      "region": "hue",
+      "dialectPatterns": [
+        "chua chien",
+        "le hoi",
+        "le phat dan",
+        "cung te",
+        "nha tho",
+        "tu vien",
+        "ton giao",
+        "tin nguong"
+      ],
+      "standardReplacement": "sinh hoat ton giao tap trung tin nguong",
+      "category": "kinh_doanh_doi_song",
+      "note": "Thủ tục thông báo sinh hoạt tôn giáo tập trung rất phổ biến tại Huế"
+    },
+    {
+      "id": "kd-05",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "ban ruou",
+        "ban bia",
+        "ban thuoc la",
+        "quan nhau",
+        "tap hoa ban thuoc"
+      ],
+      "standardReplacement": "ban le thuoc la ban le ruou do uong co con",
+      "category": "kinh_doanh_doi_song"
+    },
+    {
+      "id": "kd-06",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "cai vi en ai di",
+        "dinh danh dien tu",
+        "dinh danh muc 2",
+        "muc hai",
+        "nop qua mang",
+        "nop tren dien thoai",
+        "lam tren mang"
+      ],
+      "standardReplacement": "vneid dinh danh muc 2 nop ho so truc tuyen",
+      "category": "kinh_doanh_doi_song"
+    },
+    {
+      "id": "kd-07",
+      "region": "chung_trung",
+      "dialectPatterns": [
+        "photo giay to",
+        "sao chup",
+        "in to khai",
+        "nuoc uong",
+        "kinh lao",
+        "kinh lup"
+      ],
+      "standardReplacement": "photocopy khu tien ich nuoc uong kinh lup",
+      "category": "kinh_doanh_doi_song"
+    }
+  ]
+}

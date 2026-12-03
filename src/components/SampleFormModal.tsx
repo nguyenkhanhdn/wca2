@@ -313,7 +313,7 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
             <div className="hidden print:grid grid-cols-12 gap-3 text-center pb-4 mb-4 items-start">
               <div className="col-span-5">
                 <p className="text-[11px] uppercase font-semibold text-slate-700">
-                  ỦY BAN NHÂN DÂN THÀNH PHỐ ĐÀ NẴNG
+                  ỦY BAN NHÂN DÂN {ward.city.toUpperCase()}
                 </p>
                 <p className="text-xs uppercase font-black text-slate-950 mt-0.5">
                   UBND {ward.name.toUpperCase()}
@@ -350,7 +350,9 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
                 {form.title}
               </h3>
               <p className="text-sm font-bold text-slate-800 mt-1">
-                {form.subtitle}
+                {form.subtitle
+                  .replace(/phường Sơn Trà,\s*thành phố Đà Nẵng/gi, `${ward.name}, ${ward.city}`)
+                  .replace(/Phường Sơn Trà/gi, ward.name)}
               </p>
               <p className="text-xs text-slate-500 mt-1 print:hidden">
                 Áp dụng cho thủ tục: <strong className="text-slate-700">{serviceName}</strong>
@@ -516,7 +518,7 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
             <div className="mt-6 pt-5 border-t border-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-6 text-center break-inside-avoid">
               <div className="text-left text-xs text-slate-600 space-y-1">
                 <p className="font-bold text-slate-800">
-                  {mode === 'blank' ? 'Thông tin tiếp nhận tại địa phương:' : 'Lưu ý khi nộp trực tiếp tại UBND Phường Sơn Trà:'}
+                  {mode === 'blank' ? 'Thông tin tiếp nhận tại địa phương:' : `Lưu ý khi nộp trực tiếp tại UBND ${ward.name}:`}
                 </p>
                 <p>- Nơi tiếp nhận: Bộ phận Một cửa UBND {ward.name}</p>
                 <p>- Địa chỉ: {ward.address} · Hotline: {ward.hotline}</p>
@@ -524,7 +526,7 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
               </div>
               <div>
                 <p className="text-xs italic text-slate-800">
-                  Phường Sơn Trà, ngày ....... tháng ....... năm 20......
+                  {ward.name}, ngày ....... tháng ....... năm 20......
                 </p>
                 <p className="text-sm font-black text-slate-950 uppercase mt-1">
                   {form.signatureLabel}

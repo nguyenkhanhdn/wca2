@@ -8,6 +8,8 @@ export type ServiceCategory =
 
 export type ServiceLevel = 'toan_trinh' | 'mot_phan' | 'truc_tiep';
 
+export type DialectProfile = 'danang' | 'quangnam' | 'hue' | 'standard';
+
 export interface Ward {
   id: string;
   name: string;
@@ -18,6 +20,7 @@ export interface Ward {
   workingHours: string;
   supportOfficer: string;
   description: string;
+  dialectProfile?: DialectProfile;
 }
 
 export interface Officer {
@@ -69,6 +72,7 @@ export interface ProcedureStep {
 export interface PublicService {
   id: string;
   wardId: string;
+  templateServiceId?: string; // Tham chiếu ID thủ tục chuẩn dùng chung biểu mẫu A4 & kịch bản tra cứu
   code: string; // Mã thủ tục hành chính
   name: string;
   category: ServiceCategory;

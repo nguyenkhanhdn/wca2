@@ -1,4 +1,13 @@
 import { Ward, Counter, Officer, PublicService } from '../types';
+import {
+  WARD_QUANGNAM,
+  WARD_HUE,
+  COUNTERS_QUANGNAM,
+  COUNTERS_HUE,
+  OFFICERS_QUANGNAM,
+  OFFICERS_HUE,
+  buildRegionalDatasets
+} from './regionalDatasets';
 
 export const INITIAL_WARDS: Ward[] = [
   {
@@ -10,33 +19,14 @@ export const INITIAL_WARDS: Ward[] = [
     hotline: '0913 415 457',
     workingHours: 'Thứ Hai đến Thứ Sáu: Sáng 07h30 - 11h30 | Chiều 13h30 - 17h00',
     supportOfficer: 'Đ/c Phạm Duy Đại (Túc trực tại Quầy Tiếp đón)',
-    description: 'Trung tâm Phục vụ Hành chính công Phường Sơn Trà đặt tại Số 06 Nguyễn Phan Vinh, phường Sơn Trà, thành phố Đà Nẵng - Lấy người dân làm trung tâm phục vụ, ưu tiên hỗ trợ người cao tuổi và người yếu thế.'
+    description: 'Trung tâm Phục vụ Hành chính công Phường Sơn Trà đặt tại Số 06 Nguyễn Phan Vinh, phường Sơn Trà, thành phố Đà Nẵng - Lấy người dân làm trung tâm phục vụ, ưu tiên hỗ trợ người cao tuổi và người yếu thế.',
+    dialectProfile: 'danang'
   },
-  {
-    id: 'ward-anhai',
-    name: 'Phường An Hải Bắc',
-    district: 'Thành phố Đà Nẵng',
-    city: 'Thành phố Đà Nẵng',
-    address: 'Đường Nguyễn Công Trứ, Phường An Hải Bắc, TP. Đà Nẵng',
-    hotline: '0236.3844.889',
-    workingHours: 'Sáng 07h30 - 11h30 | Chiều 13h30 - 17h00',
-    supportOfficer: 'Bộ phận Tiếp nhận & Trả kết quả một cửa',
-    description: 'Bộ phận một cửa điện tử Phường An Hải Bắc, TP. Đà Nẵng.'
-  },
-  {
-    id: 'ward-naihiendong',
-    name: 'Phường Nại Hiên Đông',
-    district: 'Thành phố Đà Nẵng',
-    city: 'Thành phố Đà Nẵng',
-    address: 'Đường Trần Hưng Đạo kéo dài, Phường Nại Hiên Đông, TP. Đà Nẵng',
-    hotline: '0236.3844.992',
-    workingHours: 'Sáng 07h30 - 11h30 | Chiều 13h30 - 17h00',
-    supportOfficer: 'Quầy hỗ trợ dịch vụ số',
-    description: 'Bộ phận tiếp nhận và trả kết quả hiện đại Phường Nại Hiên Đông, TP. Đà Nẵng.'
-  }
+  WARD_QUANGNAM,
+  WARD_HUE
 ];
 
-export const INITIAL_COUNTERS: Counter[] = [
+const SON_TRA_COUNTERS: Counter[] = [
   {
     id: 'counter-1',
     wardId: 'ward-sontra',
@@ -143,7 +133,13 @@ export const INITIAL_COUNTERS: Counter[] = [
   }
 ];
 
-export const INITIAL_OFFICERS: Officer[] = [
+export const INITIAL_COUNTERS: Counter[] = [
+  ...SON_TRA_COUNTERS,
+  ...COUNTERS_QUANGNAM,
+  ...COUNTERS_HUE
+];
+
+const SON_TRA_OFFICERS: Officer[] = [
   {
     id: 'officer-thinh',
     name: 'Đồng chí Đinh Phú Thịnh',
@@ -268,7 +264,13 @@ export const INITIAL_OFFICERS: Officer[] = [
   }
 ];
 
-export const INITIAL_SERVICES: PublicService[] = [
+export const INITIAL_OFFICERS: Officer[] = [
+  ...SON_TRA_OFFICERS,
+  ...OFFICERS_QUANGNAM,
+  ...OFFICERS_HUE
+];
+
+const SON_TRA_SERVICES: PublicService[] = [
   // 1. Tư pháp - Hộ tịch (Ô số 1)
   {
     id: 'srv-khai-sinh',
@@ -1207,6 +1209,16 @@ export const INITIAL_SERVICES: PublicService[] = [
     legalBasis: ['Đề án 06 của Thủ tướng Chính phủ về Chuyển đổi số quốc gia'],
     nationalPortalUrl: 'https://dichvucong.gov.vn/'
   }
+];
+
+const REGIONAL_DATASETS = buildRegionalDatasets(SON_TRA_SERVICES);
+
+export const QUANGNAM_DATASET_BUNDLE = REGIONAL_DATASETS.quangNamBundle;
+export const HUE_DATASET_BUNDLE = REGIONAL_DATASETS.hueBundle;
+
+export const INITIAL_SERVICES: PublicService[] = [
+  ...SON_TRA_SERVICES,
+  ...REGIONAL_DATASETS.services
 ];
 
 export const CATEGORY_LABELS: Record<string, { label: string; icon: string; color: string; desc: string }> = {

@@ -43,6 +43,8 @@ export const WardMindmapView: React.FC = () => {
   const activeOfficer = currentWardOfficers.find(o => o.counterId === activeCounter?.id) ||
     currentWardOfficers.find(o => o.name === activeCounter?.officerName);
   const activeServices = activeCounter ? getServicesForCounter(activeCounter.id) : [];
+  const guideCounter = currentWardCounters.find(c => c.id.endsWith('guide'));
+  const facilityCounter = currentWardCounters.find(c => c.id.endsWith('facility'));
 
   return (
     <div className="min-h-screen bg-[#f4f6f9] pb-20">
@@ -255,7 +257,7 @@ export const WardMindmapView: React.FC = () => {
                         <div className="mt-3 pt-2 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="font-semibold text-slate-700">{service.fee}</span>
                           <div className="flex items-center gap-2">
-                            {SAMPLE_FORMS_BY_SERVICE[service.id] && (
+                            {SAMPLE_FORMS_BY_SERVICE[service.templateServiceId || service.id] && (
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -350,22 +352,26 @@ export const WardMindmapView: React.FC = () => {
                   <span className="text-xs font-bold text-indigo-300 uppercase block mb-1">
                     Cửa vào bên trái
                   </span>
-                  <h4 className="text-sm font-bold text-white">Quầy Hướng dẫn & Tiếp đón</h4>
-                  <p className="text-xs text-indigo-200 mt-0.5">Đ/c Phạm Duy Đại túc trực hỗ trợ</p>
+                  <h4 className="text-sm font-bold text-white">Quầy Hướng dẫn &amp; Tiếp đón</h4>
+                  <p className="text-xs text-indigo-200 mt-0.5">
+                    {guideCounter ? `${guideCounter.officerName} túc trực hỗ trợ` : `${selectedWard.supportOfficer} túc trực hỗ trợ`}
+                  </p>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-rose-950/70 border border-rose-700/60 text-center">
                   <span className="text-xs font-bold text-rose-300 uppercase block mb-1">
                     Cửa vào bên phải
                   </span>
-                  <h4 className="text-sm font-bold text-white">Khu Tiện ích & Cơ sở vật chất</h4>
-                  <p className="text-xs text-rose-200 mt-0.5">Đ/c Mai Thị Thanh Tâm (Nước, photo miễn phí)</p>
+                  <h4 className="text-sm font-bold text-white">Khu Tiện ích &amp; Cơ sở vật chất</h4>
+                  <p className="text-xs text-rose-200 mt-0.5">
+                    {facilityCounter ? `${facilityCounter.officerName} (Nước, photo miễn phí)` : 'Nước uống, kính lão & photo miễn phí'}
+                  </p>
                 </div>
               </div>
 
               {/* Main Entrance Door */}
               <div className="text-center mt-6 pt-3 border-t border-slate-800 text-xs font-bold text-slate-400">
-                ↓↓ CỬA CHÍNH VÀO TRỤ SỞ TIẾP DÂN UBND PHƯỜNG SƠN TRÀ ↓↓
+                ↓↓ CỬA CHÍNH VÀO TRỤ SỞ TIẾP DÂN UBND {selectedWard.name.toUpperCase()} ↓↓
               </div>
 
             </div>

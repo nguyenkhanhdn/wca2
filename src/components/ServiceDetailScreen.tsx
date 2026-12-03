@@ -100,13 +100,22 @@ export const ServiceDetailScreen: React.FC = () => {
   const assignedCounter = currentWardCounters.find(c => c.id === selectedService.counterId) || currentWardCounters[0];
   const assignedOfficer = currentWardOfficers.find(o => o.counterId === assignedCounter?.id) || 
     currentWardOfficers.find(o => o.name === assignedCounter?.officerName);
+  const guideCounter = currentWardCounters.find(c => c.id.endsWith('guide'));
+  const facilityCounter = currentWardCounters.find(c => c.id.endsWith('facility'));
+  const treasurerCounter = currentWardCounters.find(c => c.positionNumber === 3 || c.id.endsWith('-3'));
 
   // Link to National Public Service Portal (strictly official https://dichvucong.gov.vn/)
   const nationalPortalUrl = sanitizeServiceNationalPortalUrl(selectedService);
 
-  const danangPortalUrl = 'https://dichvucong.danang.gov.vn/';
+  const provincialPortal =
+    selectedWard.dialectProfile === 'quangnam'
+      ? { url: 'https://dichvucong.quangnam.gov.vn/', label: 'Cổng DVC Tỉnh Quảng Nam' }
+      : selectedWard.dialectProfile === 'hue'
+      ? { url: 'https://dichvucong.hue.gov.vn/', label: 'Cổng DVC TP. Huế' }
+      : { url: 'https://dichvucong.danang.gov.vn/', label: 'Cổng DVC TP. Đà Nẵng' };
   const lienthongPortalUrl = 'https://lienthong.dichvucong.gov.vn/';
-  const isLienthongService = selectedService.id === 'srv-khai-sinh' || selectedService.id === 'srv-khai-tu';
+  const baseServiceId = selectedService.templateServiceId || selectedService.id;
+  const isLienthongService = baseServiceId === 'srv-khai-sinh' || baseServiceId === 'srv-khai-tu';
 
   const handleCopyCodeAndNavigate = (url: string) => {
     try {
@@ -149,7 +158,7 @@ export const ServiceDetailScreen: React.FC = () => {
     }
   };
 
-  const sampleForm = SAMPLE_FORMS_BY_SERVICE[selectedService.id];
+  const sampleForm = SAMPLE_FORMS_BY_SERVICE[baseServiceId];
   const levelInfo = getServiceLevelInfo(selectedService.level);
   const officeStatus = getWardOfficeStatus();
   const isPlanned = visitPlanIds.includes(selectedService.id);
@@ -421,7 +430,7 @@ export const ServiceDetailScreen: React.FC = () => {
                   {selectedService.fee}
                 </span>
                 <span className="text-xs text-slate-500 mt-0.5 block">
-                  Nộp trực tiếp tại Thủ quỹ (Ô số 3) hoặc quét mã QR chuyển khoản
+                  Nộp trực tiếp tại Thủ quỹ ({treasurerCounter?.code || 'Ô số 3'}) hoặc quét mã QR chuyển khoản
                 </span>
               </div>
             </div>
@@ -731,12 +740,12 @@ export const ServiceDetailScreen: React.FC = () => {
                   {/* Contextual Ward Assistance Solutions */}
                   <div className="pt-2.5 border-t border-amber-200/80 space-y-1.5 text-xs text-amber-950 leading-relaxed">
                     <p className="font-black text-amber-900 uppercase tracking-wide text-[11px]">
-                      Giải pháp hỗ trợ miễn phí ngay tại Phường Sơn Trà:
+                      Giải pháp hỗ trợ miễn phí ngay tại {selectedWard.name}:
                     </p>
                     {missingHasForm && (
                       <div className="flex flex-wrap items-center justify-between gap-2 bg-white/80 p-2.5 rounded-xl border border-amber-200">
                         <span>
-                          • <strong>Chưa có tờ khai / khó viết đơn:</strong> Ghé <strong>Quầy Hướng dẫn (Đ/c Phạm Duy Đại)</strong> ở cửa vào để được in sẵn và viết hộ miễn phí.
+                          • <strong>Chưa có tờ khai / khó viết đơn:</strong> Ghé <strong>Quầy Hướng dẫn ({guideCounter?.officerName || selectedWard.supportOfficer})</strong> ở cửa vào để được in sẵn và viết hộ miễn phí.
                         </span>
                         {sampleForm && (
                           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -767,12 +776,12 @@ export const ServiceDetailScreen: React.FC = () => {
                     )}
                     {missingHasCopy && (
                       <p>
-                        • <strong>Chưa có bản photo giấy tờ:</strong> Đến <strong>Khu Tiện ích (Đ/c Mai Thị Thanh Tâm)</strong> ngay trong hội trường để được photocopy hoàn toàn miễn phí.
+                        • <strong>Chưa có bản photo giấy tờ:</strong> Đến <strong>Khu Tiện ích ({facilityCounter?.officerName || 'Cán bộ trực khu tiện ích'})</strong> ngay trong hội trường để được photocopy hoàn toàn miễn phí.
                       </p>
                     )}
                     {!missingHasForm && !missingHasCCCD && !missingHasCopy && (
                       <p>
-                        • Bác vui lòng mang đầy đủ giấy tờ bản chính đối chiếu hoặc liên hệ <strong>Quầy Hướng dẫn (Đ/c Phạm Duy Đại)</strong> để được kiểm tra trước khi bấm số.
+                        • Bác vui lòng mang đầy đủ giấy tờ bản chính đối chiếu hoặc liên hệ <strong>Quầy Hướng dẫn ({guideCounter?.officerName || selectedWard.supportOfficer})</strong> để được kiểm tra trước khi bấm số.
                       </p>
                     )}
                   </div>
@@ -948,16 +957,16 @@ export const ServiceDetailScreen: React.FC = () => {
                     <span>MỞ TRỰC TIẾP TRÊN DVC QUỐC GIA (dichvucong.gov.vn)</span>
                   </a>
 
-                  {/* Secondary Button: Cổng DVC TP. Đà Nẵng */}
+                  {/* Secondary Button: Cổng DVC địa phương */}
                   <a
-                    href={danangPortalUrl}
+                    href={provincialPortal.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => handleCopyCodeAndNavigate(danangPortalUrl)}
+                    onClick={() => handleCopyCodeAndNavigate(provincialPortal.url)}
                     className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm shadow-xs border border-slate-300 transition-all hover:border-[#be111a]"
                   >
                     <ExternalLink className="w-4 h-4 text-blue-600" />
-                    <span>Cổng DVC TP. Đà Nẵng</span>
+                    <span>{provincialPortal.label}</span>
                   </a>
 
                   {/* Inter-connected services link */}
@@ -1101,22 +1110,22 @@ export const ServiceDetailScreen: React.FC = () => {
                 <div className="grid grid-cols-2 gap-2.5">
                   {/* Quầy hướng dẫn */}
                   <div className={`p-2.5 rounded-xl border text-center text-xs ${
-                    assignedCounter?.id === 'counter-guide'
+                    assignedCounter?.id.endsWith('guide')
                       ? 'bg-amber-400 text-slate-950 font-bold ring-2 ring-amber-300'
                       : 'bg-indigo-950/60 border-indigo-800 text-indigo-200'
                   }`}>
-                    <div className="font-bold">Quầy Hướng dẫn (Đ/c Đại)</div>
-                    <div className="text-[10px] opacity-80">Phát số thứ tự & Hướng dẫn số</div>
+                    <div className="font-bold">Quầy Hướng dẫn ({guideCounter?.officerName || 'Hướng dẫn'})</div>
+                    <div className="text-[10px] opacity-80">Phát số thứ tự &amp; Hướng dẫn số</div>
                   </div>
 
                   {/* Khu Tiện ích */}
                   <div className={`p-2.5 rounded-xl border text-center text-xs ${
-                    assignedCounter?.id === 'counter-facility'
+                    assignedCounter?.id.endsWith('facility')
                       ? 'bg-amber-400 text-slate-950 font-bold ring-2 ring-amber-300'
                       : 'bg-rose-950/60 border-rose-800 text-rose-200'
                   }`}>
-                    <div className="font-bold">Khu Tiện ích (Đ/c Tâm)</div>
-                    <div className="text-[10px] opacity-80">Nước uống & Photo miễn phí</div>
+                    <div className="font-bold">Khu Tiện ích ({facilityCounter?.officerName || 'Tiện ích'})</div>
+                    <div className="text-[10px] opacity-80">Nước uống &amp; Photo miễn phí</div>
                   </div>
                 </div>
 

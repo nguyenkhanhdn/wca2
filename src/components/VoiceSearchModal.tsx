@@ -3,6 +3,7 @@ import { Mic, MicOff, Search, X, Volume2, ArrowRight } from 'lucide-react';
 import { VoiceRecognizer, removeVietnameseTones } from '../utils/speech';
 import { PublicService } from '../types';
 import { useApp } from '../context/AppContext';
+import { matchesDialectSearch, normalizeRegionalDialectForSearch } from '../data/regionalDialects';
 
 interface VoiceSearchModalProps {
   isOpen: boolean;
@@ -15,7 +16,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
   onClose,
   onSelectService
 }) => {
-  const { currentWardServices, readText } = useApp();
+  const { currentWardServices, selectedWard } = useApp();
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -77,23 +78,29 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
   };
 
   const findMatches = (searchText: string) => {
-    const normSearch = removeVietnameseTones(searchText);
-    if (!normSearch) {
+    const rawNorm = removeVietnameseTones(searchText);
+    const expandedSearch = normalizeRegionalDialectForSearch(searchText, selectedWard.dialectProfile);
+    if (!expandedSearch) {
       setMatchedServices([]);
       return;
     }
 
-    const tokens = normSearch.split(/\s+/).filter(t => t.length > 1);
+    const tokens = Array.from(new Set(expandedSearch.split(/\s+/).filter(t => t.length > 1)));
 
-    const scored = currentWardServices.map(service => {
+    const matched = currentWardServices.filter(service => {
+      const haystack = `${service.name} ${service.summary} ${service.searchKeywords.join(' ')} ${service.code}`;
+      return matchesDialectSearch(searchText, haystack);
+    });
+
+    const scored = matched.map(service => {
       const normName = removeVietnameseTones(service.name);
       const normSummary = removeVietnameseTones(service.summary);
       const normKeywords = service.searchKeywords.map(k => removeVietnameseTones(k)).join(' ');
 
       let score = 0;
-      if (normName.includes(normSearch)) score += 20;
-      if (normKeywords.includes(normSearch)) score += 15;
-      if (normSummary.includes(normSearch)) score += 10;
+      if (normName.includes(rawNorm)) score += 20;
+      if (normKeywords.includes(rawNorm)) score += 18;
+      if (normSummary.includes(rawNorm)) score += 10;
 
       tokens.forEach(tok => {
         if (normName.includes(tok)) score += 4;
@@ -105,8 +112,8 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
     });
 
     const filtered = scored
-      .filter(item => item.score > 0)
       .sort((a, b) => b.score - a.score)
+      .slice(0, 6)
       .map(item => item.service);
 
     setMatchedServices(filtered);

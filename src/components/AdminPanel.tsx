@@ -22,7 +22,8 @@ import {
   LogOut
 } from 'lucide-react';
 import { useApp, sanitizeServiceNationalPortalUrl } from '../context/AppContext';
-import { Ward, Counter, Officer, PublicService, ServiceCategory, ServiceLevel } from '../types';
+import { Ward, Counter, Officer, PublicService, ServiceCategory, ServiceLevel, DialectProfile } from '../types';
+import { DIALECT_PROFILES } from '../data/regionalDialects';
 
 export const AdminPanel: React.FC = () => {
   const {
@@ -93,6 +94,7 @@ export const AdminPanel: React.FC = () => {
       name: 'Phường mới',
       district: 'Thành phố Đà Nẵng',
       city: 'Thành phố Đà Nẵng',
+      dialectProfile: 'standard',
       address: 'Số 06 Nguyễn Phan Vinh, phường Sơn Trà, thành phố Đà Nẵng',
       hotline: '0913 415 457',
       workingHours: 'Sáng 07h30 - 11h30 | Chiều 13h30 - 17h00',
@@ -568,6 +570,9 @@ export const AdminPanel: React.FC = () => {
                       <div className="mt-4 space-y-1.5 text-xs text-slate-600">
                         <div>Hotline: <strong className="text-slate-800">{ward.hotline}</strong></div>
                         <div>Giờ làm: <span className="text-slate-700">{ward.workingHours}</span></div>
+                        <div>
+                          Ngôn ngữ vùng: <span className="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 font-bold text-[11px]">{DIALECT_PROFILES[ward.dialectProfile || 'danang'].shortLabel}</span>
+                        </div>
                         <div className="pt-2 flex items-center gap-3 text-slate-500">
                           <span>{wardCounters} ô tiếp nhận</span>
                           <span>·</span>
@@ -648,6 +653,59 @@ export const AdminPanel: React.FC = () => {
                 >
                   <Download className="w-4 h-4" />
                   <span>Tải File .ZIP (1.8 MB)</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Regional Dialect Datasets (Quang Nam & Hue) */}
+            <div className="bg-gradient-to-r from-amber-50 to-orange-50 rounded-3xl p-6 sm:p-8 border-2 border-amber-300 shadow-xs space-y-4">
+              <div>
+                <span className="text-[11px] font-black uppercase tracking-wider text-amber-900 bg-amber-200/80 px-2.5 py-0.5 rounded-full mb-1.5 inline-block">
+                  Bộ Dữ Liệu Địa Phương Hóa &amp; Từ Điển Vùng Miền
+                </span>
+                <h3 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+                  <Download className="w-5 h-5 text-amber-700" />
+                  Tải Bộ Dataset Quảng Nam, Huế &amp; Từ điển Tiếng nói Địa phương (JSON)
+                </h3>
+                <p className="text-xs text-slate-700 mt-1 leading-relaxed">
+                  Mỗi bộ dataset gồm đầy đủ thông tin phường/xã, 8 ô tiếp nhận, 8 cán bộ phụ trách, 15 thủ tục hành chính đã biên soạn từ khóa vùng miền và lời đọc âm thanh gần gũi. Có thể nhập trực tiếp vào hệ thống hoặc dùng để huấn luyện/tùy biến thêm cho địa phương khác.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <a
+                  href="/assets/datasets/dataset_quangnam.json"
+                  download="dataset_quangnam.json"
+                  className="flex items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-white hover:bg-amber-100 border border-amber-300 text-slate-900 font-bold text-xs shadow-xs transition-colors"
+                >
+                  <div>
+                    <div className="text-amber-950">Dataset Quảng Nam</div>
+                    <div className="text-[11px] text-slate-500 font-medium">P. Tam Kỳ · 15 TTHC &amp; 8 Ô</div>
+                  </div>
+                  <Download className="w-4 h-4 text-amber-700 shrink-0" />
+                </a>
+
+                <a
+                  href="/assets/datasets/dataset_hue.json"
+                  download="dataset_hue.json"
+                  className="flex items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-white hover:bg-amber-100 border border-amber-300 text-slate-900 font-bold text-xs shadow-xs transition-colors"
+                >
+                  <div>
+                    <div className="text-amber-950">Dataset TP. Huế</div>
+                    <div className="text-[11px] text-slate-500 font-medium">P. Thuận Hóa · 15 TTHC &amp; 8 Ô</div>
+                  </div>
+                  <Download className="w-4 h-4 text-amber-700 shrink-0" />
+                </a>
+
+                <a
+                  href="/assets/datasets/tu_dien_tieng_noi_quangnam_hue.json"
+                  download="tu_dien_tieng_noi_quangnam_hue.json"
+                  className="flex items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-white hover:bg-amber-100 border border-amber-300 text-slate-900 font-bold text-xs shadow-xs transition-colors"
+                >
+                  <div>
+                    <div className="text-amber-950">Từ điển Quảng Nam - Huế</div>
+                    <div className="text-[11px] text-slate-500 font-medium">Từ vựng STT &amp; xưng hô TTS</div>
+                  </div>
+                  <Download className="w-4 h-4 text-amber-700 shrink-0" />
                 </a>
               </div>
             </div>
@@ -1030,6 +1088,24 @@ export const AdminPanel: React.FC = () => {
                   onChange={e => setEditingWard({ ...editingWard, workingHours: e.target.value })}
                   className="w-full p-2.5 rounded-xl border border-slate-300"
                 />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Hồ sơ ngôn ngữ &amp; giọng đọc vùng miền:</label>
+                <select
+                  value={editingWard.dialectProfile || 'danang'}
+                  onChange={e => setEditingWard({ ...editingWard, dialectProfile: e.target.value as DialectProfile })}
+                  className="w-full p-2.5 rounded-xl border border-slate-300 font-bold text-slate-800 bg-amber-50/40"
+                >
+                  {Object.values(DIALECT_PROFILES).map(profile => (
+                    <option key={profile.id} value={profile.id}>
+                      {profile.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  {DIALECT_PROFILES[editingWard.dialectProfile || 'danang'].regionalWordsHint}
+                </p>
               </div>
 
               <div className="pt-4 border-t border-slate-200 flex justify-end gap-2">

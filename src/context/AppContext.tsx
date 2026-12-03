@@ -145,8 +145,9 @@ export const sanitizeServiceNationalPortalUrl = (service: Partial<PublicService>
     return INITIAL_PORTAL_URLS_BY_ID[service.id];
   }
   // If empty or default root and service has a procedure code, link directly to procedure details
+  const baseServiceId = service.templateServiceId || service.id;
   if (!url || url === '' || url === 'https://dichvucong.gov.vn/') {
-    if (service.code && service.code.trim() !== '' && service.id !== 'srv-ho-tro-vneid-dvc') {
+    if (service.code && service.code.trim() !== '' && baseServiceId !== 'srv-ho-tro-vneid-dvc') {
       return `https://dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=${encodeURIComponent(service.code.trim())}`;
     }
     return 'https://dichvucong.gov.vn/';
@@ -155,25 +156,36 @@ export const sanitizeServiceNationalPortalUrl = (service: Partial<PublicService>
 };
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Load from localStorage or defaults
+  // Load from localStorage or defaults (auto-merge newly added regional wards/datasets)
   const [wards, setWards] = useState<Ward[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.WARDS);
       if (saved) {
         const parsed: Ward[] = JSON.parse(saved);
-        return parsed.map(w => {
-          if (w.id === 'ward-sontra') {
+        const migrated = parsed
+          .filter(w => w.id !== 'ward-anhai' && w.id !== 'ward-naihiendong')
+          .map(w => {
+            if (w.id === 'ward-sontra') {
+              return {
+                ...w,
+                district: 'Thành phố Đà Nẵng',
+                city: 'Thành phố Đà Nẵng',
+                address: 'Số 06 Nguyễn Phan Vinh, phường Sơn Trà, thành phố Đà Nẵng',
+                hotline: '0913 415 457',
+                dialectProfile: w.dialectProfile || 'danang',
+                description: 'Trung tâm Phục vụ Hành chính công Phường Sơn Trà đặt tại Số 06 Nguyễn Phan Vinh, phường Sơn Trà, thành phố Đà Nẵng - Lấy người dân làm trung tâm phục vụ.'
+              };
+            }
+            const defaultWard = INITIAL_WARDS.find(d => d.id === w.id);
             return {
+              ...defaultWard,
               ...w,
-              district: 'Thành phố Đà Nẵng',
-              city: 'Thành phố Đà Nẵng',
-              address: 'Số 06 Nguyễn Phan Vinh, phường Sơn Trà, thành phố Đà Nẵng',
-              hotline: '0913 415 457',
-              description: 'Trung tâm Phục vụ Hành chính công Phường Sơn Trà đặt tại Số 06 Nguyễn Phan Vinh, phường Sơn Trà, thành phố Đà Nẵng - Lấy người dân làm trung tâm phục vụ.'
+              dialectProfile: w.dialectProfile || defaultWard?.dialectProfile || 'standard'
             };
-          }
-          return w;
-        });
+          });
+        const existingWardIds = new Set(migrated.map(w => w.id));
+        const missingWards = INITIAL_WARDS.filter(d => !existingWardIds.has(d.id));
+        return [...migrated, ...missingWards];
       }
       return INITIAL_WARDS;
     } catch {
@@ -184,7 +196,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [counters, setCounters] = useState<Counter[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.COUNTERS);
-      return saved ? JSON.parse(saved) : INITIAL_COUNTERS;
+      if (saved) {
+        const parsed: Counter[] = JSON.parse(saved);
+        const existingIds = new Set(parsed.map(c => c.id));
+        const missing = INITIAL_COUNTERS.filter(d => !existingIds.has(d.id));
+        return [...parsed, ...missing];
+      }
+      return INITIAL_COUNTERS;
     } catch {
       return INITIAL_COUNTERS;
     }
@@ -193,7 +211,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [officers, setOfficers] = useState<Officer[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.OFFICERS);
-      return saved ? JSON.parse(saved) : INITIAL_OFFICERS;
+      if (saved) {
+        const parsed: Officer[] = JSON.parse(saved);
+        const existingIds = new Set(parsed.map(o => o.id));
+        const missing = INITIAL_OFFICERS.filter(d => !existingIds.has(d.id));
+        return [...parsed, ...missing];
+      }
+      return INITIAL_OFFICERS;
     } catch {
       return INITIAL_OFFICERS;
     }
@@ -211,6 +235,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               ...defaultSrv,
               ...s,
               wardId: s.wardId || defaultSrv.wardId,
+              templateServiceId: s.templateServiceId || defaultSrv.templateServiceId,
               summary:
                 s.id === 'srv-tro-cap-nguoi-cao-tuoi' && s.summary?.includes('75-80 tuổi')
                   ? defaultSrv.summary
@@ -247,7 +272,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             nationalPortalUrl: sanitizeServiceNationalPortalUrl(s)
           };
         });
-        // Merge in any newly added default services (e.g. srv-huu-tri) if not yet saved
+        // Merge in any newly added default services (e.g. Quảng Nam, Huế datasets) if not yet saved
         const existingIds = new Set(migrated.map(s => s.id));
         const missingDefaults = INITIAL_SERVICES.filter(d => !existingIds.has(d.id));
         return [...migrated, ...missingDefaults];
@@ -261,7 +286,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [selectedWardId, setSelectedWardIdState] = useState<string>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.SELECTED_WARD);
-      return saved || 'ward-sontra';
+      if (saved && saved !== 'ward-anhai' && saved !== 'ward-naihiendong') {
+        return saved;
+      }
+      return 'ward-sontra';
     } catch {
       return 'ward-sontra';
     }
@@ -443,6 +471,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setActivePlayingText(null);
   }, [currentScreen]);
 
+  const selectedWardForSpeech = wards.find(w => w.id === selectedWardId) || wards[0] || INITIAL_WARDS[0];
+
   const readText = useCallback((text: string) => {
     if (!text) return;
     setActivePlayingText(text);
@@ -457,9 +487,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       () => {
         setIsSpeaking(false);
         setActivePlayingText(null);
-      }
+      },
+      selectedWardForSpeech?.dialectProfile
     );
-  }, [accessibility.voiceSpeed]);
+  }, [accessibility.voiceSpeed, selectedWardForSpeech?.dialectProfile]);
 
   const stopAudio = useCallback(() => {
     stopSpeaking();
@@ -613,6 +644,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           setSelectedWardIdState(parsed.wards[0].id);
         }
         alert('Nhập dữ liệu thành công!');
+        return true;
+      } else if (parsed.ward && parsed.counters && parsed.services) {
+        const targetWard: Ward = parsed.ward;
+        setWards(prev => [...prev.filter(w => w.id !== targetWard.id), targetWard]);
+        setCounters(prev => [...prev.filter(c => c.wardId !== targetWard.id), ...parsed.counters]);
+        if (Array.isArray(parsed.officers)) {
+          setOfficers(prev => [...prev.filter(o => o.wardId !== targetWard.id), ...parsed.officers]);
+        }
+        setServices(prev => [...prev.filter(s => s.wardId !== targetWard.id), ...parsed.services]);
+        setSelectedWardIdState(targetWard.id);
+        alert(`Đã nhập thành công bộ dữ liệu địa phương cho ${targetWard.name}!`);
         return true;
       } else {
         alert('Tệp dữ liệu không đúng cấu trúc hợp lệ.');

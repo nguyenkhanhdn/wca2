@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AIAssistantIcon } from './AIAssistantIcon';
+import { getDialectConfig } from '../data/regionalDialects';
 
 export const Navbar: React.FC = () => {
   const { 
@@ -38,7 +39,8 @@ export const Navbar: React.FC = () => {
     if (isSpeaking) {
       stopAudio();
     } else {
-      readText(`Kính chào Bác! Hệ thống hỗ trợ dịch vụ công số ${currentWard.name} sẵn sàng phục vụ Bác.`);
+      const dialectCfg = getDialectConfig(currentWard.dialectProfile);
+      readText(dialectCfg.navbarTestAudio(currentWard.name));
     }
   };
 
@@ -100,7 +102,9 @@ export const Navbar: React.FC = () => {
                   >
                     <div>
                       <div className="font-semibold">{ward.name}</div>
-                      <div className="text-[10px] text-slate-400">{ward.district}</div>
+                      <div className="text-[10px] text-slate-400">
+                        {ward.district} · {getDialectConfig(ward.dialectProfile).shortLabel}
+                      </div>
                     </div>
                     {ward.id === selectedWardId && <Check className="w-4 h-4 text-red-600" />}
                   </button>

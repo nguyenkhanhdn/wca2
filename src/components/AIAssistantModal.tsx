@@ -31,6 +31,7 @@ import { SAMPLE_FORMS_BY_SERVICE } from '../data/sampleForms';
 import { AIAssistantIcon } from './AIAssistantIcon';
 import { VoiceRecognizer, speakText, stopSpeaking } from '../utils/speech';
 import { analyzeCitizenSpeech, AIAnalysisResult } from '../utils/aiAssistant';
+import { getDialectConfig } from '../data/regionalDialects';
 import { PublicService, Counter, Officer } from '../types';
 
 interface AIAssistantModalProps {
@@ -137,9 +138,10 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
         setIsSpeakingState(false);
         setActiveSpokenId(null);
         setSecondsRemaining(INACTIVITY_TIMEOUT_SECONDS);
-      }
+      },
+      selectedWard.dialectProfile
     );
-  }, [accessibility.voiceSpeed]);
+  }, [accessibility.voiceSpeed, selectedWard.dialectProfile]);
 
   const stopAllSpeech = useCallback(() => {
     stopSpeaking();
@@ -261,7 +263,8 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
             address: selectedWard.address,
             hotline: selectedWard.hotline,
             workingHours: selectedWard.workingHours,
-            supportOfficer: selectedWard.supportOfficer
+            supportOfficer: selectedWard.supportOfficer,
+            dialectProfile: selectedWard.dialectProfile
           },
           counters: currentWardCounters.map(c => ({
             id: c.id,
@@ -421,7 +424,8 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       clearAiInitialQuestion();
       submitQuestionRef.current(q);
     } else if (accessibility.autoReadAloud) {
-      const welcomeGreeting = `Kính chào Bác! Cháu là Trợ lý AI Một cửa ${selectedWard.name}. Bác cần hỏi về thủ tục, mẫu tờ khai hay quy định nào, Bác chạm vào gợi ý, gõ câu hỏi hoặc bấm nút Nói cho cháu nghe nhé!`;
+      const dialectCfg = getDialectConfig(selectedWard.dialectProfile);
+      const welcomeGreeting = dialectCfg.aiWelcomeGreeting(selectedWard.name);
       speakAI(welcomeGreeting, 'welcome');
     }
 
@@ -491,7 +495,8 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   const handleConfirmUnderstood = () => {
     resetInactivityTimer();
     setIsConfirmedGoodbye(true);
-    const goodbyeText = `Dạ vâng, cháu rất vui vì đã hỗ trợ được Bác! Kính chúc Bác luôn dồi dào sức khỏe và làm thủ tục thật thuận lợi tại UBND ${selectedWard.name}.`;
+    const dialectCfg = getDialectConfig(selectedWard.dialectProfile);
+    const goodbyeText = dialectCfg.aiGoodbyeMessage(selectedWard.name);
     speakAI(goodbyeText, 'goodbye', () => {
       goodbyeTimerRef.current = setTimeout(() => {
         stopAllSpeech();
@@ -744,11 +749,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                       Hỏi thông tin ngoài danh mục &amp; quy định hệ thống (Kích hoạt Gemini AI):
                     </span>
                     <div className="flex flex-wrap gap-2">
-                      {[
-                        'Làm sổ đỏ, sang tên nhà đất nộp ở đâu tại Đà Nẵng?',
-                        'Cấp đổi thẻ Căn cước công dân gắn chip ở đâu?',
-                        'Bố mẹ chưa đăng ký kết hôn thì làm giấy khai sinh cho con thế nào?'
-                      ].map((extQ, idx) => (
+                      {getDialectConfig(selectedWard.dialectProfile).externalSampleQuestions.map((extQ, idx) => (
                         <button
                           key={idx}
                           type="button"
@@ -940,7 +941,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                         {/* Direct Service Actions if Matched */}
                         {turn.matchedService && (
                           <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-3">
-                            {SAMPLE_FORMS_BY_SERVICE[turn.matchedService.id] && (
+                            {SAMPLE_FORMS_BY_SERVICE[turn.matchedService.templateServiceId || turn.matchedService.id] && (
                               <button
                                 type="button"
                                 onClick={() => {
