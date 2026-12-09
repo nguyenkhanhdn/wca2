@@ -57,7 +57,7 @@ export const StandbyScreen: React.FC = () => {
 
   const handleStart = () => {
     readText(
-      `Kính chào Bác! Chào mừng Bác đến với Trung tâm Phục vụ Hành chính công ${selectedWard.name}. Bác hãy chọn thủ tục hoặc bấm micro để nói yêu cầu.`
+      `Kính chào Bác! Chào mừng Bác đến với Trung tâm Phục vụ Hành chính công. Bác hãy chọn thủ tục hoặc bấm micro để nói yêu cầu.`
     );
     setCurrentScreen('citizen_home');
   };
@@ -78,7 +78,7 @@ export const StandbyScreen: React.FC = () => {
 
             <div>
               <h1 className="text-sm sm:text-lg lg:text-xl font-black text-white tracking-tight uppercase">
-                TRUNG TÂM PHỤC VỤ HÀNH CHÍNH CÔNG {selectedWard.name.toUpperCase()}
+                TRUNG TÂM PHỤC VỤ HÀNH CHÍNH CÔNG
               </h1>
               <p className="text-[11px] sm:text-xs text-amber-100 flex flex-wrap items-center justify-center md:justify-start gap-x-2 gap-y-0.5 mt-0.5">
                 <span className="flex items-center gap-1">
@@ -109,7 +109,7 @@ export const StandbyScreen: React.FC = () => {
             <div className="relative w-full h-[220px] sm:h-[38vh] md:h-[42vh] min-h-[200px] max-h-[390px]">
               <img
                 src={kioskHeroIllustration}
-                alt={`Minh họa cán bộ tại các ô tiếp nhận Trung tâm Phục vụ Hành chính công ${selectedWard.name} trong trang phục lịch lãm, sẵn sàng hỗ trợ người dân`}
+                alt="Minh họa cán bộ tại các ô tiếp nhận Trung tâm Phục vụ Hành chính công trong trang phục lịch lãm, sẵn sàng hỗ trợ người dân"
                 referrerPolicy="no-referrer"
                 onError={() => setImgError(true)}
                 className="w-full h-full object-cover object-[center_60%]"
@@ -133,7 +133,7 @@ export const StandbyScreen: React.FC = () => {
                 <Landmark className="w-8 h-8" />
               </div>
               <h2 className="text-lg sm:text-xl font-black text-slate-900">
-                Trung tâm Phục vụ Hành chính công {selectedWard.name}
+                Trung tâm Phục vụ Hành chính công
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-1.5 max-w-xl">
                 Các ô tiếp nhận luôn sẵn sàng đón tiếp, hướng dẫn thủ tục rõ ràng và tận tình phục vụ nhân dân.

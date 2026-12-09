@@ -118,7 +118,7 @@ export const WardMindmapView: React.FC = () => {
             {/* Mindmap Root Node */}
             <div className="text-center py-3 px-4 bg-gradient-to-r from-red-800 via-red-700 to-amber-700 rounded-2xl text-white shadow-sm border border-red-600/50">
               <span className="text-[11px] uppercase tracking-wider font-bold text-amber-300 block mb-0.5">
-                TRUNG TÂM PHỤC VỤ HÀNH CHÍNH CÔNG {selectedWard.name.toUpperCase()}
+                TRUNG TÂM PHỤC VỤ HÀNH CHÍNH CÔNG
               </span>
               <h2 className="text-sm sm:text-lg font-extrabold tracking-tight text-white uppercase">
                 Thống kê chuyên viên và phân công trách nhiệm các ô
