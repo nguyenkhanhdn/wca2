@@ -35,11 +35,11 @@ const DigitalClock: React.FC = React.memo(() => {
   const timeStr = currentTime.toLocaleTimeString('vi-VN', { hour12: false }).replace(/:/g, ' : ');
 
   return (
-    <div className="text-center md:text-right bg-black/25 backdrop-blur-md px-3.5 py-1 rounded-xl border border-white/20 shadow-inner shrink-0">
-      <div className="text-base sm:text-lg lg:text-xl font-mono font-black text-amber-300 tabular-nums tracking-wider leading-tight whitespace-nowrap">
+    <div className="text-center md:text-right bg-black/25 backdrop-blur-md px-5 py-2.5 rounded-2xl border border-white/20 shadow-inner shrink-0">
+      <div className="text-2xl sm:text-[26px] font-mono font-bold text-amber-300 tabular-nums tracking-[0.12em] leading-none whitespace-nowrap">
         {timeStr}
       </div>
-      <div className="text-[10px] sm:text-[11px] font-semibold text-white/95 leading-tight whitespace-nowrap">
+      <div className="text-xs sm:text-[13px] font-semibold text-white/95 mt-1.5 leading-tight whitespace-nowrap">
         {dateStr}
       </div>
     </div>
@@ -77,37 +77,37 @@ export const StandbyScreen: React.FC = () => {
         </div>
       )}
 
-      {/* Top Administrative Header Band (Compact Height) */}
-      <header className="relative z-10 bg-gradient-to-r from-[#861419] via-[#9f191f] to-[#861419] text-white shadow-md border-b-2 border-[#ca8a04] px-4 sm:px-6 py-1.5 sm:py-2 shrink-0">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 sm:gap-3 text-center md:text-left min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#be111a] to-[#7f0b11] flex items-center justify-center shadow-md ring-1 ring-amber-300 shrink-0">
-              <Landmark className="w-5 h-5 text-amber-300" />
+      {/* Top Administrative Header Band */}
+      <header className="relative z-10 bg-gradient-to-r from-[#861419] via-[#9f191f] to-[#861419] text-white shadow-lg border-b-2 border-[#ca8a04] px-4 sm:px-6 py-3 sm:py-3.5 shrink-0">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 sm:gap-4 text-center md:text-left min-w-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#be111a] to-[#7f0b11] flex items-center justify-center shadow-lg ring-2 ring-amber-300 shrink-0">
+              <Landmark className="w-6 h-6 sm:w-7 sm:h-7 text-amber-300" />
             </div>
 
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-lg lg:text-xl font-black text-white tracking-tight uppercase leading-tight">
+              <h1 className="text-xl sm:text-2xl lg:text-[26px] font-black text-white tracking-tight uppercase leading-tight">
                 TRUNG TÂM PHỤC VỤ HÀNH CHÍNH CÔNG
               </h1>
-              <p className="text-[11px] sm:text-xs text-amber-100 flex flex-wrap md:flex-nowrap items-center justify-center md:justify-start gap-x-1.5 gap-y-0.5 leading-tight truncate">
-                <span className="inline-flex items-center gap-1 font-semibold truncate">
-                  <MapPin className="w-3 h-3 text-amber-300 shrink-0" />
-                  <span className="truncate">UBND {selectedWard.name} · {selectedWard.address}</span>
+              <p className="text-xs sm:text-sm text-amber-100 mt-1 flex flex-wrap items-center justify-center md:justify-start gap-x-2 gap-y-0.5 leading-snug">
+                <span className="inline-flex items-center gap-1.5 font-semibold">
+                  <MapPin className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span>UBND {selectedWard.name} · {selectedWard.address}</span>
                 </span>
                 <span aria-hidden="true" className="hidden sm:inline">·</span>
-                <span className="shrink-0">
+                <span>
                   Hotline: <strong className="text-white">{selectedWard.hotline}</strong>
                 </span>
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
             <select
               aria-label="Chọn Phường hoặc Xã"
               value={selectedWardId}
               onChange={(e) => setSelectedWardId(e.target.value)}
-              className="h-8 sm:h-9 px-2.5 py-1 rounded-xl bg-black/25 text-white border border-white/25 text-xs font-bold focus:outline-none cursor-pointer"
+              className="h-10 sm:h-11 px-3.5 py-2 rounded-xl bg-black/25 text-white border border-white/25 text-sm font-bold focus:outline-none cursor-pointer"
             >
               {wards.map((w) => (
                 <option key={w.id} value={w.id} className="text-slate-900">
