@@ -385,7 +385,7 @@ export const AdminPanel: React.FC = () => {
           >
             <HeartHandshake className="w-3.5 h-3.5 text-pink-300 shrink-0" />
             <span>
-              Chung tay &amp; Hộ dân ({currentWardHouseholds.length} hộ ·{' '}
+              Hộ dân theo Tổ, Chi hội &amp; MTTQ ({currentWardHouseholds.length} hộ ·{' '}
               {currentWardCommunitySubmissions.filter((s) => s.status !== 'da_hoan_thanh').length} chờ)
             </span>
           </button>

@@ -15,8 +15,7 @@ import {
   Siren,
   BellRing,
   Search,
-  HeartHandshake,
-  Home
+  HeartHandshake
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import kioskHeroIllustration from '../assets/images/kiosk_hero_illustration_1795352996100.jpg';
@@ -321,7 +320,7 @@ export const StandbyScreen: React.FC = () => {
           </button>
         </section>
 
-        {/* Secondary Compact Links for Community Rise, Household Routing, Catalog & Counter Map */}
+        {/* Secondary Compact Links for Community Rise, Catalog & Counter Map */}
         <section className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
           <button
             type="button"
@@ -330,15 +329,6 @@ export const StandbyScreen: React.FC = () => {
           >
             <HeartHandshake className="w-4 h-4 text-amber-300" />
             <span>Chung tay vươn lên · Học nghề &amp; Hỗ trợ</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => openCommunityScreen('households')}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white border border-sky-800 shadow-xs font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
-          >
-            <Home className="w-4 h-4 text-amber-200" />
-            <span>Hộ gia đình theo Tổ &amp; Chỉ đường</span>
           </button>
 
           <button
@@ -363,7 +353,7 @@ export const StandbyScreen: React.FC = () => {
             type="button"
             onClick={() =>
               readText(
-                `Kính chào Bác! Trên màn hình có 4 ô lớn: Hỏi trợ lý bằng giọng nói, Kiểm tra giấy tờ và in phiếu chữ to, Gọi Tổ trưởng tổ dân phố, và Ghi âm phản ánh khu dân cư. Phía dưới còn có nút SOS khẩn cấp, Thông báo từ Tổ dân phố và mục Chung tay vươn lên để đăng ký học nghề, hỗ trợ hoặc xem hộ gia đình theo tổ.`
+                `Kính chào Bác! Trên màn hình có 4 ô lớn: Hỏi trợ lý bằng giọng nói, Kiểm tra giấy tờ và in phiếu chữ to, Gọi Tổ trưởng tổ dân phố, và Ghi âm phản ánh khu dân cư. Phía dưới còn có nút SOS khẩn cấp, Thông báo từ Tổ dân phố và mục Chung tay vươn lên để đăng ký học nghề, hỗ trợ cộng đồng.`
               )
             }
             className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"

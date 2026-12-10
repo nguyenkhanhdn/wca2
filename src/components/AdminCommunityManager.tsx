@@ -17,7 +17,13 @@ import {
   Phone,
   ClipboardPlus,
   Power,
-  CheckCircle2
+  CheckCircle2,
+  Navigation,
+  Search,
+  BarChart3,
+  Volume2,
+  ExternalLink,
+  ShieldCheck
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -86,18 +92,35 @@ export const AdminCommunityManager: React.FC = () => {
     updateCommunityProgram,
     deleteCommunityProgram,
     updateCommunitySubmissionStatus,
-    deleteCommunitySubmission
+    deleteCommunitySubmission,
+    readText
   } = useApp();
 
-  const [sectionTab, setSectionTab] = useState<'submissions' | 'households' | 'programs'>('submissions');
+  const [sectionTab, setSectionTab] = useState<'routing' | 'submissions' | 'households' | 'programs'>('routing');
 
-  // --- SECTION 1: SUBMISSIONS TABLE STATE ---
+  // --- SECTION 1 (CADRE ONLY): INTERACTIVE TỔ STATS, HOUSEHOLD LOOKUP & ROUTE DIRECTIONS ---
+  const [routeGroupId, setRouteGroupId] = useState<string>(currentWardGroups[0]?.id || '');
+  const [routePolicyFilter, setRoutePolicyFilter] = useState<HouseholdPolicyCategory | 'all'>('all');
+  const [routeSearch, setRouteSearch] = useState<string>('');
+  const [selectedHouseholdId, setSelectedHouseholdId] = useState<string>('');
+  const [showInlineVisitForm, setShowInlineVisitForm] = useState<boolean>(false);
+  const [inlineVisitorUnit, setInlineVisitorUnit] = useState<string>(
+    'Tổ trưởng TDP, Chi hội Phụ nữ & Mặt trận Tổ quốc'
+  );
+  const [inlineVisitPurpose, setInlineVisitPurpose] = useState<string>(
+    'Thăm hỏi, nắm bắt nhu cầu hỗ trợ & dạy nghề'
+  );
+  const [inlineVisitSupport, setInlineVisitSupport] = useState<string>('');
+  const [inlineVisitNote, setInlineVisitNote] = useState<string>('');
+  const [visitSavedBanner, setVisitSavedBanner] = useState<string | null>(null);
+
+  // --- SECTION 2: SUBMISSIONS TABLE STATE ---
   const [hideCompletedSubs, setHideCompletedSubs] = useState<boolean>(true);
   const [subSearch, setSubSearch] = useState<string>('');
   const [subPage, setSubPage] = useState<number>(1);
   const [expandedSubLogId, setExpandedSubLogId] = useState<string | null>(null);
 
-  // --- SECTION 2: HOUSEHOLDS CRUD STATE ---
+  // --- SECTION 3: HOUSEHOLDS CRUD STATE ---
   const [hhGroupFilter, setHhGroupFilter] = useState<string>('all');
   const [hhPolicyFilter, setHhPolicyFilter] = useState<HouseholdPolicyCategory | 'all'>('all');
   const [hhSearch, setHhSearch] = useState<string>('');
@@ -105,14 +128,16 @@ export const AdminCommunityManager: React.FC = () => {
   const [needsTagsInput, setNeedsTagsInput] = useState<string>('');
   const [isHouseholdModalOpen, setIsHouseholdModalOpen] = useState<boolean>(false);
 
-  // Quick Visit Log modal for a household
+  // Quick Visit Log modal (used in CRUD grid)
   const [visitTargetHousehold, setVisitTargetHousehold] = useState<HouseholdRecord | null>(null);
-  const [visitVisitorUnit, setVisitVisitorUnit] = useState<string>('Chi hội Phụ nữ & Tổ trưởng Tổ dân phố');
+  const [visitVisitorUnit, setVisitVisitorUnit] = useState<string>(
+    'Tổ trưởng TDP, Chi hội Phụ nữ & Mặt trận Tổ quốc'
+  );
   const [visitPurpose, setVisitPurpose] = useState<string>('Thăm hỏi, khảo sát nhu cầu hỗ trợ');
   const [visitSupportGiven, setVisitSupportGiven] = useState<string>('');
   const [visitNote, setVisitNote] = useState<string>('');
 
-  // --- SECTION 3: PROGRAMS CRUD STATE ---
+  // --- SECTION 4: PROGRAMS CRUD STATE ---
   const [editingProgram, setEditingProgram] = useState<CommunityProgram | null>(null);
   const [isProgramModalOpen, setIsProgramModalOpen] = useState<boolean>(false);
 
@@ -121,11 +146,107 @@ export const AdminCommunityManager: React.FC = () => {
     setHhGroupFilter('all');
     setHhPolicyFilter('all');
     setHhSearch('');
+    setRoutePolicyFilter('all');
+    setRouteSearch('');
   }, [selectedWard.id]);
+
+  useEffect(() => {
+    if (currentWardGroups.length > 0 && !currentWardGroups.some((g) => g.id === routeGroupId)) {
+      setRouteGroupId(currentWardGroups[0].id);
+    }
+  }, [selectedWard.id, currentWardGroups, routeGroupId]);
 
   useEffect(() => {
     setSubPage(1);
   }, [hideCompletedSubs, subSearch]);
+
+  // Statistics across Ward & per Tổ
+  const wardStats = useMemo(() => {
+    const total = currentWardHouseholds.length;
+    const chinhSach = currentWardHouseholds.filter((h) =>
+      h.policyCategories.includes('gia_dinh_chinh_sach')
+    ).length;
+    const coCong = currentWardHouseholds.filter((h) =>
+      h.policyCategories.includes('nguoi_co_cong')
+    ).length;
+    const ngheoCanNgheo = currentWardHouseholds.filter(
+      (h) => h.policyCategories.includes('ho_ngheo') || h.policyCategories.includes('ho_can_ngheo')
+    ).length;
+    const phuNu = currentWardHouseholds.filter(
+      (h) => h.policyCategories.includes('phu_nu_kho_khan') || h.womenAssociationMember
+    ).length;
+    const nctNeoDon = currentWardHouseholds.filter((h) =>
+      h.policyCategories.includes('nguoi_cao_tuoi_neo_don')
+    ).length;
+    return { total, chinhSach, coCong, ngheoCanNgheo, phuNu, nctNeoDon };
+  }, [currentWardHouseholds]);
+
+  const groupStatsMap = useMemo(() => {
+    const map: Record<
+      string,
+      {
+        total: number;
+        chinhSach: number;
+        coCong: number;
+        hoNgheo: number;
+        hoCanNgheo: number;
+        phuNuKhoKhan: number;
+        nctNeoDon: number;
+        visits: number;
+      }
+    > = {};
+    for (const grp of currentWardGroups) {
+      const list = currentWardHouseholds.filter((h) => h.groupId === grp.id);
+      map[grp.id] = {
+        total: list.length,
+        chinhSach: list.filter((h) => h.policyCategories.includes('gia_dinh_chinh_sach')).length,
+        coCong: list.filter((h) => h.policyCategories.includes('nguoi_co_cong')).length,
+        hoNgheo: list.filter((h) => h.policyCategories.includes('ho_ngheo')).length,
+        hoCanNgheo: list.filter((h) => h.policyCategories.includes('ho_can_ngheo')).length,
+        phuNuKhoKhan: list.filter((h) => h.policyCategories.includes('phu_nu_kho_khan')).length,
+        nctNeoDon: list.filter((h) => h.policyCategories.includes('nguoi_cao_tuoi_neo_don')).length,
+        visits: list.reduce((s, h) => s + h.visitLogs.length, 0)
+      };
+    }
+    return map;
+  }, [currentWardGroups, currentWardHouseholds]);
+
+  const activePrograms = useMemo(
+    () => currentWardCommunityPrograms.filter((p) => p.isActive),
+    [currentWardCommunityPrograms]
+  );
+
+  const selectedRouteGroup =
+    currentWardGroups.find((g) => g.id === routeGroupId) || currentWardGroups[0];
+
+  const routeGroupHouseholds = useMemo(() => {
+    const q = routeSearch.trim().toLowerCase();
+    return currentWardHouseholds.filter((hh) => {
+      if (selectedRouteGroup && hh.groupId !== selectedRouteGroup.id) return false;
+      if (routePolicyFilter !== 'all' && !hh.policyCategories.includes(routePolicyFilter)) return false;
+      if (!q) return true;
+      return (
+        hh.headOfHousehold.toLowerCase().includes(q) ||
+        hh.address.toLowerCase().includes(q) ||
+        hh.houseCode.toLowerCase().includes(q) ||
+        hh.notes.toLowerCase().includes(q)
+      );
+    });
+  }, [currentWardHouseholds, selectedRouteGroup, routePolicyFilter, routeSearch]);
+
+  useEffect(() => {
+    if (
+      routeGroupHouseholds.length > 0 &&
+      !routeGroupHouseholds.some((h) => h.id === selectedHouseholdId)
+    ) {
+      setSelectedHouseholdId(routeGroupHouseholds[0].id);
+    } else if (routeGroupHouseholds.length === 0) {
+      setSelectedHouseholdId('');
+    }
+  }, [routeGroupHouseholds, selectedHouseholdId]);
+
+  const selectedHousehold: HouseholdRecord | undefined =
+    routeGroupHouseholds.find((h) => h.id === selectedHouseholdId) || routeGroupHouseholds[0];
 
   // Filtered submissions
   const filteredSubmissions = useMemo(() => {
@@ -152,7 +273,7 @@ export const AdminCommunityManager: React.FC = () => {
     safeSubPage * PAGE_SIZE
   );
 
-  // Filtered households
+  // Filtered households for CRUD
   const filteredHouseholds = useMemo(() => {
     const q = hhSearch.trim().toLowerCase();
     return currentWardHouseholds.filter((hh) => {
@@ -172,7 +293,25 @@ export const AdminCommunityManager: React.FC = () => {
     (s) => s.status !== 'da_hoan_thanh'
   ).length;
 
-  // --- HANDLERS: HOUSEHOLD ---
+  // --- HANDLERS ---
+  const handleSaveInlineVisit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedHousehold || !inlineVisitPurpose.trim()) return;
+    addHouseholdVisitLog(selectedHousehold.id, {
+      id: `vlog-${Date.now()}`,
+      visitedAt: new Date().toISOString(),
+      visitorUnit: inlineVisitorUnit.trim() || 'Tổ dân phố, Chi hội & MTTQ',
+      purpose: inlineVisitPurpose.trim(),
+      supportGiven: inlineVisitSupport.trim() || undefined,
+      note: inlineVisitNote.trim() || undefined
+    });
+    setInlineVisitSupport('');
+    setInlineVisitNote('');
+    setShowInlineVisitForm(false);
+    setVisitSavedBanner(`Đã lưu nhật ký thăm hỏi hộ ${selectedHousehold.headOfHousehold}!`);
+    setTimeout(() => setVisitSavedBanner(null), 4000);
+  };
+
   const handleOpenAddHousehold = () => {
     const defaultGroup = currentWardGroups[0];
     const mapCfg = getWardMapConfig(selectedWard.id);
@@ -254,7 +393,7 @@ export const AdminCommunityManager: React.FC = () => {
     addHouseholdVisitLog(visitTargetHousehold.id, {
       id: `vlog-${Date.now()}`,
       visitedAt: new Date().toISOString(),
-      visitorUnit: visitVisitorUnit.trim() || 'Cán bộ Tổ dân phố & Chi hội Phụ nữ',
+      visitorUnit: visitVisitorUnit.trim() || 'Tổ dân phố, Chi hội & MTTQ',
       purpose: visitPurpose.trim(),
       supportGiven: visitSupportGiven.trim() || undefined,
       note: visitNote.trim() || undefined
@@ -264,7 +403,6 @@ export const AdminCommunityManager: React.FC = () => {
     setVisitNote('');
   };
 
-  // --- HANDLERS: PROGRAM ---
   const handleOpenAddProgram = () => {
     setEditingProgram({
       id: `prog-${Date.now()}`,
@@ -273,7 +411,7 @@ export const AdminCommunityManager: React.FC = () => {
       groupName: undefined,
       title: '',
       category: 'day_nghe_phu_nu',
-      organizer: `Hội LHPN ${selectedWard.name}`,
+      organizer: `Hội LHPN & MTTQ ${selectedWard.name}`,
       schedule: '',
       location: '',
       targetAudience: 'Phụ nữ hộ nghèo, cận nghèo, lao động nữ tìm việc',
@@ -316,61 +454,651 @@ export const AdminCommunityManager: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Sub-navigation Switcher */}
-      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-            <HeartHandshake className="w-5 h-5 text-[#be111a]" />
-            Quản lý "Chung tay vươn lên", Hộ dân theo Tổ &amp; Lớp Chi hội Phụ nữ ({selectedWard.name})
-          </h2>
-          <p className="text-xs text-slate-600 mt-0.5">
-            Xử lý đăng ký học nghề/hỗ trợ/tình nguyện/tuyển dụng, cập nhật hộ gia đình chính sách - hộ nghèo theo Tổ và chương trình phụ nữ
-          </p>
-        </div>
+      {/* Sub-navigation Switcher (Protected Cadre Workspace) */}
+      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-50 border border-red-200 text-[#be111a] text-[11px] font-black uppercase mb-1">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Phân hệ nội bộ: Tổ dân phố · UBND Phường · Các Chi hội · Mặt trận Tổ quốc</span>
+            </div>
+            <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+              <HeartHandshake className="w-5 h-5 text-[#be111a]" />
+              Dữ liệu Hộ gia đình theo Tổ, Chỉ đường thăm hỏi &amp; Chung tay vươn lên ({selectedWard.name})
+            </h2>
+          </div>
 
-        <div className="flex flex-wrap gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setSectionTab('submissions')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
-              sectionTab === 'submissions'
-                ? 'bg-[#be111a] text-white border-[#be111a]'
-                : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-            }`}
-          >
-            <HeartHandshake className="w-3.5 h-3.5" />
-            <span>Tiếp nhận Chung tay ({pendingSubCount} chờ)</span>
-          </button>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSectionTab('routing')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
+                sectionTab === 'routing'
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+              }`}
+            >
+              <Navigation className="w-3.5 h-3.5 text-amber-400" />
+              <span>Thống kê Tổ &amp; Chỉ đường hộ ({wardStats.total})</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setSectionTab('households')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
-              sectionTab === 'households'
-                ? 'bg-sky-700 text-white border-sky-700'
-                : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-            }`}
-          >
-            <Home className="w-3.5 h-3.5" />
-            <span>Dữ liệu Hộ theo Tổ ({currentWardHouseholds.length})</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setSectionTab('submissions')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
+                sectionTab === 'submissions'
+                  ? 'bg-[#be111a] text-white border-[#be111a]'
+                  : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+              }`}
+            >
+              <HeartHandshake className="w-3.5 h-3.5" />
+              <span>Tiếp nhận Chung tay ({pendingSubCount} chờ)</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setSectionTab('programs')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
-              sectionTab === 'programs'
-                ? 'bg-emerald-700 text-white border-emerald-700'
-                : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-            }`}
-          >
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>Chương trình Phụ nữ ({currentWardCommunityPrograms.length})</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setSectionTab('households')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
+                sectionTab === 'households'
+                  ? 'bg-sky-700 text-white border-sky-700'
+                  : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+              }`}
+            >
+              <Home className="w-3.5 h-3.5" />
+              <span>Cập nhật Hộ dân ({currentWardHouseholds.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSectionTab('programs')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
+                sectionTab === 'programs'
+                  ? 'bg-emerald-700 text-white border-emerald-700'
+                  : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+              }`}
+            >
+              <GraduationCap className="w-3.5 h-3.5" />
+              <span>Chương trình Chi hội / MTTQ ({currentWardCommunityPrograms.length})</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* SECTION 1: CHUNG TAY SUBMISSIONS TABLE (10-ROW PAGINATED, HIDE COMPLETED DEFAULT) */}
+      {/* SECTION 1: CADRE ONLY - TỔ STATISTICS, HOUSEHOLD LOOKUP, ROUTE DIRECTIONS & VISIT LOGS */}
+      {sectionTab === 'routing' && (
+        <div className="space-y-5">
+          {/* Ward Summary Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
+              <div className="text-[11px] font-bold text-slate-500">Tổng hộ quản lý</div>
+              <div className="text-2xl font-black text-slate-950">{wardStats.total}</div>
+            </div>
+            <div className="bg-red-50 p-3.5 rounded-2xl border border-red-200 shadow-2xs">
+              <div className="text-[11px] font-bold text-red-800">Gia đình chính sách</div>
+              <div className="text-2xl font-black text-red-900">{wardStats.chinhSach}</div>
+            </div>
+            <div className="bg-amber-50 p-3.5 rounded-2xl border border-amber-200 shadow-2xs">
+              <div className="text-[11px] font-bold text-amber-800">Người có công</div>
+              <div className="text-2xl font-black text-amber-950">{wardStats.coCong}</div>
+            </div>
+            <div className="bg-rose-50 p-3.5 rounded-2xl border border-rose-200 shadow-2xs">
+              <div className="text-[11px] font-bold text-rose-800">Hộ nghèo / Cận nghèo</div>
+              <div className="text-2xl font-black text-rose-900">{wardStats.ngheoCanNgheo}</div>
+            </div>
+            <div className="bg-pink-50 p-3.5 rounded-2xl border border-pink-200 shadow-2xs">
+              <div className="text-[11px] font-bold text-pink-800">Phụ nữ / Hội viên</div>
+              <div className="text-2xl font-black text-pink-900">{wardStats.phuNu}</div>
+            </div>
+            <div className="bg-indigo-50 p-3.5 rounded-2xl border border-indigo-200 shadow-2xs">
+              <div className="text-[11px] font-bold text-indigo-800">NCT neo đơn</div>
+              <div className="text-2xl font-black text-indigo-900">{wardStats.nctNeoDon}</div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* LEFT: Step 1 Pick Tổ + Step 2 Pick Household */}
+            <div className="lg:col-span-5 space-y-4">
+              <section className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+                <h3 className="text-sm sm:text-base font-black text-slate-950">
+                  1. Chọn Tổ dân phố ({currentWardGroups.length} tổ)
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+                  {currentWardGroups.map((grp) => {
+                    const st = groupStatsMap[grp.id] || {
+                      total: 0,
+                      chinhSach: 0,
+                      hoNgheo: 0,
+                      hoCanNgheo: 0,
+                      phuNuKhoKhan: 0
+                    };
+                    const isSel = selectedRouteGroup?.id === grp.id;
+                    return (
+                      <button
+                        key={grp.id}
+                        type="button"
+                        onClick={() => setRouteGroupId(grp.id)}
+                        className={`p-3 rounded-2xl border-2 text-left transition-all cursor-pointer space-y-1 ${
+                          isSel
+                            ? 'bg-red-50 border-[#be111a] shadow-xs'
+                            : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-black text-xs sm:text-sm text-slate-950">{grp.name}</span>
+                          <span className="px-2 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-black text-slate-800">
+                            {st.total} hộ
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-600">
+                          {grp.leaderRole || 'Tổ trưởng'}: <strong>{grp.leaderName}</strong> · {grp.leaderPhone}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 pt-0.5 text-[10px] font-bold">
+                          <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-900">
+                            Chính sách: {st.chinhSach}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-900">
+                            Nghèo/CN: {st.hoNgheo + st.hoCanNgheo}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded bg-pink-100 text-pink-900">
+                            Phụ nữ: {st.phuNuKhoKhan}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm sm:text-base font-black text-slate-950">
+                    2. Chọn Hộ gia đình trong {selectedRouteGroup?.name}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={handleOpenAddHousehold}
+                    className="px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Thêm hộ</span>
+                  </button>
+                </div>
+
+                <div className="relative">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={routeSearch}
+                    onChange={(e) => setRouteSearch(e.target.value)}
+                    placeholder="Tìm tên chủ hộ, số nhà, mã hộ..."
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900"
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-1.5 text-[11px]">
+                  {[
+                    { id: 'all', label: 'Tất cả' },
+                    { id: 'gia_dinh_chinh_sach', label: 'Chính sách' },
+                    { id: 'nguoi_co_cong', label: 'Người có công' },
+                    { id: 'ho_ngheo', label: 'Hộ nghèo' },
+                    { id: 'ho_can_ngheo', label: 'Cận nghèo' },
+                    { id: 'phu_nu_kho_khan', label: 'Phụ nữ cần hỗ trợ' },
+                    { id: 'nguoi_cao_tuoi_neo_don', label: 'NCT neo đơn' }
+                  ].map((flt) => (
+                    <button
+                      key={flt.id}
+                      type="button"
+                      onClick={() => setRoutePolicyFilter(flt.id as HouseholdPolicyCategory | 'all')}
+                      className={`px-2 py-1 rounded-lg font-bold border cursor-pointer ${
+                        routePolicyFilter === flt.id
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                      }`}
+                    >
+                      {flt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                  {routeGroupHouseholds.length === 0 ? (
+                    <p className="text-xs text-slate-500 py-4 text-center">
+                      Không có hộ gia đình nào khớp điều kiện lọc trong tổ này.
+                    </p>
+                  ) : (
+                    routeGroupHouseholds.map((hh) => {
+                      const isSel = selectedHousehold?.id === hh.id;
+                      return (
+                        <button
+                          key={hh.id}
+                          type="button"
+                          onClick={() => setSelectedHouseholdId(hh.id)}
+                          className={`w-full p-3 rounded-2xl border-2 text-left transition-all cursor-pointer space-y-1 ${
+                            isSel
+                              ? 'bg-amber-50 border-[#be111a] shadow-xs'
+                              : 'bg-white border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-black text-xs sm:text-sm text-slate-950">
+                              {hh.headOfHousehold}
+                            </span>
+                            <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                              {hh.houseCode}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-600">{hh.address}</p>
+                          <div className="flex flex-wrap gap-1 pt-0.5">
+                            {hh.policyCategories.map((cat) => (
+                              <span
+                                key={cat}
+                                className={`px-2 py-0.5 rounded border text-[10px] font-bold ${POLICY_CATEGORY_META[cat].badgeClass}`}
+                              >
+                                {POLICY_CATEGORY_META[cat].shortLabel}
+                              </span>
+                            ))}
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+            </div>
+
+            {/* RIGHT: Step 3 Household Details, Map Route & Visit Logs */}
+            <div className="lg:col-span-7 space-y-4">
+              {!selectedHousehold ? (
+                <div className="bg-white rounded-3xl p-8 border border-slate-200 text-center text-slate-500 text-sm">
+                  Chọn một Tổ dân phố và Hộ gia đình bên trái để xem chi tiết &amp; chỉ đường thăm hỏi.
+                </div>
+              ) : (
+                <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-[#be111a] text-white font-mono text-xs font-black">
+                          {selectedHousehold.houseCode}
+                        </span>
+                        <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">
+                          {selectedHousehold.groupName}
+                        </span>
+                        {selectedHousehold.womenAssociationMember && (
+                          <span className="text-xs font-bold text-pink-900 bg-pink-100 px-2.5 py-0.5 rounded-lg">
+                            Hội viên Chi hội Phụ nữ
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-lg sm:text-xl font-black text-slate-950 flex items-center gap-2">
+                        <Home className="w-5 h-5 text-[#be111a] shrink-0" />
+                        <span>{selectedHousehold.headOfHousehold}</span>
+                      </h3>
+                      <p className="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                        <MapPin className="w-4 h-4 text-[#be111a] shrink-0" />
+                        <span>{selectedHousehold.address}</span>
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {selectedHousehold.phone && (
+                        <a
+                          href={`tel:${selectedHousehold.phone.replace(/\D/g, '')}`}
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1.5"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>Gọi: {selectedHousehold.phone}</span>
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          readText(
+                            `Thông tin hộ ${selectedHousehold.headOfHousehold}, tại ${selectedHousehold.address}. Chỉ đường đi: ${selectedHousehold.directionsHint}`
+                          )
+                        }
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Volume2 className="w-3.5 h-3.5 text-amber-300" />
+                        <span>Nghe chỉ đường</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditHousehold(selectedHousehold)}
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center gap-1 cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Sửa hộ</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                      <span className="font-black text-slate-800 block uppercase text-[11px]">
+                        Diện quản lý / Chính sách
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedHousehold.policyCategories.map((cat) => (
+                          <span
+                            key={cat}
+                            className={`px-2.5 py-1 rounded-lg border font-bold ${POLICY_CATEGORY_META[cat].badgeClass}`}
+                          >
+                            {POLICY_CATEGORY_META[cat].label}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="text-slate-700 pt-1">
+                        Nhân khẩu: <strong>{selectedHousehold.memberCount} người</strong> (Nữ:{' '}
+                        {selectedHousehold.femaleCount} · Người cao tuổi: {selectedHousehold.elderlyCount})
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+                      <span className="font-black text-amber-950 block uppercase text-[11px]">
+                        Nhu cầu quan tâm &amp; Hỗ trợ
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedHousehold.needsSupportTags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="px-2 py-0.5 rounded bg-white border border-amber-300 font-bold text-amber-950"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="text-slate-700 leading-snug">{selectedHousehold.notes}</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 p-4 rounded-2xl bg-sky-50/60 border border-sky-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-sm font-black text-sky-950 flex items-center gap-1.5">
+                        <Navigation className="w-4 h-4 text-sky-700" />
+                        <span>Chỉ đường từ {selectedRouteGroup?.name || 'Nhà văn hóa Tổ'} đến nhà hộ dân</span>
+                      </h4>
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${selectedHousehold.lat},${selectedHousehold.lng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-black text-xs inline-flex items-center gap-1.5 shadow-2xs"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Mở chỉ đường Google Maps</span>
+                      </a>
+                    </div>
+
+                    <p className="text-xs sm:text-sm font-semibold text-slate-900 bg-white p-3 rounded-xl border border-sky-200">
+                      <strong>Lộ trình chi tiết:</strong> {selectedHousehold.directionsHint}
+                    </p>
+
+                    <WardDigitalMap
+                      ward={selectedWard}
+                      groups={currentWardGroups}
+                      households={routeGroupHouseholds}
+                      selectedGroupId={selectedRouteGroup?.id}
+                      selectedHouseholdId={selectedHousehold.id}
+                      onSelectHousehold={(hh) => setSelectedHouseholdId(hh.id)}
+                      routeFromPoint={
+                        selectedRouteGroup
+                          ? {
+                              x: selectedRouteGroup.mapX,
+                              y: selectedRouteGroup.mapY,
+                              label: selectedRouteGroup.name
+                            }
+                          : null
+                      }
+                      heightClass="h-[260px] sm:h-[300px]"
+                    />
+                  </div>
+
+                  <div className="space-y-3 pt-2 border-t border-slate-100">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-sm font-black text-slate-950 flex items-center gap-1.5">
+                        <Clock className="w-4 h-4 text-[#be111a]" />
+                        <span>Nhật ký thăm hỏi &amp; hỗ trợ ({selectedHousehold.visitLogs.length})</span>
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() => setShowInlineVisitForm((v) => !v)}
+                        className="px-3.5 py-1.5 rounded-xl bg-[#be111a] hover:bg-[#990e15] text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <ClipboardPlus className="w-4 h-4 text-amber-300" />
+                        <span>{showInlineVisitForm ? 'Đóng biểu mẫu' : 'Ghi nhận chuyến thăm hỏi'}</span>
+                      </button>
+                    </div>
+
+                    {visitSavedBanner && (
+                      <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-bold text-emerald-900">
+                        {visitSavedBanner}
+                      </div>
+                    )}
+
+                    {showInlineVisitForm && (
+                      <form
+                        onSubmit={handleSaveInlineVisit}
+                        className="p-4 rounded-2xl bg-slate-50 border border-slate-300 space-y-2.5 text-xs"
+                      >
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="font-bold text-slate-700 block mb-1">Đoàn / Đơn vị thăm hỏi:</label>
+                            <input
+                              type="text"
+                              required
+                              value={inlineVisitorUnit}
+                              onChange={(e) => setInlineVisitorUnit(e.target.value)}
+                              className="w-full p-2 rounded-xl border border-slate-300 bg-white font-semibold"
+                            />
+                          </div>
+                          <div>
+                            <label className="font-bold text-slate-700 block mb-1">Nội dung / Quà hỗ trợ:</label>
+                            <input
+                              type="text"
+                              value={inlineVisitSupport}
+                              onChange={(e) => setInlineVisitSupport(e.target.value)}
+                              placeholder="Ví dụ: Quà 300k, tư vấn lớp dạy nghề may..."
+                              className="w-full p-2 rounded-xl border border-slate-300 bg-white"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Mục đích thăm hỏi:</label>
+                          <input
+                            type="text"
+                            required
+                            value={inlineVisitPurpose}
+                            onChange={(e) => setInlineVisitPurpose(e.target.value)}
+                            className="w-full p-2 rounded-xl border border-slate-300 bg-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Ghi chú thêm tình hình hộ:</label>
+                          <input
+                            type="text"
+                            value={inlineVisitNote}
+                            onChange={(e) => setInlineVisitNote(e.target.value)}
+                            placeholder="Tình hình sức khỏe, nhu cầu học nghề của thành viên..."
+                            className="w-full p-2 rounded-xl border border-slate-300 bg-white"
+                          />
+                        </div>
+                        <div className="flex justify-end">
+                          <button
+                            type="submit"
+                            className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black cursor-pointer"
+                          >
+                            Lưu nhật ký thăm hỏi
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {selectedHousehold.visitLogs.length === 0 ? (
+                      <p className="text-xs text-slate-500">
+                        Chưa có lịch sử thăm hỏi nào được ghi nhận cho hộ này.
+                      </p>
+                    ) : (
+                      <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                        {selectedHousehold.visitLogs.map((log) => (
+                          <div
+                            key={log.id}
+                            className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-0.5"
+                          >
+                            <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-500">
+                              <span className="text-emerald-800">{log.visitorUnit}</span>
+                              <span className="font-mono">{formatTimestamp(log.visitedAt)}</span>
+                            </div>
+                            <div className="font-black text-slate-900">{log.purpose}</div>
+                            {log.supportGiven && (
+                              <div className="text-slate-700">Hỗ trợ: {log.supportGiven}</div>
+                            )}
+                            {log.note && <div className="text-slate-600 italic">{log.note}</div>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
+            </div>
+          </div>
+
+          {/* Per-Tổ Statistics Table & Program Matching for Cadres, Chi hội & MTTQ */}
+          <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+            <div>
+              <h3 className="text-base font-black text-slate-950 flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-[#be111a]" />
+                <span>Bảng Thống kê Dân cư Chính sách &amp; Hỗ trợ theo Tổ tại {selectedWard.name}</span>
+              </h3>
+              <p className="text-xs text-slate-600">
+                Tổng hợp theo từng Tổ để Tổ dân phố, UBND Phường, Chi hội Phụ nữ và Mặt trận Tổ quốc lên kế hoạch thăm hỏi, mở lớp dạy nghề
+              </p>
+            </div>
+
+            <div className="overflow-x-auto rounded-2xl border border-slate-200">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 text-[11px] font-black uppercase tracking-wider text-slate-600 border-b border-slate-200">
+                    <th className="py-3 px-3.5">Tổ dân phố / Khối phố</th>
+                    <th className="py-3 px-3 text-center">Tổng hộ</th>
+                    <th className="py-3 px-3 text-center">Chính sách</th>
+                    <th className="py-3 px-3 text-center">Người có công</th>
+                    <th className="py-3 px-3 text-center">Hộ nghèo</th>
+                    <th className="py-3 px-3 text-center">Cận nghèo</th>
+                    <th className="py-3 px-3 text-center">Phụ nữ khó khăn</th>
+                    <th className="py-3 px-3 text-center">NCT neo đơn</th>
+                    <th className="py-3 px-3 text-center">Lượt thăm</th>
+                    <th className="py-3 px-3.5 text-right">Xem hộ</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {currentWardGroups.map((grp) => {
+                    const st = groupStatsMap[grp.id] || {
+                      total: 0,
+                      chinhSach: 0,
+                      coCong: 0,
+                      hoNgheo: 0,
+                      hoCanNgheo: 0,
+                      phuNuKhoKhan: 0,
+                      nctNeoDon: 0,
+                      visits: 0
+                    };
+                    return (
+                      <tr key={grp.id} className="hover:bg-slate-50/80">
+                        <td className="py-3 px-3.5">
+                          <div className="font-black text-slate-950">{grp.name}</div>
+                          <div className="text-[11px] text-slate-500">
+                            {grp.leaderRole || 'Tổ trưởng'}: {grp.leaderName}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-center font-black text-slate-900">{st.total}</td>
+                        <td className="py-3 px-3 text-center font-bold text-red-800">{st.chinhSach}</td>
+                        <td className="py-3 px-3 text-center font-bold text-amber-800">{st.coCong}</td>
+                        <td className="py-3 px-3 text-center font-bold text-rose-800">{st.hoNgheo}</td>
+                        <td className="py-3 px-3 text-center font-bold text-orange-800">{st.hoCanNgheo}</td>
+                        <td className="py-3 px-3 text-center font-bold text-pink-800">{st.phuNuKhoKhan}</td>
+                        <td className="py-3 px-3 text-center font-bold text-indigo-800">{st.nctNeoDon}</td>
+                        <td className="py-3 px-3 text-center font-bold text-emerald-800">{st.visits}</td>
+                        <td className="py-3 px-3.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setRouteGroupId(grp.id)}
+                            className="px-3 py-1.5 rounded-xl bg-[#be111a] hover:bg-[#990e15] text-white font-bold text-[11px] cursor-pointer"
+                          >
+                            Chọn tổ này
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Matching candidate households for Chi hội Phụ nữ / MTTQ programs */}
+            <div className="pt-2 space-y-3">
+              <h4 className="text-sm font-black text-slate-950 flex items-center gap-2">
+                <GraduationCap className="w-4 h-4 text-pink-700" />
+                <span>Đối chiếu Hộ phù hợp theo Tổ cho Lớp Dạy nghề Chi hội Phụ nữ &amp; Chương trình MTTQ</span>
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {activePrograms.map((prog) => {
+                  const candidateHouseholds = currentWardHouseholds.filter((hh) => {
+                    if (prog.groupId && hh.groupId !== prog.groupId) return false;
+                    if (prog.category === 'day_nghe_phu_nu' || prog.category === 'ho_tro_sinh_ke') {
+                      return (
+                        hh.policyCategories.includes('phu_nu_kho_khan') ||
+                        hh.policyCategories.includes('ho_ngheo') ||
+                        hh.policyCategories.includes('ho_can_ngheo')
+                      );
+                    }
+                    if (prog.category === 'tham_hoi_chinh_sach') {
+                      return (
+                        hh.policyCategories.includes('gia_dinh_chinh_sach') ||
+                        hh.policyCategories.includes('nguoi_co_cong') ||
+                        hh.policyCategories.includes('nguoi_cao_tuoi_neo_don')
+                      );
+                    }
+                    return true;
+                  });
+
+                  return (
+                    <div
+                      key={prog.id}
+                      className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                        <span className="px-2 py-0.5 rounded bg-pink-100 text-pink-900">{prog.organizer}</span>
+                        <span className="text-slate-600">{prog.groupName || `Toàn ${selectedWard.name}`}</span>
+                      </div>
+                      <div className="font-black text-sm text-slate-950">{prog.title}</div>
+                      <div>
+                        <strong>Hộ phù hợp cần mời / thăm hỏi ({candidateHouseholds.length} hộ):</strong>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {candidateHouseholds.map((hh) => (
+                            <button
+                              key={hh.id}
+                              type="button"
+                              onClick={() => {
+                                setRouteGroupId(hh.groupId);
+                                setSelectedHouseholdId(hh.id);
+                              }}
+                              className="px-2.5 py-1 rounded-xl bg-white hover:bg-amber-50 border border-slate-300 text-slate-900 font-bold text-[11px] cursor-pointer"
+                            >
+                              {hh.headOfHousehold} ({hh.groupName.split(' - ')[0]}) →
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* SECTION 2: CHUNG TAY SUBMISSIONS TABLE (10-ROW PAGINATED, HIDE COMPLETED DEFAULT) */}
       {sectionTab === 'submissions' && (
         <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
@@ -601,7 +1329,7 @@ export const AdminCommunityManager: React.FC = () => {
         </section>
       )}
 
-      {/* SECTION 2: HOUSEHOLD REGISTRY BY TỔ */}
+      {/* SECTION 3: HOUSEHOLD REGISTRY CRUD BY TỔ */}
       {sectionTab === 'households' && (
         <section className="space-y-4">
           <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -705,14 +1433,28 @@ export const AdminCommunityManager: React.FC = () => {
                 </div>
 
                 <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setVisitTargetHousehold(hh)}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold flex items-center gap-1 cursor-pointer"
-                  >
-                    <ClipboardPlus className="w-3.5 h-3.5" />
-                    <span>Ghi thăm hỏi</span>
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setVisitTargetHousehold(hh)}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <ClipboardPlus className="w-3.5 h-3.5" />
+                      <span>Ghi thăm hỏi</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRouteGroupId(hh.groupId);
+                        setSelectedHouseholdId(hh.id);
+                        setSectionTab('routing');
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Navigation className="w-3.5 h-3.5" />
+                      <span>Chỉ đường</span>
+                    </button>
+                  </div>
 
                   <div className="flex items-center gap-1.5">
                     <button
@@ -721,7 +1463,7 @@ export const AdminCommunityManager: React.FC = () => {
                       className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1 cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
-                      <span>Sửa &amp; Ghim bản đồ</span>
+                      <span>Sửa</span>
                     </button>
                     <button
                       type="button"
@@ -739,13 +1481,13 @@ export const AdminCommunityManager: React.FC = () => {
         </section>
       )}
 
-      {/* SECTION 3: WOMEN'S UNION & WARD COMMUNITY PROGRAMS */}
+      {/* SECTION 4: WOMEN'S UNION, MTTQ & COMMUNITY PROGRAMS */}
       {sectionTab === 'programs' && (
         <section className="space-y-4">
           <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-black text-slate-900">
-                Các Chương trình Hỗ trợ &amp; Lớp Dạy nghề Chi hội Phụ nữ ({selectedWard.name})
+                Các Chương trình Hỗ trợ, MTTQ &amp; Lớp Dạy nghề Chi hội Phụ nữ ({selectedWard.name})
               </h3>
               <p className="text-xs text-slate-600">
                 Quản lý lớp dạy nghề, hỗ trợ sinh kế, thăm hỏi chính sách cho từng Tổ hoặc toàn Phường
@@ -1163,7 +1905,7 @@ export const AdminCommunityManager: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL: ADD / EDIT WOMEN'S UNION / COMMUNITY PROGRAM */}
+      {/* MODAL: ADD / EDIT WOMEN'S UNION / MTTQ / COMMUNITY PROGRAM */}
       {isProgramModalOpen && editingProgram && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto">
           <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-6 max-h-[90vh] flex flex-col">

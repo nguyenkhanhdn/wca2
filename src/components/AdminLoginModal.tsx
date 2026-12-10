@@ -49,10 +49,10 @@ export const AdminLoginModal: React.FC = () => {
             </div>
             <div>
               <h2 className="text-base font-black tracking-tight uppercase">
-                ĐĂNG NHẬP CÁN BỘ QUẢN TRỊ
+                ĐĂNG NHẬP CÁN BỘ &amp; QUẢN TRỊ
               </h2>
               <p className="text-[11px] text-amber-100">
-                UBND {selectedWard.name}
+                UBND {selectedWard.name} · Tổ dân phố · Chi hội · MTTQ
               </p>
             </div>
           </div>
@@ -69,7 +69,7 @@ export const AdminLoginModal: React.FC = () => {
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <p className="text-xs text-slate-600 leading-relaxed">
-            Khu vực dành riêng cho chuyên viên quản trị hệ thống để quản lý danh mục phường, cấu hình các ô và biểu mẫu dịch vụ công.
+            Khu vực dành riêng cho Cán bộ Phường, Tổ trưởng Tổ dân phố, các Chi hội đoàn thể (Phụ nữ...) và Mặt trận Tổ quốc để quản lý dữ liệu hộ dân, thăm hỏi, dạy nghề, điều phối SOS và dịch vụ công.
           </p>
 
           {errorMessage && (
