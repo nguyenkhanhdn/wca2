@@ -5,7 +5,10 @@ import {
   Officer, 
   PublicService, 
   AccessibilityConfig,
-  ServiceCategory
+  ResidentialGroup,
+  TdpSupportRequest,
+  CivicIssueReport,
+  CivicIssueStatus
 } from '../types';
 import { 
   INITIAL_WARDS, 
@@ -13,9 +16,23 @@ import {
   INITIAL_OFFICERS, 
   INITIAL_SERVICES 
 } from '../data/initialData';
+import {
+  INITIAL_RESIDENTIAL_GROUPS,
+  INITIAL_CIVIC_REPORTS
+} from '../data/residentialData';
 import { speakText, stopSpeaking } from '../utils/speech';
 
-export type ScreenType = 'standby' | 'citizen_home' | 'service_detail' | 'mindmap_view' | 'admin';
+export type ScreenType =
+  | 'standby'
+  | 'citizen_home'
+  | 'service_detail'
+  | 'mindmap_view'
+  | 'admin'
+  | 'precheck_guide'
+  | 'tdp_connect'
+  | 'civic_report';
+
+export type AdminTabType = 'services' | 'counters' | 'wards' | 'groups' | 'reports' | 'backup';
 
 interface AppContextType {
   wards: Ward[];
@@ -40,9 +57,30 @@ interface AppContextType {
   // AI Assistant Modal
   isAIAssistantOpen: boolean;
   setIsAIAssistantOpen: (open: boolean) => void;
-  openAIAssistant: (initialQuestion?: string | unknown) => void;
+  openAIAssistant: (initialQuestion?: string | unknown, autoStartVoice?: boolean) => void;
   aiInitialQuestion: string | null;
+  aiAutoStartVoice: boolean;
   clearAiInitialQuestion: () => void;
+
+  // Global Pre-Check & TDP Connect Handoff
+  precheckServiceId: string | null;
+  setPrecheckServiceId: (serviceId: string | null) => void;
+  tdpContextService: PublicService | null;
+  tdpContextMissingDocs: string[];
+  openTdpConnectWithContext: (service?: PublicService | null, missingDocs?: string[]) => void;
+
+  // Global Printable Guide Modal (Large-print senior support)
+  printableGuideState: {
+    service: PublicService;
+    checkedDocs?: Record<string, boolean>;
+    largePrintDefault?: boolean;
+  } | null;
+  openPrintableGuideModal: (
+    service: PublicService,
+    checkedDocs?: Record<string, boolean>,
+    largePrintDefault?: boolean
+  ) => void;
+  closePrintableGuideModal: () => void;
 
   // Pre-Visit Citizen Planner (Lưu danh sách thủ tục dự định đi làm)
   visitPlanIds: string[];
@@ -58,12 +96,15 @@ interface AppContextType {
   openSampleFormModal: (service: PublicService, mode?: 'filled' | 'blank') => void;
   closeSampleFormModal: () => void;
 
-  // Admin Authentication
+  // Admin Authentication & Tab Routing
   isAdminLoggedIn: boolean;
   isAdminLoginModalOpen: boolean;
   setIsAdminLoginModalOpen: (open: boolean) => void;
   loginAdmin: (password: string) => boolean;
   logoutAdmin: () => void;
+  adminActiveTab: AdminTabType;
+  setAdminActiveTab: (tab: AdminTabType) => void;
+  openAdminTab: (tab: AdminTabType) => void;
 
   // Accessibility
   setTextScale: (scale: 'normal' | 'large' | 'xlarge') => void;
@@ -92,6 +133,19 @@ interface AppContextType {
   updateService: (service: PublicService) => void;
   deleteService: (id: string) => void;
 
+  // Neighborhood Groups, TDP Support & Civic Issue Reports
+  residentialGroups: ResidentialGroup[];
+  tdpRequests: TdpSupportRequest[];
+  civicReports: CivicIssueReport[];
+  addResidentialGroup: (group: ResidentialGroup) => void;
+  updateResidentialGroup: (group: ResidentialGroup) => void;
+  deleteResidentialGroup: (id: string) => void;
+  addTdpRequest: (req: TdpSupportRequest) => void;
+  updateTdpRequestStatus: (id: string, status: TdpSupportRequest['status']) => void;
+  addCivicReport: (report: CivicIssueReport) => void;
+  updateCivicReportStatus: (id: string, status: CivicIssueStatus) => void;
+  deleteCivicReport: (id: string) => void;
+
   resetToDefault: () => void;
   exportBackupJSON: () => string;
   importBackupJSON: (jsonStr: string) => boolean;
@@ -100,6 +154,9 @@ interface AppContextType {
   currentWardCounters: Counter[];
   currentWardOfficers: Officer[];
   currentWardServices: PublicService[];
+  currentWardGroups: ResidentialGroup[];
+  currentWardTdpRequests: TdpSupportRequest[];
+  currentWardCivicReports: CivicIssueReport[];
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -111,7 +168,10 @@ const STORAGE_KEYS = {
   SERVICES: 'dvc_sontra_services_v3',
   SELECTED_WARD: 'dvc_sontra_sel_ward_v3',
   ACCESSIBILITY: 'dvc_sontra_a11y_v3',
-  VISIT_PLAN: 'dvc_sontra_visit_plan_v1'
+  VISIT_PLAN: 'dvc_sontra_visit_plan_v1',
+  GROUPS: 'dvc_sontra_tdp_groups_v1',
+  TDP_REQUESTS: 'dvc_sontra_tdp_requests_v1',
+  CIVIC_REPORTS: 'dvc_sontra_civic_reports_v1'
 };
 
 const INITIAL_PORTAL_URLS_BY_ID: Record<string, string> = INITIAL_SERVICES.reduce((acc, srv) => {
@@ -314,11 +374,72 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   });
 
+  const [residentialGroups, setResidentialGroups] = useState<ResidentialGroup[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.GROUPS);
+      if (saved) {
+        const parsed: ResidentialGroup[] = JSON.parse(saved);
+        const migrated = parsed.map((g) => {
+          const fallback = INITIAL_RESIDENTIAL_GROUPS.find((d) => d.id === g.id);
+          return {
+            ...fallback,
+            ...g,
+            leaderRole: g.leaderRole || fallback?.leaderRole || 'Tổ trưởng Tổ dân phố',
+            leaderZaloPhone: g.leaderZaloPhone || g.leaderPhone,
+            digitalTeamZaloPhone: g.digitalTeamZaloPhone || g.digitalTeamPhone,
+            digitalTeamMembers: g.digitalTeamMembers ?? fallback?.digitalTeamMembers ?? [],
+            isActive: g.isActive !== false
+          };
+        });
+        const existingIds = new Set(migrated.map((g) => g.id));
+        const missing = INITIAL_RESIDENTIAL_GROUPS.filter((g) => !existingIds.has(g.id));
+        return [...migrated, ...missing];
+      }
+      return INITIAL_RESIDENTIAL_GROUPS;
+    } catch {
+      return INITIAL_RESIDENTIAL_GROUPS;
+    }
+  });
+
+  const [tdpRequests, setTdpRequests] = useState<TdpSupportRequest[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.TDP_REQUESTS);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [civicReports, setCivicReports] = useState<CivicIssueReport[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.CIVIC_REPORTS);
+      if (saved) {
+        const parsed: CivicIssueReport[] = JSON.parse(saved);
+        const existingIds = new Set(parsed.map(r => r.id));
+        const missing = INITIAL_CIVIC_REPORTS.filter(r => !existingIds.has(r.id));
+        return [...parsed, ...missing];
+      }
+      return INITIAL_CIVIC_REPORTS;
+    } catch {
+      return INITIAL_CIVIC_REPORTS;
+    }
+  });
+
   const [currentScreen, setCurrentScreenState] = useState<ScreenType>('standby');
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
   const [isAdminLoginModalOpen, setIsAdminLoginModalOpen] = useState<boolean>(false);
+  const [adminActiveTab, setAdminActiveTab] = useState<AdminTabType>('services');
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState<boolean>(false);
   const [aiInitialQuestion, setAiInitialQuestion] = useState<string | null>(null);
+  const [aiAutoStartVoice, setAiAutoStartVoice] = useState<boolean>(false);
+  const [precheckServiceId, setPrecheckServiceId] = useState<string | null>(null);
+  const [tdpContextService, setTdpContextService] = useState<PublicService | null>(null);
+  const [tdpContextMissingDocs, setTdpContextMissingDocs] = useState<string[]>([]);
+  const [printableGuideState, setPrintableGuideState] = useState<{
+    service: PublicService;
+    checkedDocs?: Record<string, boolean>;
+    largePrintDefault?: boolean;
+  } | null>(null);
   const [isVisitPlanModalOpen, setIsVisitPlanModalOpen] = useState<boolean>(false);
   const [visitPlanIds, setVisitPlanIds] = useState<string[]>(() => {
     try {
@@ -360,17 +481,50 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setVisitPlanIds([]);
   }, []);
 
-  const openAIAssistant = useCallback((initialQuestion?: string | unknown) => {
+  const openAIAssistant = useCallback((initialQuestion?: string | unknown, autoStartVoice = false) => {
     if (typeof initialQuestion === 'string' && initialQuestion.trim()) {
       setAiInitialQuestion(initialQuestion.trim());
     } else {
       setAiInitialQuestion(null);
     }
+    setAiAutoStartVoice(Boolean(autoStartVoice));
     setIsAIAssistantOpen(true);
   }, []);
 
   const clearAiInitialQuestion = useCallback(() => {
     setAiInitialQuestion(null);
+    setAiAutoStartVoice(false);
+  }, []);
+
+  const openTdpConnectWithContext = useCallback(
+    (service?: PublicService | null, missingDocs: string[] = []) => {
+      stopSpeaking();
+      setIsSpeaking(false);
+      setActivePlayingText(null);
+      setTdpContextService(service || null);
+      setTdpContextMissingDocs(missingDocs);
+      setIsAIAssistantOpen(false);
+      setCurrentScreenState('tdp_connect');
+    },
+    []
+  );
+
+  const openPrintableGuideModal = useCallback(
+    (
+      service: PublicService,
+      checkedDocs?: Record<string, boolean>,
+      largePrintDefault = true
+    ) => {
+      stopSpeaking();
+      setIsSpeaking(false);
+      setActivePlayingText(null);
+      setPrintableGuideState({ service, checkedDocs, largePrintDefault });
+    },
+    []
+  );
+
+  const closePrintableGuideModal = useCallback(() => {
+    setPrintableGuideState(null);
   }, []);
 
   const openSampleFormModal = useCallback(
@@ -398,6 +552,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setCurrentScreenState(screen);
   };
 
+  const openAdminTab = useCallback(
+    (tab: AdminTabType) => {
+      setAdminActiveTab(tab);
+      if (!isAdminLoggedIn) {
+        setIsAdminLoginModalOpen(true);
+        return;
+      }
+      setCurrentScreenState('admin');
+    },
+    [isAdminLoggedIn]
+  );
+
   const loginAdmin = (password: string): boolean => {
     const validPasswords = ['admin', 'admin123', 'sontra2026', 'sontra@2026'];
     if (validPasswords.includes(password.trim())) {
@@ -424,10 +590,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       localStorage.setItem(STORAGE_KEYS.SELECTED_WARD, selectedWardId);
       localStorage.setItem(STORAGE_KEYS.ACCESSIBILITY, JSON.stringify(accessibility));
       localStorage.setItem(STORAGE_KEYS.VISIT_PLAN, JSON.stringify(visitPlanIds));
+      localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(residentialGroups));
+      localStorage.setItem(STORAGE_KEYS.TDP_REQUESTS, JSON.stringify(tdpRequests));
+      localStorage.setItem(STORAGE_KEYS.CIVIC_REPORTS, JSON.stringify(civicReports));
     } catch (e) {
       console.error('Failed to sync to localStorage:', e);
     }
-  }, [wards, counters, officers, services, selectedWardId, accessibility, visitPlanIds]);
+  }, [wards, counters, officers, services, selectedWardId, accessibility, visitPlanIds, residentialGroups, tdpRequests, civicReports]);
 
   // Apply HTML class for high-contrast and text scale
   useEffect(() => {
@@ -605,13 +774,63 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setServices(prev => prev.filter(s => s.id !== id));
   };
 
+  // Neighborhood Groups, TDP Support Requests & Civic Reports CRUD
+  const addResidentialGroup = (group: ResidentialGroup) => {
+    const normalized: ResidentialGroup = {
+      ...group,
+      isActive: group.isActive !== false,
+      leaderZaloPhone: group.leaderZaloPhone || group.leaderPhone,
+      digitalTeamZaloPhone: group.digitalTeamZaloPhone || group.digitalTeamPhone,
+      updatedAt: new Date().toISOString()
+    };
+    setResidentialGroups(prev => [...prev, normalized]);
+  };
+
+  const updateResidentialGroup = (group: ResidentialGroup) => {
+    const normalized: ResidentialGroup = {
+      ...group,
+      isActive: group.isActive !== false,
+      leaderZaloPhone: group.leaderZaloPhone || group.leaderPhone,
+      digitalTeamZaloPhone: group.digitalTeamZaloPhone || group.digitalTeamPhone,
+      updatedAt: new Date().toISOString()
+    };
+    setResidentialGroups(prev => prev.map(g => g.id === normalized.id ? normalized : g));
+  };
+
+  const deleteResidentialGroup = (id: string) => {
+    setResidentialGroups(prev => prev.filter(g => g.id !== id));
+  };
+
+  const addTdpRequest = (req: TdpSupportRequest) => {
+    setTdpRequests(prev => [req, ...prev]);
+  };
+
+  const updateTdpRequestStatus = (id: string, status: TdpSupportRequest['status']) => {
+    setTdpRequests(prev => prev.map(r => r.id === id ? { ...r, status } : r));
+  };
+
+  const addCivicReport = (report: CivicIssueReport) => {
+    setCivicReports(prev => [report, ...prev]);
+  };
+
+  const updateCivicReportStatus = (id: string, status: CivicIssueStatus) => {
+    setCivicReports(prev => prev.map(r => r.id === id ? { ...r, status } : r));
+  };
+
+  const deleteCivicReport = (id: string) => {
+    setCivicReports(prev => prev.filter(r => r.id !== id));
+  };
+
   // Reset to default data
   const resetToDefault = () => {
-    if (window.confirm('Khôi phục toàn bộ danh mục dịch vụ và sơ đồ chuẩn của Phường Sơn Trà? Mọi chỉnh sửa tùy biến sẽ được đưa về mặc định.')) {
+    if (window.confirm('Khôi phục toàn bộ danh mục dịch vụ và sơ đồ chuẩn? Mọi chỉnh sửa tùy biến sẽ được đưa về mặc định.')) {
       setWards(INITIAL_WARDS);
       setCounters(INITIAL_COUNTERS);
       setOfficers(INITIAL_OFFICERS);
       setServices(INITIAL_SERVICES);
+      setResidentialGroups(INITIAL_RESIDENTIAL_GROUPS);
+      setTdpRequests([]);
+      setCivicReports(INITIAL_CIVIC_REPORTS);
       setSelectedWardIdState('ward-sontra');
       setSelectedService(null);
       setSelectedCounter(null);
@@ -622,12 +841,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const exportBackupJSON = (): string => {
     const data = {
-      version: '2.0',
+      version: '2.1',
       timestamp: new Date().toISOString(),
       wards,
       counters,
       officers,
-      services
+      services,
+      residentialGroups,
+      tdpRequests,
+      civicReports
     };
     return JSON.stringify(data, null, 2);
   };
@@ -640,6 +862,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setCounters(parsed.counters);
         setOfficers(parsed.officers || INITIAL_OFFICERS);
         setServices(parsed.services);
+        if (Array.isArray(parsed.residentialGroups)) {
+          setResidentialGroups(parsed.residentialGroups);
+        }
+        if (Array.isArray(parsed.tdpRequests)) {
+          setTdpRequests(parsed.tdpRequests);
+        }
+        if (Array.isArray(parsed.civicReports)) {
+          setCivicReports(parsed.civicReports);
+        }
         if (parsed.wards.length > 0) {
           setSelectedWardIdState(parsed.wards[0].id);
         }
@@ -651,6 +882,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setCounters(prev => [...prev.filter(c => c.wardId !== targetWard.id), ...parsed.counters]);
         if (Array.isArray(parsed.officers)) {
           setOfficers(prev => [...prev.filter(o => o.wardId !== targetWard.id), ...parsed.officers]);
+        }
+        if (Array.isArray(parsed.residentialGroups)) {
+          setResidentialGroups(prev => [
+            ...prev.filter(g => g.wardId !== targetWard.id),
+            ...parsed.residentialGroups
+          ]);
         }
         setServices(prev => [...prev.filter(s => s.wardId !== targetWard.id), ...parsed.services]);
         setSelectedWardIdState(targetWard.id);
@@ -671,6 +908,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const currentWardCounters = counters.filter(c => c.wardId === selectedWardId);
   const currentWardOfficers = officers.filter(o => o.wardId === selectedWardId);
   const currentWardServices = services.filter(s => s.wardId === selectedWardId);
+  const currentWardGroups = residentialGroups.filter(g => g.wardId === selectedWardId);
+  const currentWardTdpRequests = tdpRequests.filter(r => r.wardId === selectedWardId);
+  const currentWardCivicReports = civicReports.filter(r => r.wardId === selectedWardId);
 
   return (
     <AppContext.Provider
@@ -695,7 +935,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setIsAIAssistantOpen,
         openAIAssistant,
         aiInitialQuestion,
+        aiAutoStartVoice,
         clearAiInitialQuestion,
+        precheckServiceId,
+        setPrecheckServiceId,
+        tdpContextService,
+        tdpContextMissingDocs,
+        openTdpConnectWithContext,
+        printableGuideState,
+        openPrintableGuideModal,
+        closePrintableGuideModal,
         visitPlanIds,
         isVisitPlanModalOpen,
         setIsVisitPlanModalOpen,
@@ -711,6 +960,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setIsAdminLoginModalOpen,
         loginAdmin,
         logoutAdmin,
+        adminActiveTab,
+        setAdminActiveTab,
+        openAdminTab,
         setTextScale,
         setHighContrast,
         setVoiceSpeed,
@@ -729,12 +981,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addService,
         updateService,
         deleteService,
+        residentialGroups,
+        tdpRequests,
+        civicReports,
+        addResidentialGroup,
+        updateResidentialGroup,
+        deleteResidentialGroup,
+        addTdpRequest,
+        updateTdpRequestStatus,
+        addCivicReport,
+        updateCivicReportStatus,
+        deleteCivicReport,
         resetToDefault,
         exportBackupJSON,
         importBackupJSON,
         currentWardCounters,
         currentWardOfficers,
-        currentWardServices
+        currentWardServices,
+        currentWardGroups,
+        currentWardTdpRequests,
+        currentWardCivicReports
       }}
     >
       {children}

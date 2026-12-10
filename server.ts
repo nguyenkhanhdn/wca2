@@ -2,7 +2,12 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { askCitizenAssistant, type AskCitizenRequest } from './server/geminiService.ts';
+import {
+  askCitizenAssistant,
+  transcribeAndClassifyCivicReport,
+  type AskCitizenRequest,
+  type TranscribeReportRequest
+} from './server/geminiService.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -10,7 +15,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '512kb' }));
+  app.use(express.json({ limit: '15mb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -22,6 +27,18 @@ async function startServer() {
   app.post('/api/gemini/ask', async (req, res) => {
     const body = (req.body || {}) as AskCitizenRequest;
     const result = await askCitizenAssistant(body);
+
+    if (!result.ok) {
+      res.status(result.error.status).json(result.error);
+      return;
+    }
+
+    res.json(result.data);
+  });
+
+  app.post('/api/gemini/transcribe-report', async (req, res) => {
+    const body = (req.body || {}) as TranscribeReportRequest;
+    const result = await transcribeAndClassifyCivicReport(body);
 
     if (!result.ok) {
       res.status(result.error.status).json(result.error);

@@ -29,12 +29,12 @@ import {
   Plus,
   Check,
   Globe,
-  Scale
+  Scale,
+  Users
 } from 'lucide-react';
 import { useApp, sanitizeServiceNationalPortalUrl } from '../context/AppContext';
 import { SAMPLE_FORMS_BY_SERVICE } from '../data/sampleForms';
 import { getServiceLevelInfo, getWardOfficeStatus } from '../utils/officeHours';
-import { PrintableGuideModal } from './PrintableGuideModal';
 
 export const ServiceDetailScreen: React.FC = () => {
   const { 
@@ -52,11 +52,12 @@ export const ServiceDetailScreen: React.FC = () => {
     visitPlanIds,
     toggleVisitPlanService,
     setIsVisitPlanModalOpen,
-    openSampleFormModal
+    openSampleFormModal,
+    openPrintableGuideModal,
+    openTdpConnectWithContext
   } = useApp();
 
   const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({});
-  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -73,14 +74,6 @@ export const ServiceDetailScreen: React.FC = () => {
       setCheckedDocs({});
     }
   }, [selectedService?.id]);
-
-  // Toggle body print isolation class when PrintableGuideModal is open
-  useEffect(() => {
-    document.body.classList.toggle('printing-modal-only', isPrintModalOpen);
-    return () => {
-      document.body.classList.remove('printing-modal-only');
-    };
-  }, [isPrintModalOpen]);
 
   if (!selectedService) {
     return (
@@ -223,7 +216,7 @@ export const ServiceDetailScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#f4f6f9] pb-20">
-      <div className={isPrintModalOpen ? 'print:hidden' : ''}>
+      <div>
       
       {/* Top Navigation & Breadcrumbs */}
       <div className="bg-white border-b border-slate-200 sticky top-12 z-30 shadow-xs">
@@ -241,17 +234,29 @@ export const ServiceDetailScreen: React.FC = () => {
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={nationalPortalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => handleCopyCodeAndNavigate(nationalPortalUrl)}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#9b0e15] to-[#be111a] hover:from-[#7f0b11] hover:to-[#9b0e15] text-white font-bold text-xs sm:text-sm shadow-sm border border-amber-300 transition-all hover:scale-102"
-              title="Mở Cổng Dịch vụ công Quốc gia (dichvucong.gov.vn)"
+            <button
+              type="button"
+              onClick={() => openPrintableGuideModal(selectedService, checkedDocs, true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-xs sm:text-sm shadow-sm border border-amber-300 transition-colors cursor-pointer"
             >
-              <ExternalLink className="w-4 h-4 text-amber-300" />
-              <span>Cổng DVC Quốc gia (dichvucong.gov.vn)</span>
-            </a>
+              <Printer className="w-4 h-4 text-amber-300" />
+              <span>In Phiếu hướng dẫn chữ to</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                openTdpConnectWithContext(
+                  selectedService,
+                  missingRequiredDocs.map((m) => m.name)
+                )
+              }
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0068ff] hover:bg-[#0055d4] text-white font-black text-xs sm:text-sm shadow-xs transition-colors cursor-pointer"
+            >
+              <Users className="w-4 h-4" />
+              <span>Nhờ Tổ trưởng TDP / Tổ CNSCĐ</span>
+            </button>
+
             {sampleForm && (
               <>
                 <button
@@ -284,7 +289,7 @@ export const ServiceDetailScreen: React.FC = () => {
               }`}
             >
               {isPlanned ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-              <span>{isPlanned ? 'Đã lưu vào kế hoạch' : 'Lưu kế hoạch đi làm'}</span>
+              <span>{isPlanned ? 'Đã lưu vào kế hoạch' : 'Lưu kế hoạch'}</span>
             </button>
             {visitPlanIds.length > 0 && (
               <button
@@ -296,13 +301,6 @@ export const ServiceDetailScreen: React.FC = () => {
                 <span>Kế hoạch ({visitPlanIds.length})</span>
               </button>
             )}
-            <button
-              onClick={() => setIsPrintModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer"
-            >
-              <Printer className="w-4 h-4 text-slate-600" />
-              <span>In phiếu</span>
-            </button>
             <button
               onClick={() => setCurrentScreen('mindmap_view')}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
@@ -1150,19 +1148,34 @@ export const ServiceDetailScreen: React.FC = () => {
                 Thao tác nhanh cho công dân
               </h3>
 
-              {/* Nộp trực tuyến qua Cổng DVC Quốc gia */}
-              <a
-                href={nationalPortalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-gradient-to-r from-[#9b0e15] via-[#be111a] to-[#9b0e15] hover:from-[#7f0b11] hover:to-[#9b0e15] text-white font-bold text-sm shadow-md hover:shadow-lg border-2 border-amber-300 transition-all hover:scale-101 group"
+              <button
+                type="button"
+                onClick={() => openPrintableGuideModal(selectedService, checkedDocs, true)}
+                className="w-full flex items-center justify-between p-4 rounded-2xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-sm shadow-md transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
-                  <ExternalLink className="w-5 h-5 text-amber-300 shrink-0" />
-                  <span>Đến Cổng DVC Quốc gia (Nộp online)</span>
+                  <Printer className="w-5 h-5 text-amber-300 shrink-0" />
+                  <span>In Phiếu hướng dẫn chữ to (mang theo)</span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-amber-300 group-hover:translate-x-1 transition-transform shrink-0" />
-              </a>
+                <ChevronRight className="w-4 h-4 text-amber-300" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  openTdpConnectWithContext(
+                    selectedService,
+                    missingRequiredDocs.map((m) => m.name)
+                  )
+                }
+                className="w-full flex items-center justify-between p-4 rounded-2xl bg-[#0068ff] hover:bg-[#0055d4] text-white font-black text-sm shadow-md transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Users className="w-5 h-5 shrink-0" />
+                  <span>Nhờ Tổ trưởng TDP / Tổ CNSCĐ hỗ trợ (Zalo/SMS)</span>
+                </div>
+                <ChevronRight className="w-4 h-4" />
+              </button>
 
               {sampleForm && (
                 <>
@@ -1224,17 +1237,6 @@ export const ServiceDetailScreen: React.FC = () => {
               )}
 
               <button
-                onClick={() => setIsPrintModalOpen(true)}
-                className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow-md transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Printer className="w-5 h-5 text-white" />
-                  <span>In Phiếu hướng dẫn mang về</span>
-                </div>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-
-              <button
                 onClick={handleAudioPlayback}
                 className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold text-sm transition-colors cursor-pointer"
               >
@@ -1259,6 +1261,20 @@ export const ServiceDetailScreen: React.FC = () => {
                 </div>
                 <ChevronRight className="w-4 h-4 text-amber-300" />
               </button>
+
+              {/* Secondary Portal Link for Family Members / Staff */}
+              <a
+                href={nationalPortalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full flex items-center justify-between p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <ExternalLink className="w-4 h-4 text-slate-500 shrink-0" />
+                  <span>Cổng DVC Quốc gia (Dành cho người thân / cán bộ nộp hộ)</span>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+              </a>
             </div>
 
           </div>
@@ -1268,16 +1284,6 @@ export const ServiceDetailScreen: React.FC = () => {
       </div>
 
       </div>
-
-      {/* Printable Guidance Receipt Modal */}
-      <PrintableGuideModal
-        isOpen={isPrintModalOpen}
-        onClose={() => setIsPrintModalOpen(false)}
-        service={selectedService}
-        counter={assignedCounter}
-        officer={assignedOfficer}
-        ward={selectedWard}
-      />
 
     </div>
   );

@@ -97,3 +97,109 @@ export interface AccessibilityConfig {
   voiceSpeed: number; // 0.8, 1.0, 1.2
   autoReadAloud: boolean;
 }
+
+export interface ResidentialGroup {
+  id: string;
+  wardId: string;
+  name: string; // e.g., "Tổ dân phố 12", "Khối phố An Hà", "Tổ dân phố Phú Hội"
+  areaDescription: string; // Các tuyến đường, kiệt/hẻm phụ trách
+  meetingPoint: string; // Nhà văn hóa / điểm sinh hoạt cộng đồng
+  leaderName: string; // Tổ trưởng TDP / Khối trưởng
+  leaderRole?: string; // Chức danh (e.g., "Tổ trưởng Tổ dân phố", "Khối trưởng")
+  leaderPhone: string;
+  leaderZaloPhone: string;
+  deputyLeaderName?: string; // Tổ phó / Người phụ trách thay thế khi bận
+  deputyLeaderPhone?: string;
+  digitalTeamName: string; // Tên Tổ Công nghệ số cộng đồng
+  digitalTeamLeader: string;
+  digitalTeamPhone: string;
+  digitalTeamZaloPhone?: string; // Số Zalo riêng của Tổ CNSCĐ (nếu khác số ĐT)
+  digitalTeamMembers?: string[]; // Danh sách thành viên hỗ trợ trong Tổ CNSCĐ
+  supportSchedule: string;
+  isActive?: boolean; // Trạng thái sẵn sàng hỗ trợ
+  verifiedBy?: string; // Đơn vị / cá nhân xác nhận thông tin
+  updatedAt?: string; // Thời điểm cập nhật gần nhất (ISO)
+  mapX: number; // Tọa độ % (0-100) trên bản đồ số phường
+  mapY: number; // Tọa độ % (0-100) trên bản đồ số phường
+  lat: number;
+  lng: number;
+}
+
+export interface TdpSupportRequest {
+  id: string;
+  wardId: string;
+  groupId: string;
+  groupName: string;
+  serviceId?: string;
+  serviceName?: string;
+  channel: 'zalo' | 'sms' | 'call';
+  supportType: string;
+  citizenNote: string;
+  missingDocsSummary?: string;
+  status: 'da_gui' | 'dang_ho_tro' | 'hoan_thanh';
+  createdAt: string;
+}
+
+export type CivicIssueCategory = 'dien' | 'duong' | 'rac' | 'an_ninh' | 'khac';
+export type CivicIssueRoute = 'tdp_xu_ly' | 'chuyen_phuong';
+export type CivicIssueUrgency = 'khan_cap' | 'uu_tien' | 'binh_thuong';
+export type CivicIssueStatus =
+  | 'moi_tiep_nhan'
+  | 'tdp_dang_xu_ly'
+  | 'da_chuyen_phuong'
+  | 'da_hoan_thanh';
+
+export interface CivicIssueReport {
+  id: string;
+  wardId: string;
+  groupId?: string;
+  groupName?: string;
+  title: string;
+  transcript: string;
+  category: CivicIssueCategory;
+  urgency: CivicIssueUrgency;
+  routeTarget: CivicIssueRoute;
+  routingReason: string;
+  suggestedAction: string;
+  locationLabel: string;
+  mapX: number;
+  mapY: number;
+  lat?: number;
+  lng?: number;
+  audioDataUrl?: string;
+  status: CivicIssueStatus;
+  source: 'gemini' | 'local';
+  createdAt: string;
+}
+
+export interface WardMapLandmark {
+  id: string;
+  label: string;
+  kind: 'hq' | 'market' | 'park' | 'water' | 'road';
+  x: number;
+  y: number;
+}
+
+export interface WardMapRoad {
+  id: string;
+  label: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  width?: number;
+}
+
+export interface WardMapConfig {
+  wardId: string;
+  subtitle: string;
+  centerLat: number;
+  centerLng: number;
+  latSpan: number; // ~degrees height represented by 0-100 mapY
+  lngSpan: number; // ~degrees width represented by 0-100 mapX
+  waterEdge?: 'right' | 'top' | 'bottom' | 'none';
+  waterLabel?: string;
+  roads: WardMapRoad[];
+  landmarks: WardMapLandmark[];
+}
+

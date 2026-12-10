@@ -3,19 +3,23 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { StandbyScreen } from './components/StandbyScreen';
 import { CitizenHome } from './components/CitizenHome';
 import { ServiceDetailScreen } from './components/ServiceDetailScreen';
 import { WardMindmapView } from './components/WardMindmapView';
+import { PrecheckDocumentScreen } from './components/PrecheckDocumentScreen';
+import { TdpConnectScreen } from './components/TdpConnectScreen';
+import { CivicReportScreen } from './components/CivicReportScreen';
 import { AdminPanel } from './components/AdminPanel';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { AIAssistantFloatingButton } from './components/AIAssistantFloatingButton';
 import { AIAssistantModal } from './components/AIAssistantModal';
 import { VisitPlanModal } from './components/VisitPlanModal';
 import { SampleFormModal } from './components/SampleFormModal';
+import { PrintableGuideModal } from './components/PrintableGuideModal';
 import { SAMPLE_FORMS_BY_SERVICE } from './data/sampleForms';
 import { Lock, ShieldCheck } from 'lucide-react';
 
@@ -29,18 +33,41 @@ const AppContent: React.FC = () => {
     setIsAIAssistantOpen,
     selectedWard,
     currentWardCounters,
+    currentWardOfficers,
+    currentWardGroups,
     sampleFormModalState,
     closeSampleFormModal,
+    printableGuideState,
+    closePrintableGuideModal,
     readText,
     stopAudio,
     isSpeaking
   } = useApp();
 
+  useEffect(() => {
+    document.body.classList.toggle('printing-modal-only', Boolean(printableGuideState));
+    return () => {
+      document.body.classList.remove('printing-modal-only');
+    };
+  }, [printableGuideState]);
+
   const activeSampleForm = sampleFormModalState
-    ? SAMPLE_FORMS_BY_SERVICE[sampleFormModalState.service.id]
+    ? SAMPLE_FORMS_BY_SERVICE[
+        sampleFormModalState.service.templateServiceId || sampleFormModalState.service.id
+      ]
     : null;
   const activeSampleCounter = sampleFormModalState
-    ? currentWardCounters.find((c) => c.id === sampleFormModalState.service.counterId) || currentWardCounters[0]
+    ? currentWardCounters.find((c) => c.id === sampleFormModalState.service.counterId) ||
+      currentWardCounters[0]
+    : undefined;
+
+  const printableCounter = printableGuideState
+    ? currentWardCounters.find((c) => c.id === printableGuideState.service.counterId) ||
+      currentWardCounters[0]
+    : undefined;
+  const printableOfficer = printableCounter
+    ? currentWardOfficers.find((o) => o.counterId === printableCounter.id) ||
+      currentWardOfficers.find((o) => o.name === printableCounter.officerName)
     : undefined;
 
   return (
@@ -48,10 +75,10 @@ const AppContent: React.FC = () => {
       <div
         id="app-main-shell"
         className={`min-h-screen flex flex-col bg-[#f4f6f9] text-slate-900 ${
-          sampleFormModalState ? 'print:hidden' : ''
+          sampleFormModalState || printableGuideState ? 'print:hidden' : ''
         }`}
       >
-        {/* Show Navbar on all screens except Standby (which has its own immersive kiosk header) */}
+        {/* Show Navbar on all screens except Standby */}
         {currentScreen !== 'standby' && <Navbar />}
 
         {/* Screen Router */}
@@ -60,17 +87,20 @@ const AppContent: React.FC = () => {
           {currentScreen === 'citizen_home' && <CitizenHome />}
           {currentScreen === 'service_detail' && <ServiceDetailScreen />}
           {currentScreen === 'mindmap_view' && <WardMindmapView />}
+          {currentScreen === 'precheck_guide' && <PrecheckDocumentScreen />}
+          {currentScreen === 'tdp_connect' && <TdpConnectScreen />}
+          {currentScreen === 'civic_report' && <CivicReportScreen />}
           {currentScreen === 'admin' && <AdminPanel />}
         </main>
 
-        {/* Global Citizen-Facing Government Footer (Bottom of page, with secure Admin Login link) */}
+        {/* Global Citizen-Facing Government Footer */}
         {currentScreen !== 'standby' && currentScreen !== 'admin' && (
           <footer className="bg-white border-t border-slate-200 py-3.5 px-4 sm:px-8 shadow-xs mt-auto">
             <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
               <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-center sm:text-left">
                 <span className="flex items-center gap-1.5 font-bold text-slate-700">
                   <ShieldCheck className="w-4 h-4 text-[#be111a]" />
-                  UBND {selectedWard.name} · Cổng Dịch Vụ Công Một Cửa
+                  UBND {selectedWard.name} · Trung tâm Phục vụ Hành chính công
                 </span>
                 <span className="hidden sm:inline">·</span>
                 <span className="text-slate-500">
@@ -81,9 +111,9 @@ const AppContent: React.FC = () => {
               <div className="flex items-center gap-4">
                 <button
                   onClick={() => setCurrentScreen('standby')}
-                  className="text-slate-600 hover:text-slate-900 font-semibold transition-colors"
+                  className="text-slate-600 hover:text-slate-900 font-semibold transition-colors cursor-pointer"
                 >
-                  Màn hình chờ Kiosk
+                  Màn hình chờ 1 chạm
                 </button>
                 <span>·</span>
                 <button
@@ -94,10 +124,10 @@ const AppContent: React.FC = () => {
                       setIsAdminLoginModalOpen(true);
                     }
                   }}
-                  className="flex items-center gap-1.5 text-slate-500 hover:text-[#be111a] font-semibold transition-colors"
+                  className="flex items-center gap-1.5 text-slate-500 hover:text-[#be111a] font-semibold transition-colors cursor-pointer"
                   title="Đăng nhập tài khoản cán bộ quản trị"
                 >
-                  <Lock className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#be111a]" />
+                  <Lock className="w-3.5 h-3.5 text-slate-400" />
                   <span>{isAdminLoggedIn ? 'Bảng quản trị (Đã đăng nhập)' : 'Đăng nhập quản trị'}</span>
                 </button>
               </div>
@@ -127,6 +157,22 @@ const AppContent: React.FC = () => {
         {/* Pre-Visit Consolidated Planner Modal */}
         <VisitPlanModal />
       </div>
+
+      {/* Global Large-Print Guidance Sheet Modal */}
+      {printableGuideState && (
+        <PrintableGuideModal
+          isOpen={true}
+          onClose={closePrintableGuideModal}
+          service={printableGuideState.service}
+          counter={printableCounter}
+          officer={printableOfficer}
+          ward={selectedWard}
+          allCounters={currentWardCounters}
+          residentialGroups={currentWardGroups}
+          checkedDocs={printableGuideState.checkedDocs}
+          largePrintDefault={printableGuideState.largePrintDefault ?? true}
+        />
+      )}
 
       {/* Global Statutory Sample & Blank Printable Form Modal */}
       {sampleFormModalState && activeSampleForm && (

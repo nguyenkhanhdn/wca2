@@ -19,11 +19,24 @@ import {
   Clock,
   CreditCard,
   UserCheck,
-  LogOut
+  LogOut,
+  Users,
+  Radio
 } from 'lucide-react';
 import { useApp, sanitizeServiceNationalPortalUrl } from '../context/AppContext';
-import { Ward, Counter, Officer, PublicService, ServiceCategory, ServiceLevel, DialectProfile } from '../types';
+import {
+  Ward,
+  Counter,
+  Officer,
+  PublicService,
+  ServiceCategory,
+  ServiceLevel,
+  DialectProfile,
+  CivicIssueStatus
+} from '../types';
 import { DIALECT_PROFILES } from '../data/regionalDialects';
+import { CATEGORY_LABELS, ROUTE_LABELS } from '../data/residentialData';
+import { ResidentialGroupManager } from './ResidentialGroupManager';
 
 export const AdminPanel: React.FC = () => {
   const {
@@ -53,10 +66,20 @@ export const AdminPanel: React.FC = () => {
     currentWardCounters,
     currentWardOfficers,
     currentWardServices,
-    logoutAdmin
+    currentWardGroups,
+    currentWardTdpRequests,
+    currentWardCivicReports,
+    residentialGroups,
+    addResidentialGroup,
+    updateResidentialGroup,
+    deleteResidentialGroup,
+    updateTdpRequestStatus,
+    updateCivicReportStatus,
+    deleteCivicReport,
+    logoutAdmin,
+    adminActiveTab: activeTab,
+    setAdminActiveTab: setActiveTab
   } = useApp();
-
-  const [activeTab, setActiveTab] = useState<'wards' | 'counters' | 'services' | 'backup'>('services');
 
   // Edit / Add Ward modal state
   const [editingWard, setEditingWard] = useState<Ward | null>(null);
@@ -309,6 +332,30 @@ export const AdminPanel: React.FC = () => {
           >
             <Building2 className="w-4 h-4 text-emerald-600" />
             <span>Danh mục Phường / Xã ({wards.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('groups')}
+            className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-2 shrink-0 ${
+              activeTab === 'groups'
+                ? 'bg-slate-100 text-slate-900'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+            }`}
+          >
+            <Users className="w-4 h-4 text-sky-500" />
+            <span>Tổ trưởng &amp; Tổ CNSCĐ ({currentWardGroups.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('reports')}
+            className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-2 shrink-0 ${
+              activeTab === 'reports'
+                ? 'bg-slate-100 text-slate-900'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+            }`}
+          >
+            <Radio className="w-4 h-4 text-amber-400" />
+            <span>Phản ánh &amp; Hỗ trợ TDP ({currentWardCivicReports.length + currentWardTdpRequests.length})</span>
           </button>
 
           <button
@@ -626,7 +673,106 @@ export const AdminPanel: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 4: BACKUP, RESTORE & RESET */}
+        {/* TAB 4: RESIDENTIAL GROUPS (TDP & CNSCĐ) */}
+        {activeTab === 'groups' && (
+          <ResidentialGroupManager
+            selectedWard={selectedWard}
+            wards={wards}
+            currentWardGroups={currentWardGroups}
+            allGroups={residentialGroups}
+            onAddGroup={addResidentialGroup}
+            onUpdateGroup={updateResidentialGroup}
+            onDeleteGroup={deleteResidentialGroup}
+          />
+        )}
+
+        {/* TAB 5: CIVIC REPORTS & TDP DISPATCH TRIAGE */}
+        {activeTab === 'reports' && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+              <div>
+                <h2 className="text-base font-black text-slate-900">
+                  Phản ánh khu dân cư (Ghi âm &amp; Bản đồ số) tại {selectedWard.name} ({currentWardCivicReports.length})
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Theo dõi phân tuyến tự động (Tổ dân phố xử lý vs Chuyển UBND Phường) và cập nhật tiến độ xử lý
+                </p>
+              </div>
+              <div className="space-y-3">
+                {currentWardCivicReports.map(rep => (
+                  <div key={rep.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div className="space-y-1 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                        <span className="text-slate-700">{CATEGORY_LABELS[rep.category]}</span>
+                        <span>·</span>
+                        <span className={rep.routeTarget === 'chuyen_phuong' ? 'text-red-700' : 'text-emerald-700'}>
+                          {ROUTE_LABELS[rep.routeTarget]}
+                        </span>
+                        <span>·</span>
+                        <span className="text-slate-500">{rep.locationLabel}</span>
+                      </div>
+                      <h3 className="text-sm font-black text-slate-900">{rep.title}</h3>
+                      <p className="text-xs text-slate-600">{rep.transcript}</p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <select
+                        value={rep.status}
+                        onChange={e => updateCivicReportStatus(rep.id, e.target.value as CivicIssueStatus)}
+                        className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900"
+                      >
+                        <option value="moi_tiep_nhan">Mới tiếp nhận</option>
+                        <option value="tdp_dang_xu_ly">Tổ dân phố đang xử lý</option>
+                        <option value="da_chuyen_phuong">UBND Phường đã tiếp nhận</option>
+                        <option value="da_hoan_thanh">Đã hoàn thành</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => deleteCivicReport(rep.id)}
+                        className="p-2 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                        title="Xóa phản ánh"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+              <h2 className="text-base font-black text-slate-900">
+                Yêu cầu kết nối Zalo/SMS/Gọi Tổ dân phố ({currentWardTdpRequests.length})
+              </h2>
+              {currentWardTdpRequests.length === 0 ? (
+                <p className="text-xs text-slate-500">Chưa có yêu cầu hỗ trợ nào được gửi từ Kiosk tại phường này.</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {currentWardTdpRequests.map(req => (
+                    <div key={req.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                      <div>
+                        <span className="font-black text-slate-900">{req.groupName}</span> ·{' '}
+                        <span className="uppercase font-bold text-blue-700">{req.channel}</span> ·{' '}
+                        <span className="text-slate-700">{req.supportType}</span>
+                        <p className="text-slate-600 mt-0.5">{req.citizenNote}</p>
+                      </div>
+                      <select
+                        value={req.status}
+                        onChange={e => updateTdpRequestStatus(req.id, e.target.value as any)}
+                        className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 shrink-0"
+                      >
+                        <option value="da_gui">Đã gửi</option>
+                        <option value="dang_ho_tro">Đang hỗ trợ</option>
+                        <option value="hoan_thanh">Hoàn thành</option>
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 6: BACKUP & RESTORE */}
         {activeTab === 'backup' && (
           <div className="max-w-3xl mx-auto space-y-6">
             

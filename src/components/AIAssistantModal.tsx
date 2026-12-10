@@ -24,9 +24,13 @@ import {
   AlertCircle,
   Loader2,
   MessageSquareText,
-  FilePenLine
+  FilePenLine,
+  CheckSquare,
+  Square,
+  Users,
+  Minus
 } from 'lucide-react';
-import { useApp, sanitizeServiceNationalPortalUrl } from '../context/AppContext';
+import { useApp } from '../context/AppContext';
 import { SAMPLE_FORMS_BY_SERVICE } from '../data/sampleForms';
 import { AIAssistantIcon } from './AIAssistantIcon';
 import { VoiceRecognizer, speakText, stopSpeaking } from '../utils/speech';
@@ -79,8 +83,11 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     setTextScale,
     setAutoReadAloud,
     aiInitialQuestion,
+    aiAutoStartVoice,
     clearAiInitialQuestion,
-    openSampleFormModal
+    openSampleFormModal,
+    openPrintableGuideModal,
+    openTdpConnectWithContext
   } = useApp();
 
   const [isListening, setIsListening] = useState(false);
@@ -91,9 +98,11 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   const [isSpeakingState, setIsSpeakingState] = useState(false);
   const [activeSpokenId, setActiveSpokenId] = useState<string | null>(null);
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
+  const [checkedDocsByTurn, setCheckedDocsByTurn] = useState<Record<string, Record<string, boolean>>>({});
   const [isConfirmedGoodbye, setIsConfirmedGoodbye] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(INACTIVITY_TIMEOUT_SECONDS);
   const [isMaximized, setIsMaximized] = useState(true);
+  const [isMinimized, setIsMinimized] = useState(false);
 
   const recognizerRef = useRef<VoiceRecognizer | null>(null);
   const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -293,8 +302,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
             })),
             steps: s.steps,
             legalBasis: s.legalBasis,
-            faq: s.faq,
-            nationalPortalUrl: sanitizeServiceNationalPortalUrl(s)
+            faq: s.faq
           }))
         })
       });
@@ -392,6 +400,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       setApiError(null);
       setTurns([]);
       setIsConfirmedGoodbye(false);
+      setIsMinimized(false);
       return;
     }
 
@@ -423,6 +432,11 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       const q = aiInitialQuestion.trim();
       clearAiInitialQuestion();
       submitQuestionRef.current(q);
+    } else if (aiAutoStartVoice) {
+      clearAiInitialQuestion();
+      setTimeout(() => {
+        recognizer.start();
+      }, 120);
     } else if (accessibility.autoReadAloud) {
       const dialectCfg = getDialectConfig(selectedWard.dialectProfile);
       const welcomeGreeting = dialectCfg.aiWelcomeGreeting(selectedWard.name);
@@ -435,12 +449,14 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     };
   }, [isOpen]);
 
-  // Escape key closes or exits maximize
+  // Escape key exits maximize or closes
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (isMaximized) {
+        if (isMinimized) {
+          setIsMinimized(false);
+        } else if (isMaximized) {
           setIsMaximized(false);
         } else {
           stopAllSpeech();
@@ -450,14 +466,14 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, isMaximized, onClose, stopAllSpeech]);
+  }, [isOpen, isMaximized, isMinimized, onClose, stopAllSpeech]);
 
-  // Inactivity timeout: pauses while speaking or loading
+  // Inactivity timeout: pauses while speaking, loading, or minimized
   useEffect(() => {
     if (!isOpen) return;
 
     countdownTimerRef.current = setInterval(() => {
-      if (isSpeakingStateRef.current || isLoadingRef.current) {
+      if (isSpeakingStateRef.current || isLoadingRef.current || isMinimized) {
         setSecondsRemaining(INACTIVITY_TIMEOUT_SECONDS);
         return;
       }
@@ -537,6 +553,75 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   };
 
   if (!isOpen) return null;
+
+  if (isMinimized) {
+    const latestTurn = turns[turns.length - 1];
+    return (
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 max-w-[340px] w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border-2 border-[#be111a] overflow-hidden print:hidden">
+        <div className="px-3.5 py-2.5 bg-gradient-to-r from-[#990e15] to-[#be111a] text-white flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <AIAssistantIcon className="w-4 h-4 text-amber-300 shrink-0" />
+            <span className="text-xs font-black tracking-tight truncate">
+              TRỢ LÝ AI MỘT CỬA
+            </span>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsMinimized(false)}
+              className="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] flex items-center gap-1 cursor-pointer"
+              title="Mở lại hộp thoại Trợ lý AI"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span>Mở lại</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopAllSpeech();
+                onClose();
+              }}
+              className="p-1 rounded-lg bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+              aria-label="Đóng Trợ lý AI"
+              title="Đóng"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+        <div
+          onClick={() => setIsMinimized(false)}
+          className="p-3 bg-slate-50 hover:bg-white transition-colors cursor-pointer flex items-center justify-between gap-2"
+        >
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-slate-900 truncate">
+              {latestTurn?.matchedService?.name ||
+                latestTurn?.question ||
+                'Đang thu nhỏ — chạm để mở lại Trợ lý AI'}
+            </p>
+            <p className="text-[11px] text-slate-600 mt-0.5">
+              {turns.length > 0
+                ? `${turns.length} lượt hỏi đáp · Chạm để xem lại`
+                : 'Chạm để tiếp tục hỏi đáp bằng giọng nói'}
+            </p>
+          </div>
+          {isSpeakingState && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                stopAllSpeech();
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+            >
+              <VolumeX className="w-3.5 h-3.5" />
+              <span>Dừng đọc</span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const textSizeClass =
     accessibility.textScale === 'xlarge'
@@ -631,15 +716,26 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               <span className="hidden md:inline">{accessibility.autoReadAloud ? 'Tự động đọc: Bật' : 'Tự động đọc: Tắt'}</span>
             </button>
 
+            {/* Minimize to Corner Dock so citizen can view underlying space */}
+            <button
+              type="button"
+              onClick={() => setIsMinimized(true)}
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs transition-colors cursor-pointer whitespace-nowrap"
+              title="Thu nhỏ hộp thoại xuống góc để xem không gian màn hình"
+            >
+              <Minus className="w-4 h-4 text-amber-300" />
+              <span className="hidden sm:inline">Thu nhỏ góc</span>
+            </button>
+
             {/* Maximize / Restore */}
             <button
               type="button"
               onClick={() => setIsMaximized(prev => !prev)}
               className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition-colors cursor-pointer whitespace-nowrap"
-              title={isMaximized ? 'Thu nhỏ cửa sổ' : 'Phóng to toàn màn hình'}
+              title={isMaximized ? 'Thu gọn khung cửa sổ' : 'Phóng to toàn màn hình'}
             >
               {isMaximized ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-              <span className="hidden sm:inline">{isMaximized ? 'Thu nhỏ' : 'Phóng to'}</span>
+              <span className="hidden sm:inline">{isMaximized ? 'Thu vừa' : 'Phóng to'}</span>
             </button>
 
             {/* Close */}
@@ -680,26 +776,49 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               {/* Welcome & One-Tap Questions (shown before first question or alongside empty state) */}
               {turns.length === 0 && !isLoading && (
                 <div className="space-y-3.5 max-w-7xl mx-auto">
-                  {/* Friendly Greeting Banner */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                    <div className="space-y-1.5">
-                      <h3 className="text-base sm:text-xl font-black text-slate-900">
-                        Kính chào Bác! Bác cần hỏi thủ tục hay mẫu đơn gì hôm nay ạ?
+                  {/* 1-Tap Voice Hero & Friendly Greeting Banner */}
+                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+                    <div className="space-y-1.5 flex-1">
+                      <h3 className="text-lg sm:text-2xl font-black text-slate-900">
+                        Kính chào Bác! Bác bấm 1 chạm để nói điều mình cần ạ
                       </h3>
                       <p className={`text-slate-700 leading-snug ${textSizeClass}`}>
-                        Các câu hỏi về <strong>thủ tục, hồ sơ giấy tờ, biểu phí &amp; thời hạn</strong> trong danh mục được truy vấn tức thì từ <strong>dữ liệu hệ thống</strong>. <strong>Trợ lý Gemini AI</strong> chỉ được kích hoạt khi Bác hỏi thêm thông tin ngoài danh mục &amp; quy định có sẵn.
+                        Bác nói tự nhiên bằng tiếng địa phương (ví dụ: khai sinh, trợ cấp người cao tuổi, chứng thực...). Trợ lý sẽ kiểm tra trước giấy tờ cần mang và in phiếu chữ to cho Bác.
                       </p>
                     </div>
-                    {isSpeakingState && (
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                       <button
                         type="button"
-                        onClick={stopAllSpeech}
-                        className="shrink-0 min-h-[44px] px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm flex items-center gap-2 cursor-pointer"
+                        onClick={toggleListening}
+                        className={`min-h-[56px] px-6 py-3 rounded-2xl font-black text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-md cursor-pointer transition-all ${
+                          isListening
+                            ? 'bg-red-600 text-white ring-4 ring-red-200'
+                            : 'bg-[#be111a] hover:bg-[#990e15] text-white'
+                        }`}
                       >
-                        <VolumeX className="w-5 h-5" />
-                        <span>Dừng đọc</span>
+                        {isListening ? (
+                          <>
+                            <Mic className="w-6 h-6 text-amber-300" />
+                            <span>Đang nghe Bác nói... (Bấm dừng)</span>
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="w-6 h-6 text-amber-300" />
+                            <span>Chạm 1 lần để Nói ngay</span>
+                          </>
+                        )}
                       </button>
-                    )}
+                      {isSpeakingState && (
+                        <button
+                          type="button"
+                          onClick={stopAllSpeech}
+                          className="min-h-[56px] px-4 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm flex items-center gap-2 cursor-pointer"
+                        >
+                          <VolumeX className="w-5 h-5" />
+                          <span>Dừng đọc</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {/* Full Procedure Suggestion Cards */}
@@ -938,46 +1057,138 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                           </div>
                         )}
 
-                        {/* Direct Service Actions if Matched */}
-                        {turn.matchedService && (
-                          <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-3">
-                            {SAMPLE_FORMS_BY_SERVICE[turn.matchedService.templateServiceId || turn.matchedService.id] && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  stopAllSpeech();
-                                  openSampleFormModal(turn.matchedService!, 'blank');
-                                }}
-                                className="min-h-[48px] px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm flex items-center gap-2 shadow-sm cursor-pointer"
-                              >
-                                <FilePenLine className="w-4 h-4" />
-                                <span>In mẫu tờ khai chuẩn</span>
-                              </button>
-                            )}
+                        {/* Interactive Document Pre-Check & Senior-First Actions */}
+                        {turn.matchedService && (() => {
+                          const srv = turn.matchedService;
+                          const turnChecks = checkedDocsByTurn[turn.id] || {};
+                          const requiredList = srv.requiredDocuments.filter(d => d.isRequired);
+                          const missingDocs = requiredList.filter(d => !turnChecks[d.id]);
+                          const checkedReqCount = requiredList.length - missingDocs.length;
 
-                            <button
-                              type="button"
-                              onClick={() => handleOpenServiceDetail(turn.matchedService!, turn.matchedCounter)}
-                              className="min-h-[48px] px-5 py-2.5 rounded-2xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-sm flex items-center gap-2 shadow-sm cursor-pointer"
-                            >
-                              <Printer className="w-4 h-4 text-amber-300" />
-                              <span>Xem chi tiết, In phiếu & Nộp trực tuyến</span>
-                              <ArrowRight className="w-4 h-4" />
-                            </button>
+                          return (
+                            <div className="pt-4 border-t border-slate-200 space-y-4">
+                              {/* Interactive Pre-Check inside Assistant */}
+                              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-300 space-y-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div>
+                                    <span className="text-xs sm:text-sm font-black uppercase text-amber-950 block">
+                                      Kiểm tra trước giấy tờ ở nhà (Chạm để đánh dấu đã có)
+                                    </span>
+                                    <span className="text-xs font-bold text-slate-700">
+                                      Đã đánh dấu {checkedReqCount}/{requiredList.length} giấy tờ bắt buộc
+                                      {missingDocs.length === 0 && requiredList.length > 0
+                                        ? ' · Đã đủ giấy tờ để đi nộp!'
+                                        : ''}
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const speech =
+                                        missingDocs.length === 0
+                                          ? `Chúc mừng Bác! Bác đã đánh dấu đủ giấy tờ cho thủ tục ${srv.name}. Bác hãy in phiếu hướng dẫn chữ to để mang tới ${turn.matchedCounter?.code || 'Quầy một cửa'} nhé.`
+                                          : `Bác hiện còn ${missingDocs.length} giấy tờ chưa đánh dấu là: ${missingDocs
+                                              .map(m => m.name)
+                                              .join(', ')}. Nếu thiếu hoặc khó chuẩn bị, Bác có thể bấm nút nhờ Tổ trưởng tổ dân phố hỗ trợ ngay bên dưới.`;
+                                      speakAI(speech, `${turn.id}-check`);
+                                    }}
+                                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                                  >
+                                    <Volume2 className="w-4 h-4 text-amber-800" />
+                                    <span>Nghe kiểm tra giấy tờ</span>
+                                  </button>
+                                </div>
 
-                            {turn.matchedService.nationalPortalUrl && (
-                              <a
-                                href={sanitizeServiceNationalPortalUrl(turn.matchedService)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="min-h-[48px] px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 font-bold text-sm flex items-center gap-2"
-                              >
-                                <ExternalLink className="w-4 h-4 text-[#be111a]" />
-                                <span>Mở Cổng DVC Quốc gia</span>
-                              </a>
-                            )}
-                          </div>
-                        )}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                  {srv.requiredDocuments.map(doc => {
+                                    const isChecked = Boolean(turnChecks[doc.id]);
+                                    return (
+                                      <button
+                                        key={doc.id}
+                                        type="button"
+                                        onClick={() =>
+                                          setCheckedDocsByTurn(prev => ({
+                                            ...prev,
+                                            [turn.id]: {
+                                              ...(prev[turn.id] || {}),
+                                              [doc.id]: !isChecked
+                                            }
+                                          }))
+                                        }
+                                        className={`min-h-[52px] p-3 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2.5 ${
+                                          isChecked
+                                            ? 'bg-emerald-50 border-emerald-500 text-emerald-950'
+                                            : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-900'
+                                        }`}
+                                      >
+                                        {isChecked ? (
+                                          <CheckSquare className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                                        ) : (
+                                          <Square className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
+                                        )}
+                                        <span className="text-xs sm:text-sm font-bold leading-snug">
+                                          {doc.name}
+                                        </span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+
+                              {/* Senior-First Action Bar: Large-Print Receipt + TDP Zalo/SMS (No forced portal steps) */}
+                              <div className="flex flex-wrap items-center gap-3">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    stopAllSpeech();
+                                    openPrintableGuideModal(srv, turnChecks, true);
+                                  }}
+                                  className="min-h-[54px] px-5 py-3 rounded-2xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-sm sm:text-base flex items-center gap-2 shadow-md cursor-pointer"
+                                >
+                                  <Printer className="w-5 h-5 text-amber-300" />
+                                  <span>In Phiếu hướng dẫn chữ to</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openTdpConnectWithContext(
+                                      srv,
+                                      missingDocs.map(m => m.name)
+                                    )
+                                  }
+                                  className="min-h-[54px] px-5 py-3 rounded-2xl bg-[#0068ff] hover:bg-[#0055d4] text-white font-black text-sm sm:text-base flex items-center gap-2 shadow-md cursor-pointer"
+                                >
+                                  <Users className="w-5 h-5" />
+                                  <span>Nhờ Tổ trưởng TDP / Tổ CNSCĐ hỗ trợ</span>
+                                </button>
+
+                                {SAMPLE_FORMS_BY_SERVICE[srv.templateServiceId || srv.id] && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      stopAllSpeech();
+                                      openSampleFormModal(srv, 'blank');
+                                    }}
+                                    className="min-h-[54px] px-4 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm flex items-center gap-2 shadow-xs cursor-pointer"
+                                  >
+                                    <FilePenLine className="w-4 h-4" />
+                                    <span>In mẫu tờ khai chuẩn</span>
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenServiceDetail(srv, turn.matchedCounter)}
+                                  className="min-h-[48px] px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  <span>Xem trang chi tiết thủ tục</span>
+                                  <ArrowRight className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })()}
 
                         {/* Follow-up One-Tap Suggestions */}
                         {(data.followUpSuggestions.length > 0 || turn.source === 'local') && (

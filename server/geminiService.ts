@@ -374,3 +374,258 @@ Hãy phân tích câu hỏi dựa trên cơ sở dữ liệu dịch vụ công c
     };
   }
 }
+
+export interface ResidentialGroupContextItem {
+  id: string;
+  name: string;
+  leaderName: string;
+  areaDescription: string;
+}
+
+export interface TranscribeReportRequest {
+  audioBase64?: string;
+  audioMimeType?: string;
+  transcriptHint?: string;
+  locationLabel?: string;
+  ward?: WardContextItem;
+  residentialGroups?: ResidentialGroupContextItem[];
+}
+
+export interface TranscribeReportStructuredResult {
+  transcript: string;
+  title: string;
+  category: 'dien' | 'duong' | 'rac' | 'an_ninh' | 'khac';
+  urgency: 'khan_cap' | 'uu_tien' | 'binh_thuong';
+  routeTarget: 'tdp_xu_ly' | 'chuyen_phuong';
+  routingReason: string;
+  suggestedAction: string;
+  detectedLocationHint: string;
+  spokenSummary: string;
+}
+
+export type TranscribeReportResult =
+  | { ok: true; data: TranscribeReportStructuredResult }
+  | { ok: false; error: AskCitizenError };
+
+export async function transcribeAndClassifyCivicReport(
+  body: TranscribeReportRequest
+): Promise<TranscribeReportResult> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    return {
+      ok: false,
+      error: {
+        status: 503,
+        code: 'MISSING_API_KEY',
+        error:
+          'Chưa cấu hình GEMINI_API_KEY trên máy chủ để chép lời ghi âm bằng AI. Bác có thể bấm nút Phân loại nhanh tại chỗ ở bên dưới để gửi phản ánh ngay.'
+      }
+    };
+  }
+
+  const audioBase64 = typeof body?.audioBase64 === 'string' ? body.audioBase64.trim() : '';
+  const rawMimeType = sanitizeString(body?.audioMimeType || 'audio/webm', 80).split(';')[0] || 'audio/webm';
+  const transcriptHint = sanitizeString(body?.transcriptHint || '', 2000);
+  const locationLabel = sanitizeString(body?.locationLabel || '', 300);
+
+  if (!audioBase64 && !transcriptHint) {
+    return {
+      ok: false,
+      error: {
+        status: 400,
+        code: 'EMPTY_REPORT',
+        error: 'Vui lòng ghi âm giọng nói hoặc nhập nội dung phản ánh trước khi gửi.'
+      }
+    };
+  }
+
+  try {
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build'
+        }
+      }
+    });
+
+    let transcribedText = transcriptHint;
+
+    // Bước 1: Chuyển âm thanh ghi âm thành văn bản bằng gemini-3.5-transcribe
+    if (audioBase64) {
+      const cleanBase64 = audioBase64.replace(/^data:[^;]+;base64,/, '');
+      const transcriptionPrompt = `Hãy chép lại chính xác lời nói tiếng Việt của người dân trong đoạn ghi âm phản ánh sự cố khu dân cư này. Giữ nguyên nghĩa, hiểu chính xác giọng miền Trung (Đà Nẵng, Quảng Nam, Huế như kiệt, hẻm, chộ mô, mần răng, ống cống, đèn đường). Chỉ trả về nguyên văn đoạn văn bản tiếng Việt rõ ràng.`;
+
+      const transcribeRes = await ai.models.generateContent({
+        model: 'gemini-3.5-transcribe',
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { text: transcriptionPrompt },
+              {
+                inlineData: {
+                  mimeType: rawMimeType,
+                  data: cleanBase64
+                }
+              }
+            ]
+          }
+        ]
+      });
+
+      const fromAudio = (transcribeRes.text ?? '').trim();
+      if (fromAudio) {
+        transcribedText = fromAudio;
+      }
+    }
+
+    if (!transcribedText) {
+      return {
+        ok: false,
+        error: {
+          status: 422,
+          code: 'EMPTY_TRANSCRIPT',
+          error: 'Chưa nghe rõ lời nói trong đoạn ghi âm. Bác vui lòng bấm ghi âm lại gần micro hơn hoặc nhập thêm mô tả.'
+        }
+      };
+    }
+
+    const groupsText = Array.isArray(body.residentialGroups)
+      ? body.residentialGroups
+          .slice(0, 12)
+          .map(
+            (g) =>
+              `- ${sanitizeString(g.name, 80)} (Tổ trưởng: ${sanitizeString(g.leaderName, 80)} | Khu vực: ${sanitizeString(g.areaDescription, 180)})`
+          )
+          .join('\n')
+      : '';
+
+    const wardName = sanitizeString(body.ward?.name || 'Phường', 100);
+
+    // Bước 2: Phân tích, làm sạch văn bản, phân loại lĩnh vực và định tuyến TDP vs UBND Phường
+    const classifyPrompt = `ĐƠN VỊ: UBND ${wardName}
+VỊ TRÍ BÁC ĐÃ CHỌN TRÊN BẢN ĐỒ: ${locationLabel || 'Chưa ghi rõ'}
+DANH SÁCH TỔ DÂN PHỐ / KHỐI PHỐ:
+${groupsText || '- Tổ dân phố cơ sở'}
+
+NỘI DUNG NGƯỜI DÂN PHẢN ÁNH:
+"${transcribedText}"
+
+Nhiệm vụ:
+1. Chuẩn hóa đoạn văn bản phản ánh sang tiếng Việt rõ ràng, giữ đầy đủ ý của người dân (không bịa thêm sự thật).
+2. Chọn 1 nhóm phù hợp nhất trong:
+   - "dien": Điện, bóng đèn đường, dây điện, cột điện, mất điện, chập điện.
+   - "duong": Đường sá, ổ gà, sụt lún, nắp cống, hố ga, ngập úng, vỉa hè.
+   - "rac": Rác thải tồn đọng, mùi hôi, vệ sinh môi trường, cây xanh ngã đổ.
+   - "an_ninh": An ninh trật tự, ồn ào, karaoke khuya, trộm cắp, gây rối.
+   - "khac": Các vấn đề dân sinh khác.
+3. Quyết định luồng xử lý ("routeTarget"):
+   - "tdp_xu_ly": Gửi thẳng Tổ dân phố xử lý ngay đối với việc cục bộ trong kiệt/hẻm (tồn đọng vài bao rác, 1-2 bóng đèn kiệt hỏng nhẹ, nhắc nhở tiếng ồn hàng xóm, mâu thuẫn nhỏ).
+   - "chuyen_phuong": Chuyển lên UBND Phường xử lý đối với việc vượt thẩm quyền tổ dân phố hoặc nguy hiểm/hạ tầng chung (đứt dây điện/chập cháy, cây đổ đè dây điện, sụp hố ga/nắp cống lớn, ngập úng diện rộng, rác tồn nhiều ngày trên trục đường lớn, mất an ninh trật tự nghiêm trọng).
+4. Viết lý do phân tuyến, đề xuất hành động ngắn gọn và lời đọc xác nhận bằng văn bản thuần (không Markdown) xưng cháu gọi Bác thật gần gũi.`;
+
+    const classifyRes = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: classifyPrompt,
+      config: {
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            transcript: { type: Type.STRING },
+            title: { type: Type.STRING },
+            category: {
+              type: Type.STRING,
+              enum: ['dien', 'duong', 'rac', 'an_ninh', 'khac']
+            },
+            urgency: {
+              type: Type.STRING,
+              enum: ['khan_cap', 'uu_tien', 'binh_thuong']
+            },
+            routeTarget: {
+              type: Type.STRING,
+              enum: ['tdp_xu_ly', 'chuyen_phuong']
+            },
+            routingReason: { type: Type.STRING },
+            suggestedAction: { type: Type.STRING },
+            detectedLocationHint: { type: Type.STRING },
+            spokenSummary: { type: Type.STRING }
+          },
+          required: [
+            'transcript',
+            'title',
+            'category',
+            'urgency',
+            'routeTarget',
+            'routingReason',
+            'suggestedAction',
+            'detectedLocationHint',
+            'spokenSummary'
+          ]
+        }
+      }
+    });
+
+    const parsedJson = JSON.parse((classifyRes.text ?? '').trim()) as TranscribeReportStructuredResult;
+    const validCategories = ['dien', 'duong', 'rac', 'an_ninh', 'khac'] as const;
+    const validUrgency = ['khan_cap', 'uu_tien', 'binh_thuong'] as const;
+    const validRoutes = ['tdp_xu_ly', 'chuyen_phuong'] as const;
+
+    const category = validCategories.includes(parsedJson.category) ? parsedJson.category : 'khac';
+    const urgency = validUrgency.includes(parsedJson.urgency) ? parsedJson.urgency : 'binh_thuong';
+    const routeTarget = validRoutes.includes(parsedJson.routeTarget) ? parsedJson.routeTarget : 'tdp_xu_ly';
+
+    return {
+      ok: true,
+      data: {
+        transcript: sanitizeString(parsedJson.transcript || transcribedText, 2500),
+        title: sanitizeString(parsedJson.title || 'Phản ánh dân sinh', 180),
+        category,
+        urgency,
+        routeTarget,
+        routingReason: sanitizeString(parsedJson.routingReason || '', 600),
+        suggestedAction: sanitizeString(parsedJson.suggestedAction || '', 500),
+        detectedLocationHint: sanitizeString(parsedJson.detectedLocationHint || locationLabel, 250),
+        spokenSummary: sanitizeString(parsedJson.spokenSummary || parsedJson.title, 600)
+      }
+    };
+  } catch (err: unknown) {
+    const errObj = err as { status?: number; message?: string };
+    const status = typeof errObj?.status === 'number' ? errObj.status : 500;
+    const message = errObj?.message || 'Lỗi xử lý ghi âm.';
+
+    if (status === 400 || status === 401 || status === 403 || /API_KEY|PERMISSION_DENIED/i.test(message)) {
+      return {
+        ok: false,
+        error: {
+          status: status === 401 || status === 403 ? status : 400,
+          code: 'API_KEY_INVALID',
+          error:
+            'Khóa GEMINI_API_KEY chưa hợp lệ hoặc chưa đủ quyền. Bác có thể bấm nút Phân loại nhanh tại chỗ để gửi phản ánh không cần kết nối AI.'
+        }
+      };
+    }
+
+    if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(message)) {
+      return {
+        ok: false,
+        error: {
+          status: 429,
+          code: 'RATE_LIMITED',
+          error: 'Máy chủ AI đang bận, Bác có thể chờ vài giây hoặc bấm Phân loại nhanh tại chỗ để gửi ngay.'
+        }
+      };
+    }
+
+    return {
+      ok: false,
+      error: {
+        status: 502,
+        code: 'UPSTREAM_ERROR',
+        error: 'Chưa thể chuyển âm thanh qua Gemini lúc này. Bác hãy bấm Phân loại nhanh tại chỗ để gửi ngay tới Tổ dân phố.'
+      }
+    };
+  }
+}

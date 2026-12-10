@@ -1,27 +1,29 @@
 import React, { useState } from 'react';
-import { 
-  Building2, 
-  MapPin, 
-  Volume2, 
-  VolumeX, 
-  Eye, 
-  Settings, 
-  Home, 
-  Layers, 
-  Tv, 
+import {
+  Building2,
+  MapPin,
+  Volume2,
+  VolumeX,
+  Eye,
+  Home,
+  Layers,
+  Tv,
   ChevronDown,
-  Check
+  Check,
+  ClipboardCheck,
+  Users,
+  Radio
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AIAssistantIcon } from './AIAssistantIcon';
 import { getDialectConfig } from '../data/regionalDialects';
 
 export const Navbar: React.FC = () => {
-  const { 
-    wards, 
-    selectedWardId, 
-    setSelectedWardId, 
-    currentScreen, 
+  const {
+    wards,
+    selectedWardId,
+    setSelectedWardId,
+    currentScreen,
     setCurrentScreen,
     accessibility,
     setTextScale,
@@ -33,7 +35,7 @@ export const Navbar: React.FC = () => {
   } = useApp();
 
   const [isWardDropdownOpen, setIsWardDropdownOpen] = useState(false);
-  const currentWard = wards.find(w => w.id === selectedWardId) || wards[0];
+  const currentWard = wards.find((w) => w.id === selectedWardId) || wards[0];
 
   const handleTestAudio = () => {
     if (isSpeaking) {
@@ -47,19 +49,17 @@ export const Navbar: React.FC = () => {
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
       <div className="max-w-7xl mx-auto px-3 sm:px-5 h-12 flex items-center justify-between gap-2">
-        
         {/* Zone 1: Brand & Current Ward */}
         <div className="flex items-center gap-2 shrink-0 min-w-0">
           <button
-            onClick={() => setCurrentScreen('citizen_home')}
+            onClick={() => setCurrentScreen('standby')}
             className="flex items-center gap-2 text-left group cursor-pointer"
           >
-            {/* Vietnamese Emblem / Crest Badge */}
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-red-600 to-amber-600 flex items-center justify-center text-white shadow-xs ring-1 ring-red-100 shrink-0">
               <Building2 className="w-4 h-4 text-amber-200" />
             </div>
 
-            <div className="leading-none">
+            <div className="leading-none hidden sm:block">
               <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 block">
                 {currentWard.name}
               </span>
@@ -77,12 +77,12 @@ export const Navbar: React.FC = () => {
               title="Đổi Phường/Xã"
             >
               <MapPin className="w-3 h-3 text-red-600 shrink-0" />
-              <span className="max-w-[100px] truncate">{currentWard.name}</span>
+              <span className="max-w-[96px] truncate">{currentWard.name}</span>
               <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
             </button>
 
             {isWardDropdownOpen && (
-              <div 
+              <div
                 className="absolute left-0 mt-1.5 w-60 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 animate-fade-in"
                 onMouseLeave={() => setIsWardDropdownOpen(false)}
               >
@@ -115,44 +115,69 @@ export const Navbar: React.FC = () => {
         </div>
 
         {/* Zone 2: Navigation Links (Compact single-line text links) */}
-        <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-xs font-semibold text-slate-600 shrink-0">
+        <nav className="hidden lg:flex items-center gap-3 xl:gap-4 text-xs font-semibold text-slate-600 shrink-0">
+          <button
+            onClick={() => setCurrentScreen('precheck_guide')}
+            className={`flex items-center gap-1 py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              currentScreen === 'precheck_guide' ? 'text-red-700 font-bold border-b-2 border-red-700' : 'hover:text-slate-900'
+            }`}
+          >
+            <ClipboardCheck className="w-3.5 h-3.5" />
+            <span>Kiểm tra giấy tờ</span>
+          </button>
+
+          <button
+            onClick={() => setCurrentScreen('tdp_connect')}
+            className={`flex items-center gap-1 py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              currentScreen === 'tdp_connect' ? 'text-red-700 font-bold border-b-2 border-red-700' : 'hover:text-slate-900'
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>Gọi Tổ dân phố</span>
+          </button>
+
+          <button
+            onClick={() => setCurrentScreen('civic_report')}
+            className={`flex items-center gap-1 py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              currentScreen === 'civic_report' ? 'text-red-700 font-bold border-b-2 border-red-700' : 'hover:text-slate-900'
+            }`}
+          >
+            <Radio className="w-3.5 h-3.5" />
+            <span>Phản ánh &amp; Bản đồ</span>
+          </button>
+
           <button
             onClick={() => setCurrentScreen('citizen_home')}
-            className={`flex items-center gap-1 py-1 transition-colors whitespace-nowrap cursor-pointer ${
+            className={`flex items-center gap-1 py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               currentScreen === 'citizen_home' ? 'text-red-700 font-bold border-b-2 border-red-700' : 'hover:text-slate-900'
             }`}
           >
             <Home className="w-3.5 h-3.5" />
-            Tra cứu dịch vụ
+            <span>Danh mục</span>
           </button>
 
           <button
             onClick={() => setCurrentScreen('mindmap_view')}
-            className={`flex items-center gap-1 py-1 transition-colors whitespace-nowrap cursor-pointer ${
+            className={`flex items-center gap-1 py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               currentScreen === 'mindmap_view' ? 'text-red-700 font-bold border-b-2 border-red-700' : 'hover:text-slate-900'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            Sơ đồ các ô và cán bộ
+            <span>Sơ đồ ô</span>
           </button>
 
           <button
             onClick={() => setCurrentScreen('standby')}
-            className={`flex items-center gap-1 py-1 transition-colors whitespace-nowrap cursor-pointer ${
-              currentScreen === 'standby' ? 'text-red-700 font-bold border-b-2 border-red-700' : 'hover:text-slate-900'
-            }`}
+            className="flex items-center gap-1 py-1 transition-colors whitespace-nowrap shrink-0 hover:text-slate-900 cursor-pointer"
           >
             <Tv className="w-3.5 h-3.5" />
-            Màn hình chờ Kiosk
+            <span>1 chạm</span>
           </button>
         </nav>
 
-        {/* Zone 3: Senior Citizen Accessibility Controls & Voice */}
+        {/* Zone 3: Accessibility & Voice */}
         <div className="flex items-center gap-1.5 shrink-0">
-          
-          {/* Text Size Adjuster for Elderly */}
           <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
-            <span className="text-[10px] font-bold text-slate-500 px-1 hidden xl:inline">Cỡ chữ:</span>
             <button
               onClick={() => setTextScale('normal')}
               className={`px-1.5 py-0.5 text-[11px] font-bold rounded-md transition-colors cursor-pointer ${
@@ -188,7 +213,6 @@ export const Navbar: React.FC = () => {
             </button>
           </div>
 
-          {/* High Contrast Mode Toggle */}
           <button
             onClick={() => setHighContrast(!accessibility.highContrast)}
             className={`px-2 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors border cursor-pointer ${
@@ -199,26 +223,22 @@ export const Navbar: React.FC = () => {
             title="Bật/Tắt chế độ tương phản cao"
           >
             <Eye className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">Tương phản</span>
           </button>
 
-          {/* Interactive AI Assistant Robot Launch Button */}
           <button
-            onClick={openAIAssistant}
-            className="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 shadow-xs bg-gradient-to-r from-[#be111a] to-[#990e15] hover:from-red-600 hover:to-[#be111a] text-white transition-all active:scale-95 cursor-pointer ring-1 ring-red-100 whitespace-nowrap"
-            title="Mở Trợ lý AI Một Cửa - Hướng dẫn thủ tục bằng giọng nói"
+            onClick={() => openAIAssistant(undefined, true)}
+            className="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 shadow-xs bg-gradient-to-r from-[#be111a] to-[#990e15] hover:from-red-600 hover:to-[#be111a] text-white transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+            title="Mở Trợ lý AI Giọng nói"
           >
             <AIAssistantIcon className="w-3.5 h-3.5 text-white" />
             <span className="hidden sm:inline">Trợ lý AI</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
           </button>
 
-          {/* Voice Prompt Play/Stop */}
           <button
             onClick={handleTestAudio}
             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 shadow-xs transition-colors cursor-pointer whitespace-nowrap ${
               isSpeaking
-                ? 'bg-red-600 text-white animate-pulse'
+                ? 'bg-red-600 text-white'
                 : 'bg-emerald-600 hover:bg-emerald-700 text-white'
             }`}
             title={isSpeaking ? 'Dừng đọc giọng nói' : 'Thử giọng nói hướng dẫn'}
@@ -226,7 +246,7 @@ export const Navbar: React.FC = () => {
             {isSpeaking ? (
               <>
                 <VolumeX className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Dừng đọc</span>
+                <span className="hidden sm:inline">Dừng</span>
               </>
             ) : (
               <>
@@ -236,7 +256,6 @@ export const Navbar: React.FC = () => {
             )}
           </button>
         </div>
-
       </div>
     </header>
   );
