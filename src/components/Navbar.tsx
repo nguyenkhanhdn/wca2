@@ -16,7 +16,8 @@ import {
   Siren,
   BellRing,
   Menu,
-  X
+  X,
+  HeartHandshake
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AIAssistantIcon } from './AIAssistantIcon';
@@ -63,7 +64,7 @@ export const Navbar: React.FC = () => {
     },
     {
       id: 'tdp_connect' as const,
-      label: 'Tổ dân phố',
+      label: 'Tổ DP',
       fullLabel: 'Gọi Tổ dân phố',
       icon: Users
     },
@@ -72,6 +73,12 @@ export const Navbar: React.FC = () => {
       label: 'Phản ánh',
       fullLabel: 'Phản ánh & Bản đồ',
       icon: Radio
+    },
+    {
+      id: 'community_rise' as const,
+      label: 'Chung tay',
+      fullLabel: 'Chung tay vươn lên',
+      icon: HeartHandshake
     },
     {
       id: 'citizen_home' as const,
@@ -89,7 +96,8 @@ export const Navbar: React.FC = () => {
       id: 'standby' as const,
       label: '1 chạm',
       fullLabel: 'Màn hình chờ 1 chạm',
-      icon: Tv
+      icon: Tv,
+      hideOnXl: true
     }
   ];
 
@@ -166,7 +174,7 @@ export const Navbar: React.FC = () => {
         </div>
 
         {/* Zone 2: Navigation Links (Fits comfortably on >= xl without overflowing) */}
-        <nav className="hidden xl:flex items-center gap-2.5 2xl:gap-3.5 text-xs font-semibold text-slate-600 min-w-0">
+        <nav className="hidden xl:flex items-center gap-2 2xl:gap-3 text-xs font-semibold text-slate-600 min-w-0">
           {navItems.map((item) => {
             const IconComp = item.icon;
             const isActive = currentScreen === item.id;
@@ -175,7 +183,7 @@ export const Navbar: React.FC = () => {
                 key={item.id}
                 onClick={() => setCurrentScreen(item.id)}
                 title={item.fullLabel}
-                className={`flex items-center gap-1 py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`${item.hideOnXl ? 'hidden 2xl:flex' : 'flex'} items-center gap-1 py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive ? 'text-red-700 font-bold border-b-2 border-red-700' : 'hover:text-slate-900'
                 }`}
               >

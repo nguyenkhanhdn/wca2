@@ -7,13 +7,15 @@ import {
   Construction,
   Trash2,
   ShieldAlert,
-  HelpCircle
+  HelpCircle,
+  Home
 } from 'lucide-react';
 import {
   Ward,
   ResidentialGroup,
   CivicIssueReport,
-  CivicIssueCategory
+  CivicIssueCategory,
+  HouseholdRecord
 } from '../types';
 import { getWardMapConfig, CATEGORY_LABELS } from '../data/residentialData';
 
@@ -21,13 +23,17 @@ interface WardDigitalMapProps {
   ward: Ward;
   groups: ResidentialGroup[];
   reports?: CivicIssueReport[];
+  households?: HouseholdRecord[];
   selectedPin?: { x: number; y: number } | null;
   selectedGroupId?: string | null;
+  selectedHouseholdId?: string | null;
   focusedReportId?: string | null;
+  routeFromPoint?: { x: number; y: number; label?: string } | null;
   interactivePinMode?: boolean;
   onSelectMapPoint?: (x: number, y: number, lat: number, lng: number) => void;
   onSelectGroup?: (group: ResidentialGroup) => void;
   onSelectReport?: (report: CivicIssueReport) => void;
+  onSelectHousehold?: (household: HouseholdRecord) => void;
   heightClass?: string;
 }
 
@@ -58,15 +64,20 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
   ward,
   groups,
   reports = [],
+  households = [],
   selectedPin,
   selectedGroupId,
+  selectedHouseholdId,
   focusedReportId,
+  routeFromPoint,
   interactivePinMode = false,
   onSelectMapPoint,
   onSelectGroup,
   onSelectReport,
+  onSelectHousehold,
   heightClass = 'h-[360px] sm:h-[420px]'
 }) => {
+  const activeHousehold = households.find((h) => h.id === selectedHouseholdId);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const config = getWardMapConfig(ward.id);
 
@@ -155,6 +166,24 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
               />
             </g>
           ))}
+
+          {/* Directional Route Line to Selected Household */}
+          {routeFromPoint && activeHousehold && (
+            <g>
+              <line
+                x1={routeFromPoint.x}
+                y1={routeFromPoint.y}
+                x2={activeHousehold.mapX}
+                y2={activeHousehold.mapY}
+                stroke="#0284c7"
+                strokeWidth="1.6"
+                strokeDasharray="2.5 1.8"
+                strokeLinecap="round"
+              />
+              <circle cx={routeFromPoint.x} cy={routeFromPoint.y} r="1.8" fill="#0284c7" />
+              <circle cx={activeHousehold.mapX} cy={activeHousehold.mapY} r="2.2" fill="#be111a" />
+            </g>
+          )}
         </svg>
 
         {/* Road name labels */}
@@ -279,6 +308,41 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
               {isFocused && (
                 <span className="mt-1 px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold max-w-[180px] truncate shadow-md">
                   {rep.title}
+                </span>
+              )}
+            </button>
+          );
+        })}
+
+        {/* Household Pins (when inspecting households in a Tổ) */}
+        {households.map((hh) => {
+          const isSelectedHh = hh.id === selectedHouseholdId;
+          return (
+            <button
+              key={hh.id}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectHousehold?.(hh);
+              }}
+              style={{ left: `${hh.mapX}%`, top: `${hh.mapY}%` }}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 z-30 flex flex-col items-center cursor-pointer transition-transform ${
+                isSelectedHh ? 'scale-115 z-40' : 'hover:scale-105'
+              }`}
+              title={`${hh.headOfHousehold} · ${hh.address}`}
+            >
+              <div
+                className={`w-7 h-7 rounded-xl flex items-center justify-center shadow-md border-2 ${
+                  isSelectedHh
+                    ? 'bg-[#be111a] border-amber-300 text-white ring-3 ring-amber-400/50'
+                    : 'bg-sky-700 border-white text-white'
+                }`}
+              >
+                <Home className="w-3.5 h-3.5" />
+              </div>
+              {isSelectedHh && (
+                <span className="mt-0.5 px-2 py-0.5 rounded bg-[#be111a] text-white text-[10px] font-black max-w-[170px] truncate shadow-md">
+                  {hh.headOfHousehold}
                 </span>
               )}
             </button>

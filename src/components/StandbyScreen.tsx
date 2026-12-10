@@ -14,7 +14,9 @@ import {
   Layers,
   Siren,
   BellRing,
-  Search
+  Search,
+  HeartHandshake,
+  Home
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import kioskHeroIllustration from '../assets/images/kiosk_hero_illustration_1795352996100.jpg';
@@ -64,7 +66,8 @@ export const StandbyScreen: React.FC = () => {
     unreadWardNotificationCount,
     setIsNotificationDrawerOpen,
     currentWardSosAlerts,
-    openSosScreen
+    openSosScreen,
+    openCommunityScreen
   } = useApp();
 
   const topUrgentNotice = activeWardUrgentNotifications[0] || null;
@@ -318,15 +321,33 @@ export const StandbyScreen: React.FC = () => {
           </button>
         </section>
 
-        {/* Secondary Compact Links for Catalog & Counter Map */}
-        <section className="flex flex-wrap items-center justify-center gap-2.5">
+        {/* Secondary Compact Links for Community Rise, Household Routing, Catalog & Counter Map */}
+        <section className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+          <button
+            type="button"
+            onClick={() => openCommunityScreen('actions')}
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#be111a] to-[#9b0e15] hover:from-[#9b0e15] hover:to-[#7f0b11] text-white border border-amber-300 shadow-xs font-black text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
+          >
+            <HeartHandshake className="w-4 h-4 text-amber-300" />
+            <span>Chung tay vươn lên · Học nghề &amp; Hỗ trợ</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openCommunityScreen('households')}
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white border border-sky-800 shadow-xs font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
+          >
+            <Home className="w-4 h-4 text-amber-200" />
+            <span>Hộ gia đình theo Tổ &amp; Chỉ đường</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setCurrentScreen('citizen_home')}
             className="min-h-[40px] px-4 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-900 border border-slate-300 shadow-xs font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
           >
             <LayoutGrid className="w-4 h-4 text-[#be111a]" />
-            <span>Xem toàn bộ danh mục thủ tục hành chính</span>
+            <span>Danh mục thủ tục</span>
           </button>
 
           <button
@@ -335,20 +356,20 @@ export const StandbyScreen: React.FC = () => {
             className="min-h-[40px] px-4 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-900 border border-slate-300 shadow-xs font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
           >
             <Layers className="w-4 h-4 text-emerald-700" />
-            <span>Sơ đồ 8 Ô &amp; Cán bộ tiếp nhận</span>
+            <span>Sơ đồ 8 Ô &amp; Cán bộ</span>
           </button>
 
           <button
             type="button"
             onClick={() =>
               readText(
-                `Kính chào Bác! Trên màn hình có 4 ô lớn: Hỏi trợ lý bằng giọng nói, Kiểm tra giấy tờ và in phiếu chữ to, Gọi Tổ trưởng tổ dân phố, và Ghi âm phản ánh khu dân cư. Phía dưới còn có nút SOS khẩn cấp và thông báo từ Tổ dân phố.`
+                `Kính chào Bác! Trên màn hình có 4 ô lớn: Hỏi trợ lý bằng giọng nói, Kiểm tra giấy tờ và in phiếu chữ to, Gọi Tổ trưởng tổ dân phố, và Ghi âm phản ánh khu dân cư. Phía dưới còn có nút SOS khẩn cấp, Thông báo từ Tổ dân phố và mục Chung tay vươn lên để đăng ký học nghề, hỗ trợ hoặc xem hộ gia đình theo tổ.`
               )
             }
             className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
           >
             <Volume2 className="w-4 h-4" />
-            <span>Nghe hướng dẫn màn hình này</span>
+            <span>Nghe hướng dẫn</span>
           </button>
         </section>
       </main>

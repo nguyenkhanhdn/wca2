@@ -22,7 +22,8 @@ import {
   LogOut,
   Users,
   Radio,
-  Siren
+  Siren,
+  HeartHandshake
 } from 'lucide-react';
 import { useApp, sanitizeServiceNationalPortalUrl } from '../context/AppContext';
 import {
@@ -38,6 +39,7 @@ import { DIALECT_PROFILES } from '../data/regionalDialects';
 import { ResidentialGroupManager } from './ResidentialGroupManager';
 import { AdminSosAndAlertsManager } from './AdminSosAndAlertsManager';
 import { AdminLogsTablesPanel } from './AdminLogsTablesPanel';
+import { AdminCommunityManager } from './AdminCommunityManager';
 
 export const AdminPanel: React.FC = () => {
   const {
@@ -71,6 +73,8 @@ export const AdminPanel: React.FC = () => {
     currentWardTdpRequests,
     currentWardCivicReports,
     currentWardSosAlerts,
+    currentWardHouseholds,
+    currentWardCommunitySubmissions,
     residentialGroups,
     addResidentialGroup,
     updateResidentialGroup,
@@ -369,6 +373,21 @@ export const AdminPanel: React.FC = () => {
           >
             <Radio className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>Phản ánh &amp; Hỗ trợ TDP ({currentWardCivicReports.length + currentWardTdpRequests.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('community')}
+            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'community'
+                ? 'bg-slate-100 text-slate-900'
+                : 'text-slate-200 hover:text-white hover:bg-black/20'
+            }`}
+          >
+            <HeartHandshake className="w-3.5 h-3.5 text-pink-300 shrink-0" />
+            <span>
+              Chung tay &amp; Hộ dân ({currentWardHouseholds.length} hộ ·{' '}
+              {currentWardCommunitySubmissions.filter((s) => s.status !== 'da_hoan_thanh').length} chờ)
+            </span>
           </button>
 
           <button
@@ -705,7 +724,10 @@ export const AdminPanel: React.FC = () => {
         {/* TAB 6: CIVIC REPORTS & TDP DISPATCH LOG TABLES */}
         {activeTab === 'reports' && <AdminLogsTablesPanel />}
 
-        {/* TAB 6: BACKUP & RESTORE */}
+        {/* TAB 7: COMMUNITY RISE, HOUSEHOLDS BY TỔ & WOMEN'S UNION PROGRAMS */}
+        {activeTab === 'community' && <AdminCommunityManager />}
+
+        {/* TAB 8: BACKUP & RESTORE */}
         {activeTab === 'backup' && (
           <div className="max-w-3xl mx-auto space-y-6">
             

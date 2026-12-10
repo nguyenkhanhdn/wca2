@@ -15,6 +15,7 @@ import { TdpConnectScreen } from './components/TdpConnectScreen';
 import { CivicReportScreen } from './components/CivicReportScreen';
 import { EmergencySosScreen } from './components/EmergencySosScreen';
 import { UrgentNotificationCenter } from './components/UrgentNotificationCenter';
+import { CommunityRiseScreen } from './components/CommunityRiseScreen';
 import { AdminPanel } from './components/AdminPanel';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { AIAssistantFloatingButton } from './components/AIAssistantFloatingButton';
@@ -96,6 +97,7 @@ const AppContent: React.FC = () => {
           {currentScreen === 'tdp_connect' && <TdpConnectScreen />}
           {currentScreen === 'civic_report' && <CivicReportScreen />}
           {currentScreen === 'sos_emergency' && <EmergencySosScreen />}
+          {currentScreen === 'community_rise' && <CommunityRiseScreen />}
           {currentScreen === 'admin' && <AdminPanel />}
         </main>
 

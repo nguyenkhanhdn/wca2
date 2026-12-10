@@ -11,7 +11,12 @@ import {
   CivicIssueStatus,
   SosAlert,
   SosStatus,
-  UrgentNotification
+  UrgentNotification,
+  HouseholdRecord,
+  HouseholdVisitLog,
+  CommunityProgram,
+  CommunitySubmission,
+  CommunitySubmissionStatus
 } from '../types';
 import { 
   INITIAL_WARDS, 
@@ -26,6 +31,12 @@ import {
   INITIAL_URGENT_NOTIFICATIONS,
   SOS_STATUS_LABELS
 } from '../data/residentialData';
+import {
+  INITIAL_HOUSEHOLDS,
+  INITIAL_COMMUNITY_PROGRAMS,
+  INITIAL_COMMUNITY_SUBMISSIONS,
+  COMMUNITY_SUBMISSION_STATUS_LABELS
+} from '../data/communityData';
 import { speakText, stopSpeaking } from '../utils/speech';
 
 export type ScreenType =
@@ -37,9 +48,18 @@ export type ScreenType =
   | 'precheck_guide'
   | 'tdp_connect'
   | 'civic_report'
-  | 'sos_emergency';
+  | 'sos_emergency'
+  | 'community_rise';
 
-export type AdminTabType = 'services' | 'counters' | 'wards' | 'groups' | 'reports' | 'sos_alerts' | 'backup';
+export type AdminTabType =
+  | 'services'
+  | 'counters'
+  | 'wards'
+  | 'groups'
+  | 'sos_alerts'
+  | 'reports'
+  | 'community'
+  | 'backup';
 
 interface AppContextType {
   wards: Ward[];
@@ -184,6 +204,24 @@ interface AppContextType {
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
 
+  // Community Rise (Chung tay vươn lên) & Household Registry by TDP
+  households: HouseholdRecord[];
+  communityPrograms: CommunityProgram[];
+  communitySubmissions: CommunitySubmission[];
+  communityFocusTab: 'actions' | 'households' | 'programs' | null;
+  openCommunityScreen: (tab?: 'actions' | 'households' | 'programs') => void;
+  clearCommunityFocusTab: () => void;
+  addHousehold: (hh: HouseholdRecord) => void;
+  updateHousehold: (hh: HouseholdRecord) => void;
+  deleteHousehold: (id: string) => void;
+  addHouseholdVisitLog: (householdId: string, log: HouseholdVisitLog) => void;
+  addCommunityProgram: (program: CommunityProgram) => void;
+  updateCommunityProgram: (program: CommunityProgram) => void;
+  deleteCommunityProgram: (id: string) => void;
+  addCommunitySubmission: (sub: CommunitySubmission) => void;
+  updateCommunitySubmissionStatus: (id: string, status: CommunitySubmissionStatus) => void;
+  deleteCommunitySubmission: (id: string) => void;
+
   resetToDefault: () => void;
   exportBackupJSON: () => string;
   importBackupJSON: (jsonStr: string) => boolean;
@@ -199,6 +237,9 @@ interface AppContextType {
   currentWardUrgentNotifications: UrgentNotification[];
   activeWardUrgentNotifications: UrgentNotification[];
   unreadWardNotificationCount: number;
+  currentWardHouseholds: HouseholdRecord[];
+  currentWardCommunityPrograms: CommunityProgram[];
+  currentWardCommunitySubmissions: CommunitySubmission[];
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -216,7 +257,10 @@ const STORAGE_KEYS = {
   CIVIC_REPORTS: 'dvc_sontra_civic_reports_v1',
   SOS_ALERTS: 'dvc_sontra_sos_alerts_v1',
   URGENT_NOTIFICATIONS: 'dvc_sontra_urgent_notifications_v1',
-  READ_NOTIFICATIONS: 'dvc_sontra_read_notifications_v1'
+  READ_NOTIFICATIONS: 'dvc_sontra_read_notifications_v1',
+  HOUSEHOLDS: 'dvc_sontra_households_v1',
+  COMMUNITY_PROGRAMS: 'dvc_sontra_community_programs_v1',
+  COMMUNITY_SUBMISSIONS: 'dvc_sontra_community_submissions_v1'
 };
 
 const CIVIC_STATUS_TEXT: Record<CivicIssueStatus, string> = {
@@ -560,6 +604,53 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [latestToastNotification, setLatestToastNotification] = useState<UrgentNotification | null>(null);
   const [sosFocusTrackingCode, setSosFocusTrackingCode] = useState<string | null>(null);
 
+  const [households, setHouseholds] = useState<HouseholdRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.HOUSEHOLDS);
+      if (saved) {
+        const parsed: HouseholdRecord[] = JSON.parse(saved);
+        const existingIds = new Set(parsed.map(h => h.id));
+        const missing = INITIAL_HOUSEHOLDS.filter(h => !existingIds.has(h.id));
+        return [...parsed, ...missing];
+      }
+      return INITIAL_HOUSEHOLDS;
+    } catch {
+      return INITIAL_HOUSEHOLDS;
+    }
+  });
+
+  const [communityPrograms, setCommunityPrograms] = useState<CommunityProgram[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.COMMUNITY_PROGRAMS);
+      if (saved) {
+        const parsed: CommunityProgram[] = JSON.parse(saved);
+        const existingIds = new Set(parsed.map(p => p.id));
+        const missing = INITIAL_COMMUNITY_PROGRAMS.filter(p => !existingIds.has(p.id));
+        return [...parsed, ...missing];
+      }
+      return INITIAL_COMMUNITY_PROGRAMS;
+    } catch {
+      return INITIAL_COMMUNITY_PROGRAMS;
+    }
+  });
+
+  const [communitySubmissions, setCommunitySubmissions] = useState<CommunitySubmission[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.COMMUNITY_SUBMISSIONS);
+      if (saved) {
+        const parsed: CommunitySubmission[] = JSON.parse(saved);
+        const existingIds = new Set(parsed.map(s => s.id));
+        const missing = INITIAL_COMMUNITY_SUBMISSIONS.filter(s => !existingIds.has(s.id));
+        return [...parsed, ...missing];
+      }
+      return INITIAL_COMMUNITY_SUBMISSIONS;
+    } catch {
+      return INITIAL_COMMUNITY_SUBMISSIONS;
+    }
+  });
+
+  const [communityFocusTab, setCommunityFocusTab] = useState<'actions' | 'households' | 'programs' | null>(null);
+
   const [currentScreen, setCurrentScreenState] = useState<ScreenType>('standby');
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
   const [isAdminLoginModalOpen, setIsAdminLoginModalOpen] = useState<boolean>(false);
@@ -604,6 +695,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const clearSosFocusTrackingCode = useCallback(() => {
     setSosFocusTrackingCode(null);
+  }, []);
+
+  const openCommunityScreen = useCallback((tab?: 'actions' | 'households' | 'programs') => {
+    stopSpeaking();
+    setIsSpeaking(false);
+    setActivePlayingText(null);
+    setCommunityFocusTab(tab || null);
+    setCurrentScreenState('community_rise');
+  }, []);
+
+  const clearCommunityFocusTab = useCallback(() => {
+    setCommunityFocusTab(null);
   }, []);
 
   const dismissToastNotification = useCallback(() => {
@@ -747,6 +850,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       localStorage.setItem(STORAGE_KEYS.SOS_ALERTS, JSON.stringify(sosAlerts));
       localStorage.setItem(STORAGE_KEYS.URGENT_NOTIFICATIONS, JSON.stringify(urgentNotifications));
       localStorage.setItem(STORAGE_KEYS.READ_NOTIFICATIONS, JSON.stringify(readNotificationIds));
+      localStorage.setItem(STORAGE_KEYS.HOUSEHOLDS, JSON.stringify(households));
+      localStorage.setItem(STORAGE_KEYS.COMMUNITY_PROGRAMS, JSON.stringify(communityPrograms));
+      localStorage.setItem(STORAGE_KEYS.COMMUNITY_SUBMISSIONS, JSON.stringify(communitySubmissions));
     } catch (e) {
       console.error('Failed to sync to localStorage:', e);
     }
@@ -763,7 +869,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     civicReports,
     sosAlerts,
     urgentNotifications,
-    readNotificationIds
+    readNotificationIds,
+    households,
+    communityPrograms,
+    communitySubmissions
   ]);
 
   // Apply HTML class for high-contrast and text scale
@@ -1179,6 +1288,112 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setReadNotificationIds(prev => Array.from(new Set([...prev, ...wardNotifIds])));
   };
 
+  // Households, Community Programs & Submissions CRUD
+  const addHousehold = (hh: HouseholdRecord) => {
+    setHouseholds(prev => [hh, ...prev]);
+  };
+
+  const updateHousehold = (hh: HouseholdRecord) => {
+    setHouseholds(prev => prev.map(item => (item.id === hh.id ? { ...hh, updatedAt: new Date().toISOString() } : item)));
+  };
+
+  const deleteHousehold = (id: string) => {
+    setHouseholds(prev => prev.filter(item => item.id !== id));
+  };
+
+  const addHouseholdVisitLog = (householdId: string, log: HouseholdVisitLog) => {
+    setHouseholds(prev =>
+      prev.map(hh =>
+        hh.id === householdId
+          ? {
+              ...hh,
+              updatedAt: log.visitedAt,
+              visitLogs: [log, ...hh.visitLogs]
+            }
+          : hh
+      )
+    );
+  };
+
+  const addCommunityProgram = (program: CommunityProgram) => {
+    setCommunityPrograms(prev => [program, ...prev]);
+  };
+
+  const updateCommunityProgram = (program: CommunityProgram) => {
+    setCommunityPrograms(prev => prev.map(p => (p.id === program.id ? program : p)));
+  };
+
+  const deleteCommunityProgram = (id: string) => {
+    setCommunityPrograms(prev => prev.filter(p => p.id !== id));
+  };
+
+  const addCommunitySubmission = (sub: CommunitySubmission) => {
+    const now = sub.createdAt || new Date().toISOString();
+    const withLog: CommunitySubmission = {
+      ...sub,
+      createdAt: now,
+      updatedAt: now,
+      statusLogs: sub.statusLogs?.length
+        ? sub.statusLogs
+        : [
+            {
+              status: sub.status,
+              label: COMMUNITY_SUBMISSION_STATUS_LABELS[sub.status] || 'Mới tiếp nhận',
+              timestamp: now,
+              note: sub.programTitle || sub.title
+            }
+          ]
+    };
+    setCommunitySubmissions(prev => [withLog, ...prev]);
+
+    if (sub.programId) {
+      setCommunityPrograms(prev =>
+        prev.map(prog =>
+          prog.id === sub.programId
+            ? { ...prog, slotsRegistered: Math.min(prog.slotsTotal, prog.slotsRegistered + 1) }
+            : prog
+        )
+      );
+    }
+  };
+
+  const updateCommunitySubmissionStatus = (id: string, status: CommunitySubmissionStatus) => {
+    const now = new Date().toISOString();
+    setCommunitySubmissions(prev =>
+      prev.map(item => {
+        if (item.id !== id) return item;
+        const baseLogs =
+          item.statusLogs && item.statusLogs.length > 0
+            ? item.statusLogs
+            : [
+                {
+                  status: item.status,
+                  label: COMMUNITY_SUBMISSION_STATUS_LABELS[item.status] || 'Mới tiếp nhận',
+                  timestamp: item.createdAt
+                }
+              ];
+        return {
+          ...item,
+          status,
+          updatedAt: now,
+          statusLogs: [
+            ...baseLogs,
+            {
+              status,
+              label: COMMUNITY_SUBMISSION_STATUS_LABELS[status] || status,
+              timestamp: now,
+              actor: 'Cán bộ Tổ / Chi hội Phụ nữ'
+            }
+          ]
+        };
+      })
+    );
+  };
+
+  const deleteCommunitySubmission = (id: string) => {
+    setCommunitySubmissions(prev => prev.filter(item => item.id !== id));
+  };
+
   // Reset to default data
   const resetToDefault = () => {
     if (window.confirm('Khôi phục toàn bộ danh mục dịch vụ và sơ đồ chuẩn? Mọi chỉnh sửa tùy biến sẽ được đưa về mặc định.')) {
@@ -1192,6 +1407,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setSosAlerts(INITIAL_SOS_ALERTS);
       setUrgentNotifications(INITIAL_URGENT_NOTIFICATIONS);
       setReadNotificationIds([]);
+      setHouseholds(INITIAL_HOUSEHOLDS);
+      setCommunityPrograms(INITIAL_COMMUNITY_PROGRAMS);
+      setCommunitySubmissions(INITIAL_COMMUNITY_SUBMISSIONS);
       setSelectedWardIdState('ward-sontra');
       setSelectedService(null);
       setSelectedCounter(null);
@@ -1278,6 +1496,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const unreadWardNotificationCount = activeWardUrgentNotifications.filter(
     n => !readNotificationIds.includes(n.id)
   ).length;
+  const currentWardHouseholds = households.filter(h => h.wardId === selectedWardId);
+  const currentWardCommunityPrograms = communityPrograms.filter(p => p.wardId === selectedWardId);
+  const currentWardCommunitySubmissions = communitySubmissions.filter(s => s.wardId === selectedWardId);
 
   return (
     <AppContext.Provider
@@ -1390,7 +1611,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         currentWardSosAlerts,
         currentWardUrgentNotifications,
         activeWardUrgentNotifications,
-        unreadWardNotificationCount
+        unreadWardNotificationCount,
+        households,
+        communityPrograms,
+        communitySubmissions,
+        communityFocusTab,
+        openCommunityScreen,
+        clearCommunityFocusTab,
+        addHousehold,
+        updateHousehold,
+        deleteHousehold,
+        addHouseholdVisitLog,
+        addCommunityProgram,
+        updateCommunityProgram,
+        deleteCommunityProgram,
+        addCommunitySubmission,
+        updateCommunitySubmissionStatus,
+        deleteCommunitySubmission,
+        currentWardHouseholds,
+        currentWardCommunityPrograms,
+        currentWardCommunitySubmissions
       }}
     >
       {children}

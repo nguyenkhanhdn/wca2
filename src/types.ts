@@ -277,3 +277,104 @@ export interface WardMapConfig {
   landmarks: WardMapLandmark[];
 }
 
+export type HouseholdPolicyCategory =
+  | 'gia_dinh_chinh_sach'
+  | 'ho_ngheo'
+  | 'ho_can_ngheo'
+  | 'nguoi_co_cong'
+  | 'phu_nu_kho_khan'
+  | 'nguoi_cao_tuoi_neo_don'
+  | 'ho_dan_thuong';
+
+export interface HouseholdVisitLog {
+  id: string;
+  visitedAt: string;
+  visitorUnit: string; // e.g. "Chi hội Phụ nữ Tổ 12 & Tổ trưởng"
+  purpose: string;
+  supportGiven?: string;
+  note?: string;
+}
+
+export interface HouseholdRecord {
+  id: string;
+  wardId: string;
+  groupId: string;
+  groupName: string;
+  houseCode: string;
+  headOfHousehold: string;
+  phone?: string;
+  address: string;
+  directionsHint: string;
+  memberCount: number;
+  femaleCount: number;
+  elderlyCount: number;
+  policyCategories: HouseholdPolicyCategory[];
+  womenAssociationMember?: boolean;
+  needsSupportTags: string[];
+  notes: string;
+  mapX: number;
+  mapY: number;
+  lat: number;
+  lng: number;
+  visitLogs: HouseholdVisitLog[];
+  updatedAt: string;
+}
+
+export type CommunityProgramCategory =
+  | 'day_nghe_phu_nu'
+  | 'ho_tro_sinh_ke'
+  | 'tham_hoi_chinh_sach'
+  | 'dao_tao_ky_nang_so'
+  | 'tuyen_dung_viec_lam';
+
+export interface CommunityProgram {
+  id: string;
+  wardId: string;
+  groupId?: string; // undefined = toàn phường
+  groupName?: string;
+  title: string;
+  category: CommunityProgramCategory;
+  organizer: string; // e.g. "Chi hội Phụ nữ Phường & Tổ 12"
+  schedule: string;
+  location: string;
+  targetAudience: string;
+  supportBenefits: string;
+  slotsTotal: number;
+  slotsRegistered: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export type CommunityActionType =
+  | 'hoc_nghe_ho_tro'
+  | 'de_nghi_giup'
+  | 'bao_nguoi_can_giup'
+  | 'dang_ky_tinh_nguyen'
+  | 'dong_gop'
+  | 'tuyen_dung';
+
+export type CommunitySubmissionStatus =
+  | 'moi_tiep_nhan'
+  | 'dang_ket_noi'
+  | 'da_hoan_thanh';
+
+export interface CommunitySubmission {
+  id: string;
+  wardId: string;
+  groupId?: string;
+  groupName?: string;
+  actionType: CommunityActionType;
+  programId?: string;
+  programTitle?: string;
+  applicantName: string;
+  applicantPhone?: string;
+  targetPersonName?: string; // Dùng cho "Báo người cần được quan tâm"
+  targetAddress?: string;
+  title: string;
+  details: string;
+  contributionOrJobMeta?: string; // Ví dụ: mức lương tuyển dụng hoặc vật phẩm đóng góp
+  status: CommunitySubmissionStatus;
+  createdAt: string;
+  updatedAt?: string;
+  statusLogs?: StatusLogEntry[];
+}
