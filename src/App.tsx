@@ -76,7 +76,7 @@ const AppContent: React.FC = () => {
     <>
       <div
         id="app-main-shell"
-        className={`min-h-screen flex flex-col bg-[#f4f6f9] text-slate-900 ${
+        className={`min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#f4f6f9] text-slate-900 ${
           sampleFormModalState || printableGuideState ? 'print:hidden' : ''
         }`}
       >
@@ -87,7 +87,7 @@ const AppContent: React.FC = () => {
         <UrgentNotificationCenter />
 
         {/* Screen Router */}
-        <main className="flex-1">
+        <main className="flex-1 min-w-0">
           {currentScreen === 'standby' && <StandbyScreen />}
           {currentScreen === 'citizen_home' && <CitizenHome />}
           {currentScreen === 'service_detail' && <ServiceDetailScreen />}

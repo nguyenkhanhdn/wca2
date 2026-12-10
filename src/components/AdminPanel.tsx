@@ -244,22 +244,22 @@ export const AdminPanel: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f6f9] pb-20">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#f4f6f9] pb-20">
       
       {/* Top Header (Màu đỏ cờ chuẩn Cổng TTĐT Chính phủ #be111a) */}
       <div className="bg-gradient-to-r from-[#9b0e15] via-[#be111a] to-[#9b0e15] text-white border-b-4 border-[#ca8a04] sticky top-12 z-30 shadow-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setCurrentScreen('citizen_home')}
-              className="p-2 rounded-xl bg-black/20 hover:bg-black/30 text-white transition-colors"
+              className="p-2 rounded-xl bg-black/20 hover:bg-black/30 text-white transition-colors shrink-0"
               title="Quay lại Kiosk công dân"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
                   Hệ Thống Quản Trị CMS Cổng DVC
                 </span>
@@ -267,17 +267,17 @@ export const AdminPanel: React.FC = () => {
                   {selectedWard.name} ({selectedWard.city})
                 </span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                Quản lý Danh mục Phường, Sơ đồ Ô & Dịch vụ công
+              <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight truncate">
+                Quản lý Danh mục Phường, Sơ đồ Ô &amp; Dịch vụ công
               </h1>
             </div>
           </div>
 
           {/* Quick Return to Kiosk button & Logout */}
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
             <button
               onClick={() => setCurrentScreen('citizen_home')}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm shadow-md transition-colors"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm shadow-md transition-colors whitespace-nowrap"
             >
               <span>Về Kiosk Công dân</span>
             </button>
@@ -285,7 +285,7 @@ export const AdminPanel: React.FC = () => {
               onClick={() => {
                 logoutAdmin();
               }}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/30 hover:bg-black/50 text-white font-bold text-xs sm:text-sm border border-white/20 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/30 hover:bg-black/50 text-white font-bold text-xs sm:text-sm border border-white/20 transition-colors whitespace-nowrap"
               title="Đăng xuất tài khoản quản trị"
             >
               <LogOut className="w-4 h-4 text-amber-300" />
@@ -295,65 +295,65 @@ export const AdminPanel: React.FC = () => {
 
         </div>
 
-        {/* Tab Navigation */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex gap-1 border-t border-slate-800/80 pt-2 overflow-x-auto">
+        {/* Tab Navigation (Wrapped cleanly across available width — no horizontal scrollbar) */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap gap-1.5 border-t border-slate-800/80 pt-2">
           <button
             onClick={() => setActiveTab('services')}
-            className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-2 shrink-0 ${
+            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'services'
                 ? 'bg-slate-100 text-slate-900'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
-            <FileText className="w-4 h-4 text-red-600" />
-            <span>Danh mục Dịch vụ công ({currentWardServices.length})</span>
+            <FileText className="w-3.5 h-3.5 text-red-500 shrink-0" />
+            <span>Dịch vụ công ({currentWardServices.length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('counters')}
-            className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-2 shrink-0 ${
+            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'counters'
                 ? 'bg-slate-100 text-slate-900'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
-            <Layers className="w-4 h-4 text-blue-600" />
-            <span>Sơ đồ các Ô & Cán bộ ({currentWardCounters.length})</span>
+            <Layers className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+            <span>Sơ đồ Ô &amp; Cán bộ ({currentWardCounters.length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('wards')}
-            className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-2 shrink-0 ${
+            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'wards'
                 ? 'bg-slate-100 text-slate-900'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
-            <Building2 className="w-4 h-4 text-emerald-600" />
-            <span>Danh mục Phường / Xã ({wards.length})</span>
+            <Building2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+            <span>Phường / Xã ({wards.length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('groups')}
-            className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-2 shrink-0 ${
+            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'groups'
                 ? 'bg-slate-100 text-slate-900'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
-            <Users className="w-4 h-4 text-sky-500" />
-            <span>Tổ trưởng &amp; Tổ CNSCĐ ({currentWardGroups.length})</span>
+            <Users className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <span>Tổ trưởng &amp; CNSCĐ ({currentWardGroups.length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('sos_alerts')}
-            className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-2 shrink-0 ${
+            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'sos_alerts'
                 ? 'bg-slate-100 text-slate-900'
-                : 'text-slate-200 hover:text-white hover:bg-slate-800'
+                : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
-            <Siren className="w-4 h-4 text-red-400" />
+            <Siren className="w-3.5 h-3.5 text-red-400 shrink-0" />
             <span>
               Điều phối SOS &amp; Cảnh báo ({currentWardSosAlerts.filter((a) => a.status !== 'da_xu_ly').length})
             </span>
@@ -361,32 +361,32 @@ export const AdminPanel: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('reports')}
-            className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-2 shrink-0 ${
+            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'reports'
                 ? 'bg-slate-100 text-slate-900'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
-            <Radio className="w-4 h-4 text-amber-400" />
+            <Radio className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>Phản ánh &amp; Hỗ trợ TDP ({currentWardCivicReports.length + currentWardTdpRequests.length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('backup')}
-            className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-2 shrink-0 ${
+            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'backup'
                 ? 'bg-slate-100 text-slate-900'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
-            <Download className="w-4 h-4 text-amber-500" />
-            <span>Sao lưu & Khôi phục dữ liệu</span>
+            <Download className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>Sao lưu dữ liệu</span>
           </button>
         </div>
       </div>
 
       {/* Main Tab View */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 min-w-0">
         
         {/* TAB 1: SERVICES MANAGEMENT */}
         {activeTab === 'services' && (
