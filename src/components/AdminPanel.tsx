@@ -701,7 +701,7 @@ export const AdminPanel: React.FC = () => {
               <div className="space-y-3">
                 {currentWardCivicReports.map(rep => (
                   <div key={rep.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div className="space-y-1 flex-1">
+                    <div className="space-y-1.5 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                         <span className="text-slate-700">{CATEGORY_LABELS[rep.category]}</span>
                         <span>·</span>
@@ -710,9 +710,26 @@ export const AdminPanel: React.FC = () => {
                         </span>
                         <span>·</span>
                         <span className="text-slate-500">{rep.locationLabel}</span>
+                        {rep.lat && rep.lng && (
+                          <span className="font-mono text-[11px] text-slate-400">
+                            ({rep.lat}, {rep.lng})
+                          </span>
+                        )}
                       </div>
                       <h3 className="text-sm font-black text-slate-900">{rep.title}</h3>
                       <p className="text-xs text-slate-600">{rep.transcript}</p>
+                      {rep.photoDataUrls && rep.photoDataUrls.length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {rep.photoDataUrls.map((src, idx) => (
+                            <img
+                              key={idx}
+                              src={src}
+                              alt={`Ảnh phản ánh ${idx + 1}`}
+                              className="w-24 h-16 object-cover rounded-xl border border-slate-300"
+                            />
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <select

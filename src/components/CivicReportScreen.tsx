@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Mic,
   Square,
@@ -19,13 +19,18 @@ import {
   Zap,
   Construction,
   ShieldAlert,
-  HelpCircle
+  HelpCircle,
+  Camera,
+  ImagePlus,
+  Search,
+  X
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   CivicIssueReport,
   CivicIssueCategory,
-  CivicIssueRoute
+  CivicIssueRoute,
+  CivicIssueLocationMode
 } from '../types';
 import {
   CATEGORY_LABELS,
@@ -37,6 +42,11 @@ import {
 } from '../data/residentialData';
 import { WardDigitalMap } from './WardDigitalMap';
 import { VoiceRecognizer } from '../utils/speech';
+import {
+  compressImageFileToDataUrl,
+  geocodeAddressInWard,
+  mapLatLngToWardPin
+} from '../utils/civicLocationAndMedia';
 
 const QUICK_SCENARIO_SAMPLES = [
   'Kiệt 14 trước nhà văn hóa tổ dân phố bị tắt 2 bóng đèn đường tối om mấy ngày nay.',
@@ -44,6 +54,12 @@ const QUICK_SCENARIO_SAMPLES = [
   'Ngã ba đường chính bị sụp nắp hố ga cống thoát nước, xe chạy qua rất nguy hiểm.',
   'Cành cây gãy sà xuống dây điện hạ thế ngoài đường lớn, sợ chập cháy.'
 ];
+
+const LOCATION_MODE_LABELS: Record<CivicIssueLocationMode, string> = {
+  current_gps: 'Vị trí đang đứng (GPS)',
+  address_lookup: 'Dò theo địa chỉ nhập',
+  map_pin: 'Chọn trên bản đồ'
+};
 
 function getCategoryIcon(category: CivicIssueCategory) {
   switch (category) {
@@ -77,25 +93,42 @@ export const CivicReportScreen: React.FC = () => {
     isSpeaking
   } = useApp();
 
-  const defaultPin = currentWardGroups[0]
-    ? { x: currentWardGroups[0].mapX, y: currentWardGroups[0].mapY }
+  const activeGroups = currentWardGroups.filter((g) => g.isActive !== false);
+  const wardGroups = activeGroups.length > 0 ? activeGroups : currentWardGroups;
+  const wardMapConfig = getWardMapConfig(selectedWard.id);
+
+  const defaultPin = wardGroups[0]
+    ? { x: wardGroups[0].mapX, y: wardGroups[0].mapY }
     : { x: 46, y: 46 };
 
+  // Recording & text states
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [audioDataUrl, setAudioDataUrl] = useState<string | null>(null);
   const [audioMimeType, setAudioMimeType] = useState<string>('audio/webm');
   const [transcriptText, setTranscriptText] = useState('');
+
+  // Photo upload states
+  const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([]);
+  const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
+
+  // Location & GPS / Address Lookup / Map Pin states
+  const [locationMode, setLocationMode] = useState<CivicIssueLocationMode>('current_gps');
   const [locationLabel, setLocationLabel] = useState('');
+  const [addressQuery, setAddressQuery] = useState('');
   const [pinPos, setPinPos] = useState<{ x: number; y: number }>(defaultPin);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(
-    currentWardGroups[0]
-      ? { lat: currentWardGroups[0].lat, lng: currentWardGroups[0].lng }
-      : null
+    wardGroups[0] ? { lat: wardGroups[0].lat, lng: wardGroups[0].lng } : null
   );
-  const [gpsStatus, setGpsStatus] = useState<string | null>(null);
+  const [gpsStatus, setGpsStatus] = useState<string | null>(
+    'Đang tự động lấy vị trí hiện tại Bác đang đứng...'
+  );
   const [isLocating, setIsLocating] = useState(false);
+  const [isGeocodingAddress, setIsGeocodingAddress] = useState(false);
 
+  // Submission & Feed states
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [recordError, setRecordError] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -111,19 +144,130 @@ export const CivicReportScreen: React.FC = () => {
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recognizerRef = useRef<VoiceRecognizer | null>(null);
+  const filePickerRef = useRef<HTMLInputElement | null>(null);
+  const cameraPickerRef = useRef<HTMLInputElement | null>(null);
+  const locationModeRef = useRef<CivicIssueLocationMode>(locationMode);
+  locationModeRef.current = locationMode;
 
-  const nearestGroup = findNearestGroup(currentWardGroups, pinPos.x, pinPos.y);
+  const nearestGroup = findNearestGroup(wardGroups, pinPos.x, pinPos.y);
 
-  // Sync pin when switching ward
+  const acquireCurrentGpsPosition = useCallback(
+    (isInitialAuto = false) => {
+      const firstGroup = wardGroups[0];
+      if (!navigator.geolocation) {
+        if (firstGroup) {
+          setPinPos({ x: firstGroup.mapX, y: firstGroup.mapY });
+          setGpsCoords({ lat: firstGroup.lat, lng: firstGroup.lng });
+        }
+        setGpsStatus(
+          'Thiết bị không hỗ trợ GPS tự động — đang đặt ghim tại trung tâm khu vực. Nếu ở vị trí khác, Bác nhập địa chỉ hoặc chạm lên bản đồ.'
+        );
+        setIsLocating(false);
+        return;
+      }
+
+      setIsLocating(true);
+      setGpsStatus(
+        isInitialAuto
+          ? 'Đang tự động xác định vị trí hiện tại Bác đang đứng...'
+          : 'Đang cập nhật lại vị trí GPS hiện tại của Bác...'
+      );
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          // Only overwrite if user hasn't switched to address/map mode while waiting
+          if (isInitialAuto && locationModeRef.current !== 'current_gps') {
+            setIsLocating(false);
+            return;
+          }
+
+          const lat = Number(pos.coords.latitude.toFixed(5));
+          const lng = Number(pos.coords.longitude.toFixed(5));
+          const mapped = mapLatLngToWardPin(selectedWard.id, lat, lng);
+
+          setLocationMode('current_gps');
+          setPinPos({ x: mapped.x, y: mapped.y });
+          setGpsCoords({ lat, lng });
+
+          const matched = findNearestGroup(wardGroups, mapped.x, mapped.y);
+          if (matched && !locationLabel.trim()) {
+            setLocationLabel(`Vị trí hiện tại · Gần ${matched.name}`);
+          }
+
+          if (mapped.inWardBounds) {
+            setGpsStatus(
+              `Đã lấy mặc định vị trí hiện tại Bác đang đứng (GPS: ${lat}, ${lng}) · Tự động gắn gần ${
+                matched?.name || selectedWard.name
+              }.`
+            );
+          } else {
+            setGpsStatus(
+              `Đã ghi nhận tọa độ GPS thiết bị (${lat}, ${lng}). Nếu sự cố ở địa chỉ khác trong ${selectedWard.name}, Bác nhập địa chỉ để hệ thống tự dò hoặc chạm bản đồ.`
+            );
+          }
+          setIsLocating(false);
+        },
+        () => {
+          if (isInitialAuto && locationModeRef.current !== 'current_gps') {
+            setIsLocating(false);
+            return;
+          }
+          if (firstGroup) {
+            setPinPos({ x: firstGroup.mapX, y: firstGroup.mapY });
+            setGpsCoords({ lat: firstGroup.lat, lng: firstGroup.lng });
+          }
+          setGpsStatus(
+            'Trình duyệt chưa cấp quyền vị trí GPS — đang đặt tạm tại khu vực trung tâm. Bác có thể nhập địa chỉ hoặc chạm trực tiếp lên bản đồ.'
+          );
+          setIsLocating(false);
+        },
+        { enableHighAccuracy: true, timeout: 7000, maximumAge: 60000 }
+      );
+    },
+    [selectedWard.id, selectedWard.name, wardGroups, locationLabel]
+  );
+
+  // Sync on ward change & automatically acquire current GPS position as default
   useEffect(() => {
-    const first = currentWardGroups[0];
+    const first = wardGroups[0];
     if (first) {
       setPinPos({ x: first.mapX, y: first.mapY });
       setGpsCoords({ lat: first.lat, lng: first.lng });
     }
+    setLocationMode('current_gps');
+    setLocationLabel('');
+    setAddressQuery('');
     setSubmittedReport(null);
     setFocusedReportId(currentWardCivicReports[0]?.id || null);
+    acquireCurrentGpsPosition(true);
   }, [selectedWard.id]);
+
+  // Debounced auto-search when user switches to 'address_lookup' and types an address
+  useEffect(() => {
+    if (locationMode !== 'address_lookup') return;
+    const trimmed = addressQuery.trim();
+    if (trimmed.length < 4) return;
+
+    const timer = setTimeout(async () => {
+      setIsGeocodingAddress(true);
+      const res = await geocodeAddressInWard(trimmed, selectedWard, wardGroups);
+      setPinPos({ x: res.x, y: res.y });
+      setGpsCoords({ lat: res.lat, lng: res.lng });
+      setLocationLabel(trimmed);
+      setGpsStatus(
+        res.found
+          ? `Đã tự dò tìm vị trí "${res.matchedLabel}" · Tự động gắn ghim về ${
+              res.matchedGroup?.name || selectedWard.name
+            } (${res.lat}, ${res.lng}).`
+          : `Chưa khớp chính xác tên đường "${trimmed}" — tạm gắn tại ${
+              res.matchedGroup?.name || selectedWard.name
+            }. Bác có thể chạm lên bản đồ để chỉnh lại điểm ghim.`
+      );
+      setIsGeocodingAddress(false);
+    }, 650);
+
+    return () => clearTimeout(timer);
+  }, [addressQuery, locationMode, selectedWard.id]);
 
   // Cleanup microphone & intervals on unmount
   useEffect(() => {
@@ -136,6 +280,59 @@ export const CivicReportScreen: React.FC = () => {
     };
   }, []);
 
+  const handleManualAddressLookup = async (customQuery?: string) => {
+    const q = (customQuery ?? addressQuery).trim();
+    if (!q) {
+      setGpsStatus('Bác vui lòng nhập tên đường, số kiệt hoặc địa điểm cụ thể để hệ thống dò tìm.');
+      return;
+    }
+    setLocationMode('address_lookup');
+    setAddressQuery(q);
+    setIsGeocodingAddress(true);
+    const res = await geocodeAddressInWard(q, selectedWard, wardGroups);
+    setPinPos({ x: res.x, y: res.y });
+    setGpsCoords({ lat: res.lat, lng: res.lng });
+    setLocationLabel(q);
+    setGpsStatus(
+      res.found
+        ? `Đã dò tìm xong vị trí "${res.matchedLabel}" · Gắn ghim tại ${
+            res.matchedGroup?.name || selectedWard.name
+          } (${res.lat}, ${res.lng}).`
+        : `Tạm gắn ghim theo khu vực gần nhất (${res.matchedGroup?.name || selectedWard.name}). Bác có thể chạm trực tiếp lên bản đồ để chỉnh điểm ghim.`
+    );
+    setIsGeocodingAddress(false);
+  };
+
+  const handlePhotoFilesSelected = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setPhotoError(null);
+    const remainingSlots = 3 - uploadedPhotos.length;
+    if (remainingSlots <= 0) {
+      setPhotoError('Mỗi phản ánh đính kèm tối đa 3 ảnh chụp hiện trường.');
+      return;
+    }
+
+    const picked = Array.from(files).slice(0, remainingSlots);
+    setIsProcessingPhoto(true);
+    try {
+      const compressed = await Promise.all(
+        picked.map((file) => compressImageFileToDataUrl(file, 960, 0.74))
+      );
+      setUploadedPhotos((prev) => [...prev, ...compressed].slice(0, 3));
+    } catch {
+      setPhotoError('Không đọc được ảnh đã chọn. Bác vui lòng chọn ảnh JPG/PNG khác.');
+    } finally {
+      setIsProcessingPhoto(false);
+      if (filePickerRef.current) filePickerRef.current.value = '';
+      if (cameraPickerRef.current) cameraPickerRef.current.value = '';
+    }
+  };
+
+  const handleRemovePhoto = (index: number) => {
+    setUploadedPhotos((prev) => prev.filter((_, idx) => idx !== index));
+    setPhotoError(null);
+  };
+
   const startRecording = async () => {
     stopAudio();
     setRecordError(null);
@@ -146,7 +343,7 @@ export const CivicReportScreen: React.FC = () => {
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setRecordError(
-        'Trình duyệt trên máy này chưa hỗ trợ ghi âm trực tiếp. Bác có thể bấm nút câu mẫu hoặc nhập mô tả ở ô bên dưới.'
+        'Trình duyệt trên máy này chưa hỗ trợ ghi âm trực tiếp. Bác có thể bấm nút câu mẫu, tải ảnh hoặc nhập mô tả ở ô bên dưới.'
       );
       return;
     }
@@ -193,7 +390,6 @@ export const CivicReportScreen: React.FC = () => {
       recorder.start(300);
       setIsRecording(true);
 
-      // Parallel speech-to-text preview if browser supports Web Speech API
       const recognizer = new VoiceRecognizer({
         onResult: (text) => {
           if (text.trim()) {
@@ -201,7 +397,7 @@ export const CivicReportScreen: React.FC = () => {
           }
         },
         onError: () => {
-          // Audio recording still continues seamlessly for server transcription
+          // Audio recording continues seamlessly
         }
       });
       recognizerRef.current = recognizer;
@@ -218,7 +414,7 @@ export const CivicReportScreen: React.FC = () => {
       }, 1000);
     } catch {
       setRecordError(
-        'Chưa được cấp quyền micro. Bác hãy cho phép micro hoặc gõ / chọn nhanh tình huống bên dưới để gửi phản ánh.'
+        'Chưa được cấp quyền micro. Bác hãy cho phép micro hoặc gõ / tải ảnh / chọn nhanh tình huống bên dưới để gửi phản ánh.'
       );
     }
   };
@@ -238,42 +434,6 @@ export const CivicReportScreen: React.FC = () => {
     setIsRecording(false);
   };
 
-  const handleUseBrowserGps = () => {
-    if (!navigator.geolocation) {
-      setGpsStatus('Thiết bị không hỗ trợ GPS. Bác vui lòng chạm trực tiếp lên bản đồ số.');
-      return;
-    }
-    setIsLocating(true);
-    setGpsStatus(null);
-    const mapCfg = getWardMapConfig(selectedWard.id);
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(5));
-        const lng = Number(pos.coords.longitude.toFixed(5));
-
-        const rawX = 50 + ((lng - mapCfg.centerLng) / mapCfg.lngSpan) * 100;
-        const rawY = 50 - ((lat - mapCfg.centerLat) / mapCfg.latSpan) * 100;
-        const clampedX = Math.max(8, Math.min(92, Math.round(rawX * 10) / 10));
-        const clampedY = Math.max(10, Math.min(90, Math.round(rawY * 10) / 10));
-
-        setPinPos({ x: clampedX, y: clampedY });
-        setGpsCoords({ lat, lng });
-        const matched = findNearestGroup(currentWardGroups, clampedX, clampedY);
-        if (matched && !locationLabel.trim()) {
-          setLocationLabel(`Gần ${matched.name} (${matched.areaDescription.split(',')[0]})`);
-        }
-        setGpsStatus(`Đã lấy tọa độ GPS (${lat}, ${lng}) và tự động gắn lên bản đồ số.`);
-        setIsLocating(false);
-      },
-      () => {
-        setGpsStatus('Không lấy được GPS lúc này. Bác chỉ cần chạm trực tiếp lên bản đồ để đặt ghim.');
-        setIsLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 7000 }
-    );
-  };
-
   const saveReportObject = (
     data: {
       transcript: string;
@@ -289,6 +449,7 @@ export const CivicReportScreen: React.FC = () => {
   ) => {
     const resolvedLocation =
       locationLabel.trim() ||
+      addressQuery.trim() ||
       (nearestGroup ? `Khu vực ${nearestGroup.name}` : `Tại ${selectedWard.name}`);
 
     const newReport: CivicIssueReport = {
@@ -304,11 +465,13 @@ export const CivicReportScreen: React.FC = () => {
       routingReason: data.routingReason,
       suggestedAction: data.suggestedAction,
       locationLabel: resolvedLocation,
+      locationMode,
       mapX: pinPos.x,
       mapY: pinPos.y,
       lat: gpsCoords?.lat,
       lng: gpsCoords?.lng,
       audioDataUrl: audioDataUrl || undefined,
+      photoDataUrls: uploadedPhotos.length > 0 ? uploadedPhotos : undefined,
       status: data.routeTarget === 'chuyen_phuong' ? 'da_chuyen_phuong' : 'tdp_dang_xu_ly',
       source,
       createdAt: new Date().toISOString()
@@ -321,8 +484,8 @@ export const CivicReportScreen: React.FC = () => {
   };
 
   const handleSubmitAIReport = async () => {
-    if (!audioDataUrl && !transcriptText.trim()) {
-      setApiError('Bác vui lòng bấm nút Ghi âm hoặc nhập nội dung phản ánh trước khi gửi.');
+    if (!audioDataUrl && !transcriptText.trim() && uploadedPhotos.length === 0) {
+      setApiError('Bác vui lòng ghi âm, chụp/tải ảnh hoặc nhập nội dung phản ánh trước khi gửi.');
       return;
     }
 
@@ -330,15 +493,21 @@ export const CivicReportScreen: React.FC = () => {
     setApiError(null);
 
     try {
+      const firstPhoto = uploadedPhotos[0];
+      const photoMimeMatch = firstPhoto?.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+
       const response = await fetch('/api/gemini/transcribe-report', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           audioBase64: audioDataUrl || undefined,
           audioMimeType,
+          photoBase64: firstPhoto || undefined,
+          photoMimeType: photoMimeMatch?.[1] || 'image/jpeg',
           transcriptHint: transcriptText.trim() || undefined,
           locationLabel:
             locationLabel.trim() ||
+            addressQuery.trim() ||
             (nearestGroup ? `Khu vực ${nearestGroup.name}` : selectedWard.name),
           ward: {
             id: selectedWard.id,
@@ -348,7 +517,7 @@ export const CivicReportScreen: React.FC = () => {
             workingHours: selectedWard.workingHours,
             dialectProfile: selectedWard.dialectProfile
           },
-          residentialGroups: currentWardGroups.map((g) => ({
+          residentialGroups: wardGroups.map((g) => ({
             id: g.id,
             name: g.name,
             leaderName: g.leaderName,
@@ -378,9 +547,15 @@ export const CivicReportScreen: React.FC = () => {
   };
 
   const handleLocalFallbackSubmit = () => {
-    const raw = transcriptText.trim() || (audioDataUrl ? 'Bản ghi âm phản ánh sự cố dân sinh tại khu dân cư' : '');
+    const raw =
+      transcriptText.trim() ||
+      (audioDataUrl
+        ? 'Bản ghi âm phản ánh sự cố dân sinh tại khu dân cư'
+        : uploadedPhotos.length > 0
+          ? 'Phản ánh kèm ảnh chụp hiện trường tại khu dân cư'
+          : '');
     if (!raw) {
-      setApiError('Bác vui lòng ghi âm hoặc nhập vài dòng mô tả vấn đề trước khi gửi.');
+      setApiError('Bác vui lòng ghi âm, chụp ảnh hoặc nhập vài dòng mô tả vấn đề trước khi gửi.');
       return;
     }
     setApiError(null);
@@ -398,17 +573,24 @@ export const CivicReportScreen: React.FC = () => {
     stopRecording();
     stopAudio();
     setAudioDataUrl(null);
+    setUploadedPhotos([]);
+    setPhotoError(null);
     setTranscriptText('');
     setLocationLabel('');
+    setAddressQuery('');
     setSubmittedReport(null);
     setApiError(null);
     setRecordError(null);
+    setLocationMode('current_gps');
+    acquireCurrentGpsPosition(true);
   };
 
   const handleCopyForZalo = (rep: CivicIssueReport) => {
     const text = `[PHẢN ÁNH KHU DÂN CƯ - ${selectedWard.name}]\nVấn đề: ${rep.title}\nNội dung: ${rep.transcript}\nVị trí: ${rep.locationLabel}${
       rep.lat && rep.lng ? ` (GPS: ${rep.lat}, ${rep.lng})` : ''
-    }\nPhân loại: ${CATEGORY_LABELS[rep.category]} · ${ROUTE_LABELS[rep.routeTarget]}`;
+    }${rep.photoDataUrls?.length ? `\nẢnh hiện trường: Đã đính kèm ${rep.photoDataUrls.length} ảnh trên hệ thống` : ''}\nPhân loại: ${
+      CATEGORY_LABELS[rep.category]
+    } · ${ROUTE_LABELS[rep.routeTarget]}`;
     try {
       navigator.clipboard.writeText(text);
       setCopiedReportId(rep.id);
@@ -421,6 +603,12 @@ export const CivicReportScreen: React.FC = () => {
   const visibleReports = currentWardCivicReports.filter((r) =>
     filterRoute === 'all' ? true : r.routeTarget === filterRoute
   );
+
+  // Quick address chips for current ward (roads & landmarks)
+  const quickAddressSuggestions = [
+    ...wardMapConfig.roads.slice(0, 3).map((r) => r.label),
+    ...wardMapConfig.landmarks.slice(0, 2).map((lm) => lm.label.split('(')[0].trim())
+  ];
 
   return (
     <div className="min-h-screen bg-[#f4f6f9] pb-16">
@@ -438,10 +626,10 @@ export const CivicReportScreen: React.FC = () => {
             </button>
             <div>
               <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white">
-                GHI ÂM PHẢN ÁNH KHU DÂN CƯ · BẢN ĐỒ SỐ
+                PHẢN ÁNH KHU DÂN CƯ · ẢNH CHỤP &amp; BẢN ĐỒ SỐ
               </h1>
               <p className="text-xs sm:text-sm text-amber-100">
-                UBND {selectedWard.name} · Nói vào micro để AI tự chép chữ, gắn vị trí bản đồ và gửi Tổ dân phố hoặc Phường
+                UBND {selectedWard.name} · Ghi âm, tải ảnh hiện trường, tự lấy vị trí đang đứng hoặc dò tìm địa chỉ để gửi Tổ dân phố / Phường
               </p>
             </div>
           </div>
@@ -452,7 +640,7 @@ export const CivicReportScreen: React.FC = () => {
               isSpeaking
                 ? stopAudio()
                 : readText(
-                    `Bác bấm nút Ghi âm phản ánh màu đỏ, nói rõ sự việc điện đường rác thải hay an ninh, rồi chạm vào bản đồ để gắn vị trí. Hệ thống sẽ tự chuyển chữ và gửi thẳng tới Tổ dân phố hoặc Ủy ban nhân dân Phường.`
+                    `Bác bấm nút Ghi âm phản ánh màu đỏ để nói sự việc, có thể bấm thêm nút Tải ảnh chụp hiện trường nếu có. Vị trí mặc định lấy ngay chỗ Bác đang đứng; nếu phản ánh ở nơi khác, Bác chỉ cần nhập địa chỉ để hệ thống tự dò hoặc chạm thẳng vào bản đồ.`
                   )
             }
             className={`min-h-[44px] px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 cursor-pointer ${
@@ -466,38 +654,38 @@ export const CivicReportScreen: React.FC = () => {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {/* Two-column Workspace: Recorder & AI Routing (Left) + Digital Map (Right) */}
+        {/* Two-column Workspace: Recorder + Photos (Left) + Location & Digital Map (Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: 1-Tap Audio Recorder + Transcript + Result */}
+          {/* Left: 1-Tap Audio Recorder + Transcript + Photo Upload + Result */}
           <section className="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-5">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <div>
                 <h2 className="text-lg sm:text-xl font-black text-slate-900">
-                  Bước 1: Ghi âm hoặc nói vấn đề Bác gặp
+                  Bước 1: Ghi âm / Mô tả &amp; Tải ảnh hiện trường
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
                   Điện chiếu sáng, đường hỏng/ngập, rác tồn đọng hoặc an ninh kiệt hẻm
                 </p>
               </div>
-              {(audioDataUrl || transcriptText || submittedReport) && (
+              {(audioDataUrl || transcriptText || uploadedPhotos.length > 0 || submittedReport) && (
                 <button
                   type="button"
                   onClick={handleResetComposer}
                   className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Ghi lại</span>
+                  <span>Làm mới</span>
                 </button>
               )}
             </div>
 
             {/* Huge 1-Tap Record / Stop Button */}
-            <div className="flex flex-col items-center justify-center p-5 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-3">
+            <div className="flex flex-col items-center justify-center p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-3">
               {!isRecording ? (
                 <button
                   type="button"
                   onClick={startRecording}
-                  className="w-full sm:w-auto min-w-[260px] min-h-[68px] px-7 py-4 rounded-2xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-base sm:text-lg flex items-center justify-center gap-3 shadow-lg transition-transform active:scale-98 cursor-pointer"
+                  className="w-full sm:w-auto min-w-[260px] min-h-[64px] px-7 py-3.5 rounded-2xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-base sm:text-lg flex items-center justify-center gap-3 shadow-lg transition-transform active:scale-98 cursor-pointer"
                 >
                   <Mic className="w-7 h-7 text-amber-300 shrink-0" />
                   <span>{audioDataUrl ? 'BẤM GHI ÂM LẠI' : 'BẤM 1 CHẠM ĐỂ GHI ÂM'}</span>
@@ -506,7 +694,7 @@ export const CivicReportScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={stopRecording}
-                  className="w-full sm:w-auto min-w-[260px] min-h-[68px] px-7 py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-base sm:text-lg flex items-center justify-center gap-3 shadow-lg ring-4 ring-red-400/50 cursor-pointer"
+                  className="w-full sm:w-auto min-w-[260px] min-h-[64px] px-7 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-base sm:text-lg flex items-center justify-center gap-3 shadow-lg ring-4 ring-red-400/50 cursor-pointer"
                 >
                   <Square className="w-6 h-6 text-red-400 fill-red-400 shrink-0" />
                   <span className="tabular-nums">ĐANG GHI ({recordSeconds}s) · BẤM DỪNG</span>
@@ -520,7 +708,7 @@ export const CivicReportScreen: React.FC = () => {
               </p>
 
               {audioDataUrl && !isRecording && (
-                <div className="w-full pt-2">
+                <div className="w-full pt-1">
                   <audio controls src={audioDataUrl} className="w-full h-10" />
                 </div>
               )}
@@ -528,6 +716,95 @@ export const CivicReportScreen: React.FC = () => {
               {recordError && (
                 <div className="w-full text-left p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs sm:text-sm text-amber-950 font-semibold">
                   {recordError}
+                </div>
+              )}
+            </div>
+
+            {/* Optional Photo Upload Block */}
+            <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-sm font-black text-slate-900 block">
+                    Ảnh chụp hiện trường (nếu có · tối đa 3 ảnh)
+                  </span>
+                  <span className="text-xs text-slate-600">
+                    Đính kèm ảnh giúp Tổ trưởng và UBND Phường kiểm tra nhanh hiện trạng thực tế
+                  </span>
+                </div>
+                <span className="text-xs font-bold text-amber-900 bg-amber-100 px-2.5 py-1 rounded-lg">
+                  {uploadedPhotos.length}/3 ảnh
+                </span>
+              </div>
+
+              <input
+                ref={cameraPickerRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={(e) => handlePhotoFilesSelected(e.target.files)}
+                className="hidden"
+              />
+              <input
+                ref={filePickerRef}
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => handlePhotoFilesSelected(e.target.files)}
+                className="hidden"
+              />
+
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  disabled={isProcessingPhoto || uploadedPhotos.length >= 3}
+                  onClick={() => cameraPickerRef.current?.click()}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer shadow-xs"
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>Chụp ảnh ngay</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isProcessingPhoto || uploadedPhotos.length >= 3}
+                  onClick={() => filePickerRef.current?.click()}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-900 border border-slate-300 font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer shadow-2xs"
+                >
+                  {isProcessingPhoto ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-amber-700" />
+                  ) : (
+                    <ImagePlus className="w-4 h-4 text-[#be111a]" />
+                  )}
+                  <span>Tải ảnh từ máy / điện thoại</span>
+                </button>
+              </div>
+
+              {photoError && (
+                <p className="text-xs font-bold text-red-700">{photoError}</p>
+              )}
+
+              {uploadedPhotos.length > 0 && (
+                <div className="grid grid-cols-3 gap-2.5 pt-1">
+                  {uploadedPhotos.map((src, idx) => (
+                    <div
+                      key={idx}
+                      className="relative group rounded-xl overflow-hidden border border-slate-300 bg-white aspect-video"
+                    >
+                      <img
+                        src={src}
+                        alt={`Ảnh hiện trường ${idx + 1}`}
+                        onClick={() => setPreviewPhotoUrl(src)}
+                        className="w-full h-full object-cover cursor-pointer"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePhoto(idx)}
+                        aria-label={`Xóa ảnh ${idx + 1}`}
+                        className="absolute top-1 right-1 w-6 h-6 rounded-full bg-slate-900/80 hover:bg-red-700 text-white flex items-center justify-center cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -568,28 +845,6 @@ export const CivicReportScreen: React.FC = () => {
               </div>
             </div>
 
-            {/* Location Text Note */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="civic-report-location"
-                className="block text-sm font-black text-slate-800"
-              >
-                Tên đường / kiệt / số nhà cụ thể (nếu nhớ):
-              </label>
-              <input
-                id="civic-report-location"
-                type="text"
-                value={locationLabel}
-                onChange={(e) => setLocationLabel(e.target.value)}
-                placeholder={
-                  nearestGroup
-                    ? `Gần ${nearestGroup.name} (${nearestGroup.areaDescription.split(',')[0]})`
-                    : 'Ví dụ: Đầu kiệt 14 Nguyễn Phan Vinh'
-                }
-                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border-2 border-slate-300 focus:border-[#be111a] text-base text-slate-900 focus:outline-none"
-              />
-            </div>
-
             {/* Submit Actions */}
             <div className="flex flex-col sm:flex-row gap-3 pt-1">
               <button
@@ -601,12 +856,12 @@ export const CivicReportScreen: React.FC = () => {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>AI đang chép chữ &amp; phân tuyến...</span>
+                    <span>AI đang phân tích &amp; chuyển gửi...</span>
                   </>
                 ) : (
                   <>
                     <Send className="w-5 h-5" />
-                    <span>Gửi phản ánh &amp; Tự động phân tuyến</span>
+                    <span>Gửi phản ánh lên Tổ trưởng / Phường</span>
                   </>
                 )}
               </button>
@@ -646,6 +901,20 @@ export const CivicReportScreen: React.FC = () => {
                     </p>
                   </div>
                 </div>
+
+                {submittedReport.photoDataUrls && submittedReport.photoDataUrls.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {submittedReport.photoDataUrls.map((src, i) => (
+                      <img
+                        key={i}
+                        src={src}
+                        alt={`Ảnh báo cáo ${i + 1}`}
+                        onClick={() => setPreviewPhotoUrl(src)}
+                        className="w-full h-20 object-cover rounded-xl border border-emerald-300 cursor-pointer"
+                      />
+                    ))}
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
                   <div className="p-3 rounded-xl bg-white border border-emerald-200">
@@ -695,59 +964,172 @@ export const CivicReportScreen: React.FC = () => {
             )}
           </section>
 
-          {/* Right: Interactive Digital Map + Nearest TDP Box */}
+          {/* Right: Step 2 Location Mode (Default Current GPS / Auto Address Lookup / Map Pin) */}
           <section className="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div className="pb-3 border-b border-slate-100 space-y-3">
               <div>
                 <h2 className="text-lg sm:text-xl font-black text-slate-900">
-                  Bước 2: Gắn vị trí trên Bản đồ số {selectedWard.name}
+                  Bước 2: Xác định vị trí phản ánh trên Bản đồ số {selectedWard.name}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                  Chạm lên bản đồ hoặc dùng GPS để xác định Tổ dân phố phụ trách
+                  Mặc định lấy ngay chỗ Bác đang đứng. Nếu ở nơi khác, Bác nhập địa chỉ để tự dò hoặc chạm lên bản đồ.
                 </p>
               </div>
 
-              <button
-                type="button"
-                disabled={isLocating}
-                onClick={handleUseBrowserGps}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
-              >
-                {isLocating ? <Loader2 className="w-4 h-4 animate-spin" /> : <LocateFixed className="w-4 h-4 text-amber-300" />}
-                <span>Lấy vị trí GPS hiện tại</span>
-              </button>
+              {/* 3-Mode Location Picker */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocationMode('current_gps');
+                    acquireCurrentGpsPosition(false);
+                  }}
+                  className={`min-h-[46px] px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                    locationMode === 'current_gps'
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                  }`}
+                >
+                  {isLocating ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-amber-300 shrink-0" />
+                  ) : (
+                    <LocateFixed className="w-4 h-4 text-amber-400 shrink-0" />
+                  )}
+                  <span>Chỗ đang đứng (GPS)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setLocationMode('address_lookup')}
+                  className={`min-h-[46px] px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                    locationMode === 'address_lookup'
+                      ? 'bg-[#be111a] text-white border-[#be111a]'
+                      : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                  }`}
+                >
+                  <Search className="w-4 h-4 shrink-0" />
+                  <span>Ở chỗ khác · Dò địa chỉ</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocationMode('map_pin');
+                    setGpsStatus(
+                      'Chế độ chọn tay: Bác chạm trực tiếp vào điểm sự cố trên bản đồ bên dưới.'
+                    );
+                  }}
+                  className={`min-h-[46px] px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                    locationMode === 'map_pin'
+                      ? 'bg-emerald-700 text-white border-emerald-700'
+                      : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                  }`}
+                >
+                  <MapPin className="w-4 h-4 shrink-0" />
+                  <span>Chọn trên bản đồ</span>
+                </button>
+              </div>
+
+              {/* Address Auto-Lookup Panel */}
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <label
+                  htmlFor="civic-address-lookup"
+                  className="block text-xs font-black text-slate-800"
+                >
+                  {locationMode === 'address_lookup'
+                    ? 'Nhập địa chỉ sự cố (hệ thống tự động dò tìm vị trí & Tổ dân phố):'
+                    : 'Địa chỉ / Mô tả thêm vị trí (nếu ở chỗ khác, gõ địa chỉ rồi bấm Dò tìm):'}
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    id="civic-address-lookup"
+                    type="text"
+                    value={addressQuery}
+                    onChange={(e) => {
+                      setAddressQuery(e.target.value);
+                      setLocationLabel(e.target.value);
+                      if (e.target.value.trim().length >= 4 && locationMode === 'current_gps') {
+                        setLocationMode('address_lookup');
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleManualAddressLookup();
+                      }
+                    }}
+                    placeholder={`Ví dụ: ${quickAddressSuggestions[0] || 'Kiệt 14 Nguyễn Phan Vinh'}...`}
+                    className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-900 focus:outline-none focus:border-[#be111a]"
+                  />
+                  <button
+                    type="button"
+                    disabled={isGeocodingAddress}
+                    onClick={() => handleManualAddressLookup()}
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-[#be111a] hover:bg-[#990e15] disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    {isGeocodingAddress ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Search className="w-4 h-4" />
+                    )}
+                    <span>Dò tìm vị trí</span>
+                  </button>
+                </div>
+
+                {/* Quick clickable street/landmark chips */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-slate-500">Gợi ý nhanh:</span>
+                  {quickAddressSuggestions.map((sug) => (
+                    <button
+                      key={sug}
+                      type="button"
+                      onClick={() => handleManualAddressLookup(sug)}
+                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-red-50 border border-slate-200 hover:border-red-300 text-[11px] font-semibold text-slate-700 cursor-pointer"
+                    >
+                      {sug}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {gpsStatus && (
-              <p className="text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200">
+              <p className="text-xs sm:text-sm font-semibold text-slate-800 bg-amber-50/70 px-3.5 py-2.5 rounded-xl border border-amber-200 leading-snug">
                 {gpsStatus}
               </p>
             )}
 
             <WardDigitalMap
               ward={selectedWard}
-              groups={currentWardGroups}
+              groups={wardGroups}
               reports={visibleReports}
               selectedPin={pinPos}
               selectedGroupId={nearestGroup?.id}
               focusedReportId={focusedReportId}
               interactivePinMode={true}
               onSelectMapPoint={(x, y, lat, lng) => {
+                setLocationMode('map_pin');
                 setPinPos({ x, y });
                 setGpsCoords({ lat, lng });
-                const matched = findNearestGroup(currentWardGroups, x, y);
+                const matched = findNearestGroup(wardGroups, x, y);
                 if (matched) {
+                  if (!locationLabel.trim()) {
+                    setLocationLabel(`Gần ${matched.name} (${matched.areaDescription.split(',')[0]})`);
+                  }
                   setGpsStatus(
-                    `Đã ghim gần ${matched.name} (Tọa độ bản đồ ${lat}, ${lng})`
+                    `Đã chọn vị trí trên bản đồ · Thuộc ${matched.name} (Tọa độ ${lat}, ${lng}).`
                   );
                 }
               }}
               onSelectGroup={(grp) => {
+                setLocationMode('map_pin');
                 setPinPos({ x: grp.mapX, y: grp.mapY });
                 setGpsCoords({ lat: grp.lat, lng: grp.lng });
-                if (!locationLabel.trim()) {
-                  setLocationLabel(`Gần ${grp.meetingPoint}`);
-                }
+                setLocationLabel(`Gần ${grp.meetingPoint}`);
+                setAddressQuery(grp.meetingPoint);
+                setGpsStatus(
+                  `Đã gắn vị trí Nhà văn hóa ${grp.name} (${grp.lat}, ${grp.lng}).`
+                );
               }}
               onSelectReport={(rep) => setFocusedReportId(rep.id)}
             />
@@ -758,10 +1140,10 @@ export const CivicReportScreen: React.FC = () => {
                 <div className="space-y-0.5">
                   <span className="text-xs font-bold text-emerald-800 uppercase flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5" />
-                    Tổ dân phố phụ trách vị trí vừa ghim
+                    Tổ dân phố phụ trách ({LOCATION_MODE_LABELS[locationMode]})
                   </span>
                   <p className="text-sm sm:text-base font-black text-slate-900">
-                    {nearestGroup.name} · Tổ trưởng: {nearestGroup.leaderName}
+                    {nearestGroup.name} · {nearestGroup.leaderRole || 'Tổ trưởng'}: {nearestGroup.leaderName}
                   </p>
                   <p className="text-xs text-slate-600">
                     {nearestGroup.areaDescription} · ĐT/Zalo: <strong className="font-mono">{nearestGroup.leaderPhone}</strong>
@@ -786,7 +1168,7 @@ export const CivicReportScreen: React.FC = () => {
                 Bảng theo dõi phản ánh tại {selectedWard.name} ({visibleReports.length})
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
-                Bấm vào từng phản ánh để xem ghim vị trí trên bản đồ số hoặc nghe đọc lại
+                Bấm vào từng phản ánh để xem ghim vị trí trên bản đồ số hoặc xem ảnh hiện trường
               </p>
             </div>
 
@@ -843,7 +1225,7 @@ export const CivicReportScreen: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600">
                       {getCategoryIcon(rep.category)}
                       <span>{CATEGORY_LABELS[rep.category]}</span>
                       <span aria-hidden="true">·</span>
@@ -871,11 +1253,36 @@ export const CivicReportScreen: React.FC = () => {
                     {rep.transcript}
                   </p>
 
+                  {rep.photoDataUrls && rep.photoDataUrls.length > 0 && (
+                    <div
+                      className="grid grid-cols-3 gap-2 pt-1"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {rep.photoDataUrls.map((src, idx) => (
+                        <img
+                          key={idx}
+                          src={src}
+                          alt={`Ảnh hiện trường ${idx + 1}`}
+                          onClick={() => setPreviewPhotoUrl(src)}
+                          className="w-full h-20 object-cover rounded-xl border border-slate-300 hover:opacity-90 cursor-pointer"
+                        />
+                      ))}
+                    </div>
+                  )}
+
                   <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
                     <span className="inline-flex items-center gap-1 font-semibold">
                       <MapPin className="w-3.5 h-3.5 text-[#be111a]" />
                       {rep.locationLabel}
                     </span>
+                    {rep.locationMode && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-slate-500">
+                          {LOCATION_MODE_LABELS[rep.locationMode]}
+                        </span>
+                      </>
+                    )}
                     <span aria-hidden="true">·</span>
                     <span className="font-bold text-slate-800">
                       Trạng thái:{' '}
@@ -903,6 +1310,33 @@ export const CivicReportScreen: React.FC = () => {
           </div>
         </section>
       </div>
+
+      {/* Fullscreen Photo Preview Modal */}
+      {previewPhotoUrl && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewPhotoUrl(null)}
+        >
+          <div
+            className="relative max-w-4xl max-h-[90vh] bg-white rounded-2xl p-2 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewPhotoUrl(null)}
+              className="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-lg cursor-pointer"
+              aria-label="Đóng xem ảnh"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <img
+              src={previewPhotoUrl}
+              alt="Ảnh hiện trường phóng to"
+              className="max-h-[82vh] max-w-full rounded-xl object-contain"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

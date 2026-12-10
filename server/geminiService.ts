@@ -385,6 +385,8 @@ export interface ResidentialGroupContextItem {
 export interface TranscribeReportRequest {
   audioBase64?: string;
   audioMimeType?: string;
+  photoBase64?: string;
+  photoMimeType?: string;
   transcriptHint?: string;
   locationLabel?: string;
   ward?: WardContextItem;
@@ -425,16 +427,18 @@ export async function transcribeAndClassifyCivicReport(
 
   const audioBase64 = typeof body?.audioBase64 === 'string' ? body.audioBase64.trim() : '';
   const rawMimeType = sanitizeString(body?.audioMimeType || 'audio/webm', 80).split(';')[0] || 'audio/webm';
+  const photoBase64 = typeof body?.photoBase64 === 'string' ? body.photoBase64.trim() : '';
+  const photoMimeType = sanitizeString(body?.photoMimeType || 'image/jpeg', 60).split(';')[0] || 'image/jpeg';
   const transcriptHint = sanitizeString(body?.transcriptHint || '', 2000);
   const locationLabel = sanitizeString(body?.locationLabel || '', 300);
 
-  if (!audioBase64 && !transcriptHint) {
+  if (!audioBase64 && !transcriptHint && !photoBase64) {
     return {
       ok: false,
       error: {
         status: 400,
         code: 'EMPTY_REPORT',
-        error: 'Vui lòng ghi âm giọng nói hoặc nhập nội dung phản ánh trước khi gửi.'
+        error: 'Vui lòng ghi âm giọng nói, chụp ảnh hoặc nhập nội dung phản ánh trước khi gửi.'
       }
     };
   }
@@ -480,6 +484,10 @@ export async function transcribeAndClassifyCivicReport(
       }
     }
 
+    if (!transcribedText && photoBase64) {
+      transcribedText = 'Công dân gửi kèm ảnh chụp hiện trường sự cố tại khu dân cư (chưa có lời mô tả bằng chữ).';
+    }
+
     if (!transcribedText) {
       return {
         ok: false,
@@ -503,7 +511,7 @@ export async function transcribeAndClassifyCivicReport(
 
     const wardName = sanitizeString(body.ward?.name || 'Phường', 100);
 
-    // Bước 2: Phân tích, làm sạch văn bản, phân loại lĩnh vực và định tuyến TDP vs UBND Phường
+    // Bước 2: Phân tích, làm sạch văn bản (kèm ảnh chụp nếu có), phân loại lĩnh vực và định tuyến TDP vs UBND Phường
     const classifyPrompt = `ĐƠN VỊ: UBND ${wardName}
 VỊ TRÍ BÁC ĐÃ CHỌN TRÊN BẢN ĐỒ: ${locationLabel || 'Chưa ghi rõ'}
 DANH SÁCH TỔ DÂN PHỐ / KHỐI PHỐ:
@@ -511,6 +519,7 @@ ${groupsText || '- Tổ dân phố cơ sở'}
 
 NỘI DUNG NGƯỜI DÂN PHẢN ÁNH:
 "${transcribedText}"
+${photoBase64 ? '\n(Có đính kèm ảnh chụp hiện trường bên dưới — hãy quan sát thêm ảnh để mô tả & phân loại chính xác tình trạng sự cố nếu cần.)' : ''}
 
 Nhiệm vụ:
 1. Chuẩn hóa đoạn văn bản phản ánh sang tiếng Việt rõ ràng, giữ đầy đủ ý của người dân (không bịa thêm sự thật).
@@ -525,9 +534,21 @@ Nhiệm vụ:
    - "chuyen_phuong": Chuyển lên UBND Phường xử lý đối với việc vượt thẩm quyền tổ dân phố hoặc nguy hiểm/hạ tầng chung (đứt dây điện/chập cháy, cây đổ đè dây điện, sụp hố ga/nắp cống lớn, ngập úng diện rộng, rác tồn nhiều ngày trên trục đường lớn, mất an ninh trật tự nghiêm trọng).
 4. Viết lý do phân tuyến, đề xuất hành động ngắn gọn và lời đọc xác nhận bằng văn bản thuần (không Markdown) xưng cháu gọi Bác thật gần gũi.`;
 
+    const classifyParts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [
+      { text: classifyPrompt }
+    ];
+    if (photoBase64) {
+      classifyParts.push({
+        inlineData: {
+          mimeType: photoMimeType,
+          data: photoBase64.replace(/^data:[^;]+;base64,/, '')
+        }
+      });
+    }
+
     const classifyRes = await ai.models.generateContent({
       model: 'gemini-4-hydrogen',
-      contents: classifyPrompt,
+      contents: [{ role: 'user', parts: classifyParts }],
       config: {
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         responseMimeType: 'application/json',

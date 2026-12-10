@@ -149,6 +149,8 @@ export type CivicIssueStatus =
   | 'da_chuyen_phuong'
   | 'da_hoan_thanh';
 
+export type CivicIssueLocationMode = 'current_gps' | 'address_lookup' | 'map_pin';
+
 export interface CivicIssueReport {
   id: string;
   wardId: string;
@@ -162,11 +164,13 @@ export interface CivicIssueReport {
   routingReason: string;
   suggestedAction: string;
   locationLabel: string;
+  locationMode?: CivicIssueLocationMode;
   mapX: number;
   mapY: number;
   lat?: number;
   lng?: number;
   audioDataUrl?: string;
+  photoDataUrls?: string[];
   status: CivicIssueStatus;
   source: 'gemini' | 'local';
   createdAt: string;
