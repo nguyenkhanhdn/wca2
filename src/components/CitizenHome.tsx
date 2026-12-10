@@ -21,7 +21,9 @@ import {
   Plus,
   Check,
   Compass,
-  Printer
+  Printer,
+  Globe,
+  ExternalLink
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { SAMPLE_FORMS_BY_SERVICE } from '../data/sampleForms';
@@ -54,6 +56,7 @@ export const CitizenHome: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedScenarioId, setSelectedScenarioId] = useState<string | null>(null);
+  const [onlyNationalPortal, setOnlyNationalPortal] = useState(false);
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
 
   const officeStatus = getWardOfficeStatus();
@@ -119,6 +122,11 @@ export const CitizenHome: React.FC = () => {
         return false;
       }
 
+      // National Portal 18-service filter
+      if (onlyNationalPortal && !service.nationalPortalUrl?.includes('vpcp.dichvucong.gov.vn/')) {
+        return false;
+      }
+
       // Search filter (hỗ trợ tiếng địa phương Quảng Nam & Huế, loại bỏ nhiễu từ hỏi)
       if (searchQuery.trim()) {
         const haystack = `${service.name} ${service.summary} ${service.searchKeywords.join(' ')} ${service.code}`;
@@ -127,7 +135,12 @@ export const CitizenHome: React.FC = () => {
 
       return true;
     });
-  }, [currentWardServices, activeScenario, selectedCategory, searchQuery]);
+  }, [currentWardServices, activeScenario, selectedCategory, onlyNationalPortal, searchQuery]);
+
+  const integratedPortalCount = useMemo(
+    () => currentWardServices.filter((s) => s.nationalPortalUrl?.includes('vpcp.dichvucong.gov.vn/')).length,
+    [currentWardServices]
+  );
 
   // Find counter info for a service
   const getCounterForService = (counterId: string) => {
@@ -454,14 +467,39 @@ export const CitizenHome: React.FC = () => {
               </p>
             </div>
 
-            {searchQuery && (
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
               <button
-                onClick={() => setSearchQuery('')}
-                className="text-xs font-semibold text-red-700 hover:underline self-start sm:self-auto"
+                type="button"
+                onClick={() => {
+                  setOnlyNationalPortal((prev) => !prev);
+                  if (!onlyNationalPortal) {
+                    setSelectedScenarioId(null);
+                    setSelectedCategory('all');
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                  onlyNationalPortal
+                    ? 'bg-[#be111a] text-white border-[#be111a] shadow-xs'
+                    : 'bg-white hover:bg-red-50 text-red-800 border-red-200'
+                }`}
               >
-                Xóa bộ lọc tìm kiếm
+                <Globe className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {onlyNationalPortal
+                    ? `Đang lọc ${integratedPortalCount} DVC Quốc gia trực tuyến`
+                    : `${integratedPortalCount} DVC Quốc gia trực tuyến`}
+                </span>
               </button>
-            )}
+
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="text-xs font-semibold text-red-700 hover:underline px-2 py-1"
+                >
+                  Xóa bộ lọc tìm kiếm
+                </button>
+              )}
+            </div>
           </div>
 
           {filteredServices.length === 0 ? (
@@ -593,6 +631,21 @@ export const CitizenHome: React.FC = () => {
                         >
                           <Volume2 className="w-4 h-4" />
                         </button>
+
+                        {/* Direct National Portal Link (when integrated on vpcp.dichvucong.gov.vn) */}
+                        {service.nationalPortalUrl?.includes('vpcp.dichvucong.gov.vn/') && (
+                          <a
+                            href={service.nationalPortalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-[#9b0e15] border border-red-200 font-bold text-xs transition-colors whitespace-nowrap"
+                            title={service.nationalPortalUrl}
+                          >
+                            <span>DVC Quốc gia</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
 
                         {/* Touch View Guidance Button */}
                         <span className="flex items-center gap-1 px-3.5 py-2 rounded-xl bg-red-600 group-hover:bg-red-700 text-white font-bold text-xs shadow-xs transition-colors whitespace-nowrap">

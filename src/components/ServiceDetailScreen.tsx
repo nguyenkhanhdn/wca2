@@ -881,7 +881,7 @@ export const ServiceDetailScreen: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-100 text-[#be111a] text-xs font-bold border border-red-200">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#be111a]" />
-                    Cổng Dịch vụ công Quốc gia · dichvucong.gov.vn
+                    Cổng Dịch vụ công Quốc gia · {nationalPortalUrl.includes('vpcp.dichvucong.gov.vn') ? 'vpcp.dichvucong.gov.vn' : 'dichvucong.gov.vn'}
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -952,7 +952,7 @@ export const ServiceDetailScreen: React.FC = () => {
                     className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#9b0e15] via-[#be111a] to-[#9b0e15] hover:from-[#7f0b11] hover:to-[#9b0e15] text-white font-black text-sm shadow-lg hover:shadow-xl hover:scale-102 active:scale-98 border-2 border-amber-300 transition-all text-center"
                   >
                     <ExternalLink className="w-4 h-4 text-amber-300" />
-                    <span>MỞ TRỰC TIẾP TRÊN DVC QUỐC GIA (dichvucong.gov.vn)</span>
+                    <span>MỞ TRỰC TIẾP TRÊN DVC QUỐC GIA</span>
                   </a>
 
                   {/* Secondary Button: Cổng DVC địa phương */}

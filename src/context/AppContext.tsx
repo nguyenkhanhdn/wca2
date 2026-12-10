@@ -185,34 +185,37 @@ const isLegacyGeneratedPortalUrl = (url?: string): boolean => {
   if (!url || typeof url !== 'string') return true;
   const trimmed = url.trim();
   if (!trimmed || trimmed === 'https://dichvucong.gov.vn/') return true;
+  if (trimmed.startsWith('https://vpcp.dichvucong.gov.vn/')) return false;
   return (
-    trimmed.includes('dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=') ||
-    trimmed.includes('dvc-chi-tiet-thu-tuc-hanh-chinh.html')
+    trimmed.startsWith('https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh') ||
+    trimmed.startsWith('https://dichvucong.gov.vn/dvc-chi-tiet-nhom-su-kien-cho-cong-dan/') ||
+    trimmed.includes('dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=') ||
+    trimmed.includes('dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-hanh-chinh.html')
   );
 };
 
 export const sanitizeServiceNationalPortalUrl = (service: Partial<PublicService>): string => {
-  let url = service.nationalPortalUrl;
-  if (url && typeof url === 'string') {
-    url = url.trim();
-    // Auto-correct old broken format
-    if (url.includes('dvc-chi-tiet-thu-tuc-hanh-chinh.html')) {
-      url = url.replace('dvc-chi-tiet-thu-tuc-hanh-chinh.html', 'dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html');
-    }
+  const rawUrl = typeof service.nationalPortalUrl === 'string' ? service.nationalPortalUrl.trim() : '';
+
+  // Keep verified vpcp.dichvucong.gov.vn URLs untouched (all 4 official path variants)
+  if (rawUrl.startsWith('https://vpcp.dichvucong.gov.vn/')) {
+    return rawUrl;
   }
-  // If empty/legacy for a built-in service that now has a direct DVC Quốc gia URL, prefer the official updated URL
-  if (service.id && INITIAL_PORTAL_URLS_BY_ID[service.id] && isLegacyGeneratedPortalUrl(url)) {
+
+  // Upgrade legacy or non-vpcp URLs on built-in services to the updated official portal URL
+  if (service.id && INITIAL_PORTAL_URLS_BY_ID[service.id] && isLegacyGeneratedPortalUrl(rawUrl)) {
     return INITIAL_PORTAL_URLS_BY_ID[service.id];
   }
+
   // If empty or default root and service has a procedure code, link directly to procedure details
   const baseServiceId = service.templateServiceId || service.id;
-  if (!url || url === '' || url === 'https://dichvucong.gov.vn/') {
+  if (!rawUrl || rawUrl === 'https://dichvucong.gov.vn/') {
     if (service.code && service.code.trim() !== '' && baseServiceId !== 'srv-ho-tro-vneid-dvc') {
-      return `https://dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=${encodeURIComponent(service.code.trim())}`;
+      return `https://vpcp.dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=${encodeURIComponent(service.code.trim())}`;
     }
     return 'https://dichvucong.gov.vn/';
   }
-  return url;
+  return rawUrl;
 };
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -291,9 +294,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const migrated = parsed.map(s => {
           const defaultSrv = INITIAL_SERVICES.find(d => d.id === s.id);
           if (defaultSrv) {
+            const shouldUpgradeLegacyPortal =
+              defaultSrv.nationalPortalUrl?.startsWith('https://vpcp.dichvucong.gov.vn/') &&
+              isLegacyGeneratedPortalUrl(s.nationalPortalUrl);
             return {
               ...defaultSrv,
               ...s,
+              code: shouldUpgradeLegacyPortal ? defaultSrv.code : (s.code || defaultSrv.code),
+              name: shouldUpgradeLegacyPortal ? defaultSrv.name : (s.name || defaultSrv.name),
               wardId: s.wardId || defaultSrv.wardId,
               templateServiceId: s.templateServiceId || defaultSrv.templateServiceId,
               summary:
@@ -324,7 +332,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                 Array.isArray(s.faq) && s.faq.length > 0
                   ? s.faq
                   : defaultSrv.faq,
-              nationalPortalUrl: sanitizeServiceNationalPortalUrl(s)
+              nationalPortalUrl: shouldUpgradeLegacyPortal
+                ? defaultSrv.nationalPortalUrl
+                : sanitizeServiceNationalPortalUrl(s)
             };
           }
           return {

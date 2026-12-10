@@ -163,13 +163,26 @@ function scoreServiceMatch(normQuery: string, tokens: string[], srv: PublicServi
     if (normDocs.includes(tok)) score += 1;
   });
 
-  // Semantic mappings đầy đủ cho toàn bộ 15 thủ tục chuẩn (hỗ trợ cả ID địa phương thông qua templateServiceId)
+  // Semantic mappings đầy đủ cho toàn bộ thủ tục chuẩn và 18 DVC Quốc gia trực tuyến (hỗ trợ cả ID địa phương thông qua templateServiceId)
   if (/(khai sinh|khai sanh|sinh con|chau moi sinh|giay khai sinh|lam khai sinh|giay chung sinh)/.test(normQuery) && baseId === 'srv-khai-sinh') score += 65;
+  if (/(dang ky khai sinh|khai sinh don le|chi lam giay khai sinh)/.test(normQuery) && baseId === 'srv-dang-ky-khai-sinh-don-le') score += 68;
   if (/(ket hon|lay vo|lay chong|dang ky ket hon|hon thu)/.test(normQuery) && baseId === 'srv-ket-hon') score += 65;
   if (/(khai tu|nguoi mat|nguoi chet|qua doi|mai tang|chung tu|bao tu|xoa thuong tru)/.test(normQuery) && baseId === 'srv-khai-tu') score += 65;
+  if (/(khai tu don le|dang ky khai tu)/.test(normQuery) && baseId === 'srv-dang-ky-khai-tu-don-le') score += 68;
   if (/(cong chung|sao y|sao i|photo cong chung|chung thuc ban sao|ban sao tu ban chinh|chung tho)/.test(normQuery) && baseId === 'srv-chung-thuc-ban-sao') score += 65;
   if (/(chu ky|so yeu ly lich|uy quyen|chung thuc chu ky|giay cam ket)/.test(normQuery) && baseId === 'srv-chung-thuc-chu-ky') score += 70;
   if (/(doc than|tinh trang hon nhan|xac nhan hon nhan)/.test(normQuery) && baseId === 'srv-xac-nhan-hon-nhan') score += 65;
+  if (/(trich luc|ban sao giay khai sinh|cap lai giay khai sinh|ban sao ho tich)/.test(normQuery) && baseId === 'srv-cap-ban-sao-trich-luc') score += 70;
+  if (/(thuong tru|nhap khau|chuyen ho khau|dang ky thuong tru)/.test(normQuery) && baseId === 'srv-dang-ky-thuong-tru') score += 70;
+  if (/(tam tru|o tro|thue tro|dang ky tam tru)/.test(normQuery) && baseId === 'srv-dang-ky-tam-tru') score += 70;
+  if (/(luu tru|thong bao luu tru|khach ngu lai)/.test(normQuery) && baseId === 'srv-thong-bao-luu-tru') score += 70;
+  if (/(xac nhan cu tru|ct07|thong tin ve cu tru|giay xac nhan cu tru)/.test(normQuery) && baseId === 'srv-xac-nhan-cu-tru') score += 72;
+  if (/(the can cuoc|can cuoc 14 tuoi|lam can cuoc|cap can cuoc)/.test(normQuery) && baseId === 'srv-cap-the-can-cuoc-14') score += 68;
+  if (/(cap doi the can cuoc|doi can cuoc|doi cccd|gia han can cuoc)/.test(normQuery) && baseId === 'srv-cap-doi-the-can-cuoc') score += 72;
+  if (/(ho chieu|passport|xuat nhap canh)/.test(normQuery) && baseId === 'srv-cap-ho-chieu') score += 72;
+  if (/(bien so xe|dang ky xe|bam bien so|giao thong)/.test(normQuery) && baseId === 'srv-dang-ky-bien-so-xe') score += 70;
+  if (/(ly lich tu phap|phieu so 1|phieu so 2)/.test(normQuery) && baseId === 'srv-ly-lich-tu-phap') score += 72;
+  if (/(that nghiep|bao hiem that nghiep|tro cap that nghiep|nghi viec)/.test(normQuery) && baseId === 'srv-tro-cap-that-nghiep') score += 72;
   if (/(ton giao|tin nguong|le hoi|sinh hoat tap trung|chua|nha tho)/.test(normQuery) && baseId === 'srv-ton-giao-sinh-hoat') score += 65;
   if (/(ho kinh doanh|mo quan|tap hoa|buon ban|cua hang|kinh doanh ca the|giay phep kinh doanh|dang ky kinh doanh)/.test(normQuery) && baseId === 'srv-ho-kinh-doanh-moi') score += 65;
   if (/(an toan thuc pham|attp|ve sinh quan an|ve sinh thuc pham|bep an|du dieu kien an toan)/.test(normQuery) && baseId === 'srv-an-toan-thuc-pham') score += 65;

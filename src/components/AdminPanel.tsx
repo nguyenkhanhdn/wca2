@@ -1045,7 +1045,7 @@ export const AdminPanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        const generated = `https://dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=${encodeURIComponent(editingService.code.trim())}`;
+                        const generated = `https://vpcp.dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=${encodeURIComponent(editingService.code.trim())}`;
                         setEditingService({ ...editingService, nationalPortalUrl: generated });
                       }}
                       className="text-xs text-red-700 hover:text-red-800 font-semibold underline cursor-pointer"
@@ -1057,18 +1057,12 @@ export const AdminPanel: React.FC = () => {
                 <input
                   type="url"
                   value={editingService.nationalPortalUrl || ''}
-                  onChange={e => {
-                    let val = e.target.value;
-                    if (val.includes('dvc-chi-tiet-thu-tuc-hanh-chinh.html')) {
-                      val = val.replace('dvc-chi-tiet-thu-tuc-hanh-chinh.html', 'dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html');
-                    }
-                    setEditingService({ ...editingService, nationalPortalUrl: val });
-                  }}
+                  onChange={e => setEditingService({ ...editingService, nationalPortalUrl: e.target.value })}
                   className="w-full p-2.5 rounded-xl border border-slate-300 font-mono text-xs text-blue-700"
-                  placeholder="https://dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=..."
+                  placeholder="https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-nganh-doc.html?ma_thu_tuc=..."
                 />
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Định dạng chuẩn chính thức: <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700 font-mono">https://dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=[Mã]</code>
+                  Định dạng chuẩn chính thức trên <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700 font-mono">vpcp.dichvucong.gov.vn</code> (ngành dọc, dùng chung, liên thông hoặc TTHC chi tiết).
                 </p>
               </div>
 

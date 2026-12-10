@@ -369,6 +369,84 @@ const QUANGNAM_PATCHES: Record<string, RegionalPatch> = {
     audioScript:
       'Dạ chào Bác! Nếu Bác chưa rành điện thoại thông minh, cứ ghé Ô số 6 gặp cô Ngân hoặc Quầy Hướng dẫn gặp chú Tín ngay cửa vào. Cán bộ phường cài Vi En Ai đi mức 2 và bấm nộp hồ sơ qua mạng giúp Bác hoàn toàn miễn phí ạ.',
     extraKeywords: ['cài vi en ai đi', 'làm trên điện thoại', 'nộp qua mạng', 'chỉ giùm nộp hồ sơ']
+  },
+  'srv-dang-ky-thuong-tru': {
+    summary: 'Thủ tục Cư trú (Bộ Công an): Đăng ký nhập khẩu, thường trú mới tại phường Tam Kỳ qua Cổng DVC Quốc gia.',
+    audioScript:
+      'Dạ chào Bác! Ở Tam Kỳ mình đi đăng ký thường trú hay nhập khẩu về nhà mới, Bác chuẩn bị Căn cước công dân với sổ đỏ hoặc giấy đồng ý của chủ hộ rồi ghé Ô số 6 gặp cô Ngân hướng dẫn nộp trên Cổng Dịch vụ công Quốc gia nghen.',
+    extraKeywords: ['nhập khẩu ở mô', 'chuyển khẩu tam kỳ', 'đăng ký thường trú ở mô']
+  },
+  'srv-dang-ky-tam-tru': {
+    summary: 'Thủ tục Cư trú (Bộ Công an): Đăng ký tạm trú cho người ở trọ, sinh viên, công nhân tại phường Tam Kỳ.',
+    audioScript:
+      'Dạ chào Bác! Nhà mình có người ở trọ hay bà con vô ở từ một tháng trở lên thì mở Cổng Dịch vụ công Quốc gia đăng ký tạm trú hoặc ghé Ô số 6 gặp cô Ngân chỉ dẫn nộp trực tuyến miễn phí ạ.',
+    extraKeywords: ['tạm trú ở mô', 'khai báo trọ', 'đăng ký tạm trú tam kỳ']
+  },
+  'srv-thong-bao-luu-tru': {
+    summary: 'Thủ tục Cư trú (Bộ Công an): Khai báo lưu trú trực tuyến khi có khách ở lại dưới 30 ngày.',
+    audioScript:
+      'Dạ chào Bác! Có khách hay bà con ở xa ghé ngủ lại ít hôm, Bác mở VNeID hoặc đường dẫn Thông báo lưu trú trên Cổng Dịch vụ công Quốc gia khai báo nhanh gọn, miễn phí ạ.',
+    extraKeywords: ['báo lưu trú', 'khách ngủ lại']
+  },
+  'srv-xac-nhan-cu-tru': {
+    summary: 'Thủ tục Cư trú (Bộ Công an): Xin giấy xác nhận cư trú mẫu CT07 thay sổ hộ khẩu cũ.',
+    audioScript:
+      'Dạ chào Bác! Cần giấy xác nhận cư trú CT07 để cho cháu đi học hay làm giấy tờ nhà đất, Bác bấm mở liên kết Cổng Dịch vụ công Quốc gia hoặc ghé Ô số 6 gặp cô Ngân hỗ trợ nộp trên VNeID nghen.',
+    extraKeywords: ['giấy cư trú', 'xin ct07 ở mô', 'xác nhận hộ khẩu']
+  },
+  'srv-cap-the-can-cuoc-14': {
+    summary: 'Thủ tục Căn cước (Bộ Công an): Đặt lịch hẹn làm thẻ Căn cước cho cháu đủ 14 tuổi.',
+    audioScript:
+      'Dạ chào Bác! Cháu đủ 14 tuổi đi làm thẻ Căn cước lần đầu thì đặt lịch hẹn trước trên Cổng Dịch vụ công Quốc gia, đúng ngày giờ đưa cháu tới Công an thu nhận vân tay cho đỡ chờ lâu ạ.',
+    extraKeywords: ['làm cang cước', 'cấp căn cước cho cháu 14 tuổi']
+  },
+  'srv-cap-doi-the-can-cuoc': {
+    summary: 'Thủ tục Căn cước (Bộ Công an): Cấp đổi thẻ căn cước khi hết hạn hoặc đổi địa chỉ.',
+    audioScript:
+      'Dạ chào Bác! Thẻ căn cước hết hạn hay đổi thông tin địa giới thì Bác đặt lịch cấp đổi trực tuyến trên Cổng Dịch vụ công Quốc gia, có thể ghé Ô số 6 để cô Ngân bấm giúp ạ.',
+    extraKeywords: ['đổi cang cước', 'làm lại căn cước']
+  },
+  'srv-cap-ho-chieu': {
+    summary: 'Thủ tục Xuất nhập cảnh (Bộ Công an): Nộp hồ sơ làm hộ chiếu phổ thông trực tuyến.',
+    audioScript:
+      'Dạ chào Bác! Làm hộ chiếu đi nước ngoài hiện nay nộp trực tuyến toàn trình trên Cổng Dịch vụ công Quốc gia, hộ chiếu làm xong bưu điện giao về tận nhà rất tiện ạ.',
+    extraKeywords: ['làm bách po', 'làm hộ chiếu ở mô']
+  },
+  'srv-dang-ky-bien-so-xe': {
+    summary: 'Thủ tục Giao thông (Bộ Công an): Đăng ký xe mới và bấm biển số lần đầu trực tuyến.',
+    audioScript:
+      'Dạ chào Bác! Mua xe máy hay ô tô mới có thể khai đăng ký và bấm biển số lần đầu ngay trên Cổng Dịch vụ công Quốc gia bằng tài khoản VNeID ạ.',
+    extraKeywords: ['bấm biển số xe', 'đăng ký xe mới']
+  },
+  'srv-ly-lich-tu-phap': {
+    summary: 'Thủ tục Tư pháp (Bộ Công an): Xin Phiếu lý lịch tư pháp số 1, số 2 trực tuyến.',
+    audioScript:
+      'Dạ chào Bác! Con cháu cần xin Phiếu lý lịch tư pháp đi làm hay đi nước ngoài thì nộp trực tuyến qua Cổng Dịch vụ công Quốc gia hoặc VNeID rất nhanh gọn ạ.',
+    extraKeywords: ['xin lý lịch tư pháp ở mô', 'phiếu tư pháp']
+  },
+  'srv-dang-ky-khai-sinh-don-le': {
+    summary: 'Thủ tục Hộ tịch (Bộ Tư pháp): Đăng ký khai sanh riêng lẻ cho trẻ em tại phường Tam Kỳ.',
+    audioScript:
+      'Dạ chào Bác! Nếu chỉ làm riêng giấy khai sanh mà chưa cần nhập khẩu ngay, Bác mang Giấy chứng sinh và Căn cước ra Ô số 1 gặp đồng chí Võ Văn Quảng làm trong ngày ạ.',
+    extraKeywords: ['khai sanh riêng', 'làm khai sanh đơn lẻ']
+  },
+  'srv-cap-ban-sao-trich-luc': {
+    summary: 'Thủ tục Hộ tịch (Bộ Tư pháp): Cấp lại bản sao Trích lục hộ tịch, Giấy khai sanh.',
+    audioScript:
+      'Dạ chào Bác! Mất giấy khai sanh cũ hay cần bản sao trích lục kết hôn, khai tử thì Bác ghé Ô số 1 gặp đồng chí Quảng hoặc nộp qua Cổng Dịch vụ công Quốc gia, 8 nghìn đồng một bản ạ.',
+    extraKeywords: ['xin lại giấy khai sanh', 'trích lục khai sanh ở mô']
+  },
+  'srv-dang-ky-khai-tu-don-le': {
+    summary: 'Thủ tục Hộ tịch (Bộ Tư pháp): Đăng ký khai tử riêng lẻ tại UBND phường Tam Kỳ.',
+    audioScript:
+      'Dạ xin chia buồn cùng gia đình Bác. Gia đình mang Giấy báo tử tới Ô số 1 gặp đồng chí Võ Văn Quảng để làm trích lục khai tử ngay trong ngày ạ.',
+    extraKeywords: ['khai tử đơn lẻ', 'trích lục khai tử ở mô']
+  },
+  'srv-tro-cap-that-nghiep': {
+    summary: 'Thủ tục Việc làm / Bảo hiểm: Nộp hồ sơ hưởng trợ cấp thất nghiệp trong vòng 3 tháng khi nghỉ việc.',
+    audioScript:
+      'Dạ chào Bác và anh chị! Người lao động nghỉ việc có đóng bảo hiểm thất nghiệp nhớ nộp hồ sơ trực tuyến trên Cổng Dịch vụ công Quốc gia trong vòng 3 tháng kể từ ngày nghỉ để lãnh trợ cấp hàng tháng ạ.',
+    extraKeywords: ['lãnh tiền thất nghiệp', 'bảo hiểm thất nghiệp ở mô']
   }
 };
 
@@ -468,6 +546,84 @@ const HUE_PATCHES: Record<string, RegionalPatch> = {
     audioScript:
       'Dạ thưa Ôn, thưa Mệ! Nếu Ôn Mệ chưa quen dùng điện thoại thông minh, cứ ghé Ô số 6 gặp cô Thảo hoặc Quầy Hướng dẫn gặp chú Minh ngay cửa vào. Cán bộ sẽ cầm tay chỉ việc, cài Vi En Ai đi và nộp hồ sơ qua mạng giùm Ôn Mệ hoàn toàn miễn phí ạ.',
     extraKeywords: ['cài vi en ai đi', 'ô số 6 hướng dẫn', 'nộp hồ sơ qua mạng giùm ôn mệ']
+  },
+  'srv-dang-ky-thuong-tru': {
+    summary: 'Thủ tục Cư trú (Bộ Công an): Đăng ký thường trú qua Cổng Dịch vụ công Quốc gia tại phường Thuận Hóa.',
+    audioScript:
+      'Dạ thưa Ôn Mệ! Khi chuyển về chỗ ở hợp pháp tại Thuận Hóa cần đăng ký thường trú, gia đình mở Cổng Dịch vụ công Quốc gia bằng VNeID hoặc ghé Ô số 6 gặp cô Thảo hướng dẫn nộp trực tuyến ạ.',
+    extraKeywords: ['nhập khẩu huế', 'đăng ký thường trú chộ mô']
+  },
+  'srv-dang-ky-tam-tru': {
+    summary: 'Thủ tục Cư trú (Bộ Công an): Đăng ký tạm trú trực tuyến cho người thuê trọ hoặc lưu trú từ 30 ngày.',
+    audioScript:
+      'Dạ thưa Ôn Mệ! Nhà có sinh viên, người ở trọ từ 30 ngày trở lên thì mở Cổng Dịch vụ công Quốc gia đăng ký tạm trú hoặc ghé Ô số 6 để cô Thảo chỉ dẫn thao tác ạ.',
+    extraKeywords: ['tạm trú chộ mô', 'đăng ký ở trọ huế']
+  },
+  'srv-thong-bao-luu-tru': {
+    summary: 'Thủ tục Cư trú (Bộ Công an): Khai báo lưu trú trực tuyến nhanh gọn, miễn phí.',
+    audioScript:
+      'Dạ thưa Ôn Mệ! Khi nhà có người thân ở xa tới nghỉ lại dưới 30 ngày, Ôn Mệ hay con cháu khai báo Thông báo lưu trú trực tuyến trên VNeID hoặc Cổng Dịch vụ công Quốc gia là xong ngay ạ.',
+    extraKeywords: ['khai báo lưu trú', 'khách ghé nghỉ lại']
+  },
+  'srv-xac-nhan-cu-tru': {
+    summary: 'Thủ tục Cư trú (Bộ Công an): Xin Giấy xác nhận thông tin về cư trú mẫu CT07.',
+    audioScript:
+      'Dạ thưa Ôn Mệ! Cần giấy xác nhận cư trú CT07 để bổ sung hồ sơ nhà đất hay học tập cho con cháu, chỉ cần bấm nộp trực tuyến trên Cổng Dịch vụ công Quốc gia hoặc ghé Ô số 6 nhờ hỗ trợ ạ.',
+    extraKeywords: ['xin ct07 chộ mô', 'giấy xác nhận cư trú huế']
+  },
+  'srv-cap-the-can-cuoc-14': {
+    summary: 'Thủ tục Căn cước (Bộ Công an): Đăng ký lịch hẹn cấp thẻ Căn cước cho công dân từ đủ 14 tuổi.',
+    audioScript:
+      'Dạ thưa Ôn Mệ! Con cháu đủ 14 tuổi đi làm thẻ Căn cước lần đầu có thể đặt lịch hẹn trước trên Cổng Dịch vụ công Quốc gia cho khỏi phải chờ đợi lâu ạ.',
+    extraKeywords: ['làm căn cước chộ mô', 'cấp thẻ căn cước 14 tuổi']
+  },
+  'srv-cap-doi-the-can-cuoc': {
+    summary: 'Thủ tục Căn cước (Bộ Công an): Đặt lịch cấp đổi thẻ Căn cước trực tuyến.',
+    audioScript:
+      'Dạ thưa Ôn Mệ! Thẻ căn cước hết hạn hay cần cập nhật địa chỉ mới thì ghé Ô số 6 nhờ cô Thảo đặt lịch hẹn cấp đổi trực tuyến trên Cổng Dịch vụ công Quốc gia giúp Ôn Mệ ạ.',
+    extraKeywords: ['đổi căn cước chộ mô', 'cấp đổi thẻ căn cước']
+  },
+  'srv-cap-ho-chieu': {
+    summary: 'Thủ tục Xuất nhập cảnh (Bộ Công an): Nộp hồ sơ cấp hộ chiếu phổ thông trực tuyến.',
+    audioScript:
+      'Dạ thưa Ôn Mệ! Hiện nay làm hộ chiếu phổ thông có thể nộp hoàn toàn trên Cổng Dịch vụ công Quốc gia bằng VNeID mức 2 và nhận hộ chiếu gửi tận nhà qua bưu điện ạ.',
+    extraKeywords: ['làm hộ chiếu chộ mô', 'xin passport ở huế']
+  },
+  'srv-dang-ky-bien-so-xe': {
+    summary: 'Thủ tục Giao thông (Bộ Công an): Đăng ký xe và bấm biển số định danh lần đầu trực tuyến.',
+    audioScript:
+      'Dạ thưa Ôn Mệ! Gia đình mua xe mới có thể kê khai và bấm biển số lần đầu ngay trên Cổng Dịch vụ công Quốc gia bằng VNeID rất thuận tiện ạ.',
+    extraKeywords: ['đăng ký xe chộ mô', 'bấm biển số xe']
+  },
+  'srv-ly-lich-tu-phap': {
+    summary: 'Thủ tục Tư pháp (Bộ Công an): Xin cấp Phiếu lý lịch tư pháp trực tuyến qua VNeID / DVC Quốc gia.',
+    audioScript:
+      'Dạ thưa Ôn Mệ! Con cháu cần xin Phiếu lý lịch tư pháp để đi làm việc thì nộp trực tuyến qua VNeID hoặc liên kết Cổng Dịch vụ công Quốc gia ngay trên màn hình ạ.',
+    extraKeywords: ['lý lịch tư pháp chộ mô', 'xin phiếu số 1 số 2']
+  },
+  'srv-dang-ky-khai-sinh-don-le': {
+    summary: 'Thủ tục Hộ tịch (Bộ Tư pháp): Đăng ký khai sanh riêng lẻ tại UBND Phường Thuận Hóa.',
+    audioScript:
+      'Dạ thưa Ôn Mệ! Nếu gia đình chỉ cần làm riêng Giấy khai sanh cho cháu thì mang Giấy chứng sinh bản chính và Căn cước công dân tới Ô số 1 gặp đồng chí Nguyễn Phước Bảo làm ngay trong ngày ạ.',
+    extraKeywords: ['khai sanh đơn lẻ', 'làm khai sanh chộ mô']
+  },
+  'srv-cap-ban-sao-trich-luc': {
+    summary: 'Thủ tục Hộ tịch (Bộ Tư pháp): Cấp bản sao Trích lục hộ tịch, Giấy khai sinh.',
+    audioScript:
+      'Dạ thưa Ôn Mệ! Cần xin lại bản sao Giấy khai sinh hay trích lục kết hôn, khai tử thì ghé Ô số 1 gặp đồng chí Nguyễn Phước Bảo hoặc nộp trực tuyến trên Cổng Dịch vụ công Quốc gia, lệ phí 8 nghìn đồng một bản ạ.',
+    extraKeywords: ['xin trích lục chộ mô', 'bản sao giấy khai sanh']
+  },
+  'srv-dang-ky-khai-tu-don-le': {
+    summary: 'Thủ tục Hộ tịch (Bộ Tư pháp): Đăng ký khai tử riêng lẻ tại UBND Phường Thuận Hóa.',
+    audioScript:
+      'Dạ thưa Ôn Mệ, gia đình mang Giấy báo tử tới Ô số 1 gặp đồng chí Nguyễn Phước Bảo để được ưu tiên cấp Trích lục khai tử ngay trong ngày ạ.',
+    extraKeywords: ['khai tử đơn lẻ', 'trích lục khai tử chộ mô']
+  },
+  'srv-tro-cap-that-nghiep': {
+    summary: 'Thủ tục Việc làm / Bảo hiểm: Nộp hồ sơ hưởng trợ cấp thất nghiệp trực tuyến.',
+    audioScript:
+      'Dạ thưa Ôn Mệ và anh chị! Người lao động nghỉ việc nhớ nộp hồ sơ hưởng trợ cấp thất nghiệp qua Cổng Dịch vụ công Quốc gia trong vòng 3 tháng kể từ ngày chấm dứt hợp đồng lao động ạ.',
+    extraKeywords: ['trợ cấp thất nghiệp chộ mô', 'lãnh bảo hiểm thất nghiệp']
   }
 };
 

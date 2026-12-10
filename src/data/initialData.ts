@@ -275,12 +275,12 @@ const SON_TRA_SERVICES: PublicService[] = [
   {
     id: 'srv-khai-sinh',
     wardId: 'ward-sontra',
-    code: '1.000128',
-    name: 'Đăng ký Khai sinh (Liên thông Khai sinh - Thường trú - BHYT)',
+    code: '2.002621',
+    name: 'Liên thông: Khai sinh - Thường trú - BHYT trẻ dưới 6 tuổi',
     category: 'tu_phap_ho_tich',
     level: 'toan_trinh',
     counterId: 'counter-1',
-    summary: 'Làm giấy khai sinh cho trẻ mới sinh, đồng thời tự động đăng ký nơi cư trú và cấp thẻ bảo hiểm y tế miễn phí.',
+    summary: 'Dịch vụ công liên thông 3 trong 1: Làm giấy khai sinh cho trẻ dưới 6 tuổi, đồng thời tự động đăng ký thường trú và cấp thẻ bảo hiểm y tế miễn phí.',
     processingDuration: 'Trong ngày (tối đa 02 ngày làm việc khi liên thông)',
     fee: 'Miễn phí cho trẻ em đăng ký đúng hạn',
     audioScript: 'Kính chào Bác! Để làm giấy khai sinh cho cháu, Bác cần chuẩn bị: Giấy chứng sinh bản chính từ bệnh viện, Căn cước công dân của cha hoặc mẹ, và Giấy chứng nhận kết hôn nếu có. Bác đến nộp tại Ô số 1, gặp đồng chí Đinh Phú Thịnh. Thủ tục này hoàn toàn miễn phí cho trẻ em.',
@@ -358,18 +358,18 @@ const SON_TRA_SERVICES: PublicService[] = [
       }
     ],
     legalBasis: ['Luật Hộ tịch năm 2014', 'Nghị định 123/2015/NĐ-CP', 'Thông tư 04/2020/TT-BTP'],
-    nationalPortalUrl: 'https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-3fe0-70ac-b9d6-5e9e20d6eef7&province=019bad30-cd8b-72c7-aa01-1003dfaa3fd4&ministry=&ward=019bad30-cd8c-72bb-9479-4b30ac99c682&searchType=PROVINCE&commune=WARD&provinceCode=48&wardCode=20263'
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-hanh-chinh.html?ma_thu_tuc=2.002621'
   },
 
   {
     id: 'srv-ket-hon',
     wardId: 'ward-sontra',
-    code: '1.000129',
-    name: 'Đăng ký Kết hôn',
+    code: '1325',
+    name: 'Đăng ký kết hôn',
     category: 'tu_phap_ho_tich',
     level: 'truc_tiep',
     counterId: 'counter-1',
-    summary: 'Thủ tục cấp Giấy chứng nhận kết hôn cho công dân cư trú tại phường.',
+    summary: 'Thủ tục Hộ tịch (Bộ Tư pháp) cấp Giấy chứng nhận kết hôn cho công dân cư trú tại phường.',
     processingDuration: 'Trong ngày làm việc (nếu đủ hồ sơ hợp lệ)',
     fee: 'Miễn phí đối với công dân Việt Nam cư trú trong nước',
     audioScript: 'Chào Bác và các anh chị! Để đăng ký kết hôn, hai bên nam nữ cùng có mặt tại Ô số 1, mang theo Căn cước công dân và Giấy xác nhận tình trạng hôn nhân nếu cư trú ở nơi khác. Đ/c Đinh Phú Thịnh sẽ tiếp nhận và tổ chức trao Giấy chứng nhận kết hôn trang trọng ngay trong ngày.',
@@ -422,18 +422,18 @@ const SON_TRA_SERVICES: PublicService[] = [
       }
     ],
     legalBasis: ['Luật Hộ tịch năm 2014', 'Luật Hôn nhân và Gia đình năm 2014'],
-    nationalPortalUrl: 'https://dichvucong.gov.vn/dvc-chi-tiet-nhom-su-kien-cho-cong-dan/019b6e14-5b92-776a-ab2b-af9f0c261d97'
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=1325'
   },
 
   {
     id: 'srv-khai-tu',
     wardId: 'ward-sontra',
-    code: '1.000130',
-    name: 'Đăng ký Khai tử (Liên thông Xóa thường trú - Mai táng phí)',
+    code: '2.002622',
+    name: 'Liên thông: Khai tử - Xóa thường trú - Mai táng phí/Tử tuất',
     category: 'tu_phap_ho_tich',
     level: 'toan_trinh',
     counterId: 'counter-1',
-    summary: 'Thủ tục đăng ký khai tử khi có người thân qua đời, hỗ trợ liên thông chế độ trợ cấp mai táng.',
+    summary: 'Dịch vụ công liên thông: Đăng ký khai tử khi có người thân qua đời, tự động xóa đăng ký thường trú và giải quyết chế độ mai táng phí/tử tuất.',
     processingDuration: 'Trong ngày làm việc',
     fee: 'Miễn phí nếu đăng ký đúng hạn',
     audioScript: 'Kính chào Bác! Khi gia đình có người thân qua đời, người đại diện gia đình mang theo Giấy báo tử của bệnh viện hoặc trạm y tế, cùng Căn cước công dân của người mất đến nộp tại Ô số 1. Đồng chí Đinh Phú Thịnh sẽ hướng dẫn tận tình và cấp trích lục khai tử ngay trong ngày.',
@@ -480,19 +480,19 @@ const SON_TRA_SERVICES: PublicService[] = [
       }
     ],
     legalBasis: ['Luật Hộ tịch năm 2014'],
-    nationalPortalUrl: 'https://dichvucong.gov.vn/dvc-chi-tiet-nhom-su-kien-cho-cong-dan/019b6e29-6dd5-7456-8d3e-a91feaae9f04'
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-hanh-chinh.html?ma_thu_tuc=2.002622'
   },
 
   // 2. Tư pháp - Chứng thực (Ô số 2)
   {
     id: 'srv-chung-thuc-ban-sao',
     wardId: 'ward-sontra',
-    code: '1.000135',
-    name: 'Chứng thực Bản sao từ Bản chính (Công chứng giấy tờ, bằng cấp, CCCD)',
+    code: '2630',
+    name: 'Chứng thực bản sao từ bản chính',
     category: 'tu_phap_ho_tich',
     level: 'truc_tiep',
     counterId: 'counter-2',
-    summary: 'Sao y công chứng các loại giấy tờ tùy thân, bằng tốt nghiệp, học bạ, hợp đồng, giấy chứng nhận quyền sử dụng đất.',
+    summary: 'Thủ tục Chứng thực (Bộ Tư pháp): Sao y công chứng các loại giấy tờ tùy thân, bằng tốt nghiệp, học bạ, hợp đồng, giấy chứng nhận quyền sử dụng đất.',
     processingDuration: 'Trả kết quả ngay sau 15 - 30 phút',
     fee: '2.000 VNĐ / trang (Trang 1 và 2); từ trang 3 trở đi 1.000 VNĐ / trang',
     audioScript: 'Chào Bác! Để sao y công chứng giấy tờ, Bác chỉ cần mang Bản gốc giấy tờ và bản photo đến Ô số 2, gặp đồng chí Đỗ Tấn Nhật. Nếu Bác chưa photo, bên cạnh có quầy của cô Tâm hỗ trợ photo miễn phí cho người cao tuổi. Thời gian xử lý chỉ mất khoảng 15 đến 20 phút.',
@@ -537,7 +537,7 @@ const SON_TRA_SERVICES: PublicService[] = [
       }
     ],
     legalBasis: ['Nghị định 23/2015/NĐ-CP của Chính phủ'],
-    nationalPortalUrl: 'https://dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=1.000135'
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=2630'
   },
 
   {
@@ -599,12 +599,12 @@ const SON_TRA_SERVICES: PublicService[] = [
   {
     id: 'srv-xac-nhan-hon-nhan',
     wardId: 'ward-sontra',
-    code: '1.000137',
-    name: 'Cấp Giấy xác nhận Tình trạng Hôn nhân (để mua bán nhà đất, vay vốn, kết hôn)',
+    code: '6807',
+    name: 'Cấp Giấy xác nhận tình trạng hôn nhân',
     category: 'tu_phap_ho_tich',
     level: 'mot_phan',
     counterId: 'counter-1',
-    summary: 'Cấp giấy chứng minh độc thân hoặc tình trạng hôn nhân phục vụ giao dịch bất động sản, vay ngân hàng hoặc đăng ký kết hôn.',
+    summary: 'Thủ tục Hộ tịch (Bộ Tư pháp): Cấp giấy chứng minh độc thân hoặc tình trạng hôn nhân phục vụ giao dịch bất động sản, vay ngân hàng hoặc đăng ký kết hôn.',
     processingDuration: 'Trong ngày làm việc (không quá 03 ngày nếu cần xác minh nơi cư trú cũ)',
     fee: '15.000 VNĐ / bản',
     audioScript: 'Kính chào Bác! Để xin Giấy xác nhận tình trạng hôn nhân phục vụ mua bán nhà đất hoặc việc gia đình, Bác mang theo Căn cước công dân đến Ô số 1 gặp đồng chí Đinh Phú Thịnh. Nếu trước đây từng ly hôn thì mang theo bản án hoặc quyết định ly hôn của Tòa án.',
@@ -649,7 +649,7 @@ const SON_TRA_SERVICES: PublicService[] = [
       }
     ],
     legalBasis: ['Luật Hộ tịch năm 2014', 'Thông tư 04/2020/TT-BTP'],
-    nationalPortalUrl: 'https://dichvucong.gov.vn/dvc-chi-tiet-nhom-su-kien-cho-cong-dan/019b6e14-5b92-776a-ab2b-af9f0c261d97'
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=6807'
   },
 
   // 3. Dân tộc - Tôn giáo - Nội vụ (Ô số 3)
@@ -1208,6 +1208,679 @@ const SON_TRA_SERVICES: PublicService[] = [
     ],
     legalBasis: ['Đề án 06 của Thủ tướng Chính phủ về Chuyển đổi số quốc gia'],
     nationalPortalUrl: 'https://dichvucong.gov.vn/'
+  },
+
+  // 7. Các dịch vụ công trực tuyến tích hợp Cổng DVC Quốc gia (Bộ Công an, Bộ Tư pháp, Việc làm - Bảo hiểm)
+  {
+    id: 'srv-dang-ky-thuong-tru',
+    wardId: 'ward-sontra',
+    code: '1.004222',
+    name: 'Đăng ký thường trú',
+    category: 'huong_dan_ho_tro',
+    level: 'toan_trinh',
+    counterId: 'counter-6',
+    summary: 'Thủ tục Cư trú (Bộ Công an): Đăng ký nơi thường trú mới cho công dân tại chỗ ở hợp pháp qua Cổng Dịch vụ công Quốc gia hoặc VNeID.',
+    processingDuration: '07 ngày làm việc',
+    fee: 'Theo quy định của Bộ Công an (miễn lệ phí khi nộp trực tuyến theo quy định hiện hành)',
+    audioScript: 'Kính chào Bác! Để đăng ký thường trú vào nhà ở hợp pháp, Bác chuẩn bị Căn cước công dân và giấy tờ chứng minh chỗ ở hợp pháp như sổ đỏ hoặc hợp đồng thuê nhà công chứng. Bác có thể nộp trực tuyến qua Cổng Dịch vụ công Quốc gia bằng VNeID hoặc ghé Ô số 6 để cán bộ hỗ trợ hướng dẫn nộp.',
+    searchKeywords: ['đăng ký thường trú', 'nhập khẩu', 'chuyển hộ khẩu', 'cư trú', 'bộ công an', 'thường trú'],
+    isPopular: true,
+    requiredDocuments: [
+      {
+        id: 'doc-dkttru-1',
+        name: 'Tờ khai thay đổi thông tin cư trú (Mẫu CT01)',
+        note: 'Kê khai trực tuyến trên Cổng DVC Quốc gia hoặc điền tại bộ phận hướng dẫn.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      },
+      {
+        id: 'doc-dkttru-2',
+        name: 'Giấy tờ, tài liệu chứng minh việc sở hữu chỗ ở hợp pháp',
+        note: 'Sổ đỏ, hợp đồng mua bán nhà ở hoặc văn bản đồng ý cho đăng ký thường trú của chủ hộ.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: true
+      },
+      {
+        id: 'doc-dkttru-3',
+        name: 'Thẻ Căn cước công dân / tài khoản VNeID mức 2',
+        note: 'Dùng để xác thực thông tin công dân.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      }
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Đăng nhập Cổng DVC Quốc gia bằng VNeID hoặc nhờ Ô số 6 hỗ trợ',
+        description: 'Truy cập liên kết chính thức thủ tục Đăng ký thường trú trên Cổng DVC Quốc gia hoặc đến Ô số 6 gặp Đ/c Phạm Thị Thái Nguyên để được hướng dẫn.',
+        counterNote: 'Cổng DVC Quốc gia / Ô số 6'
+      },
+      {
+        stepNumber: 2,
+        title: 'Kê khai Mẫu CT01 và đính kèm giấy tờ chỗ ở hợp pháp',
+        description: 'Tải lên bản chụp giấy chứng minh chỗ ở hợp pháp và gửi hồ sơ về Công an cấp xã/phường tiếp nhận.',
+        counterNote: 'Hệ thống DVC Bộ Công an'
+      },
+      {
+        stepNumber: 3,
+        title: 'Nhận thông báo kết quả cập nhật cư trú',
+        description: 'Cơ quan Công an thẩm định và cập nhật thông tin thường trú vào Cơ sở dữ liệu quốc gia về dân cư.',
+        counterNote: 'Công an Phường / VNeID'
+      }
+    ],
+    legalBasis: ['Luật Cư trú năm 2020', 'Thông tư 66/2023/TT-BCA'],
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-nganh-doc.html?ma_thu_tuc=1.004222'
+  },
+
+  {
+    id: 'srv-dang-ky-tam-tru',
+    wardId: 'ward-sontra',
+    code: '1.004194',
+    name: 'Đăng ký tạm trú',
+    category: 'huong_dan_ho_tro',
+    level: 'toan_trinh',
+    counterId: 'counter-6',
+    summary: 'Thủ tục Cư trú (Bộ Công an): Đăng ký tạm trú cho công dân sinh sống, làm việc ngoài nơi thường trú từ 30 ngày trở lên.',
+    processingDuration: '03 ngày làm việc',
+    fee: 'Theo quy định của Bộ Công an (miễn lệ phí khi nộp trực tuyến theo quy định hiện hành)',
+    audioScript: 'Kính chào Bác! Nếu con cháu hoặc người thuê trọ đến ở từ 30 ngày trở lên cần đăng ký tạm trú, chỉ cần tài khoản VNeID và giấy tờ chứng minh chỗ ở hợp pháp hoặc xác nhận đồng ý của chủ nhà. Có thể bấm mở trực tiếp Cổng Dịch vụ công Quốc gia ngay trên màn hình hoặc nhờ Ô số 6 hướng dẫn.',
+    searchKeywords: ['đăng ký tạm trú', 'tạm trú', 'ở trọ', 'thuê trọ', 'cư trú', 'bộ công an'],
+    isPopular: true,
+    requiredDocuments: [
+      {
+        id: 'doc-tamtru-1',
+        name: 'Tờ khai thay đổi thông tin cư trú (Mẫu CT01)',
+        note: 'Kê khai trực tuyến trên Cổng DVC Quốc gia.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      },
+      {
+        id: 'doc-tamtru-2',
+        name: 'Giấy tờ chứng minh chỗ ở hợp pháp (Hợp đồng thuê nhà / Sổ đỏ)',
+        note: 'Hoặc xác nhận đồng ý cho đăng ký tạm trú của chủ hộ qua VNeID.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: true
+      }
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Mở thủ tục Đăng ký tạm trú trên Cổng DVC Quốc gia',
+        description: 'Đăng nhập bằng VNeID mức 2 hoặc nhờ Đ/c Phạm Thị Thái Nguyên tại Ô số 6 hướng dẫn thao tác.',
+        counterNote: 'Cổng DVC Quốc gia / Ô số 6'
+      },
+      {
+        stepNumber: 2,
+        title: 'Gửi tờ khai và chờ Công an Phường xác nhận',
+        description: 'Cơ quan Công an kiểm tra thông tin và cập nhật thời hạn tạm trú trên hệ thống dân cư.',
+        counterNote: 'Công an Phường / VNeID'
+      }
+    ],
+    legalBasis: ['Luật Cư trú năm 2020', 'Thông tư 66/2023/TT-BCA'],
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-nganh-doc.html?ma_thu_tuc=1.004194'
+  },
+
+  {
+    id: 'srv-thong-bao-luu-tru',
+    wardId: 'ward-sontra',
+    code: '2.001159',
+    name: 'Thông báo lưu trú',
+    category: 'huong_dan_ho_tro',
+    level: 'toan_trinh',
+    counterId: 'counter-6',
+    summary: 'Thủ tục Cư trú (Bộ Công an): Chủ hộ gia đình hoặc cơ sở lưu trú khai báo trực tuyến khi có người đến lưu trú dưới 30 ngày.',
+    processingDuration: 'Tiếp nhận và xử lý ngay trong ngày',
+    fee: 'Miễn phí 100%',
+    audioScript: 'Kính chào Bác! Khi gia đình có người thân ở xa đến chơi ngủ lại qua đêm hoặc cơ sở cho thuê phòng có khách lưu trú dưới 30 ngày, Bác chỉ cần mở VNeID hoặc Cổng Dịch vụ công Quốc gia chọn mục Thông báo lưu trú, thực hiện nhanh gọn và hoàn toàn miễn phí.',
+    searchKeywords: ['thông báo lưu trú', 'lưu trú', 'khai báo lưu trú', 'khách đến ở', 'cư trú'],
+    isPopular: false,
+    requiredDocuments: [
+      {
+        id: 'doc-luutru-1',
+        name: 'Thông tin CCCD của người đến lưu trú và người thực hiện thông báo',
+        note: 'Khai báo trực tiếp trên Cổng DVC Quốc gia hoặc ứng dụng VNeID.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      }
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Truy cập dịch vụ Thông báo lưu trú trên Cổng DVC Quốc gia',
+        description: 'Nhập họ tên, số định danh cá nhân của người lưu trú và thời gian lưu trú dự kiến.',
+        counterNote: 'Cổng DVC Quốc gia / Ô số 6'
+      },
+      {
+        stepNumber: 2,
+        title: 'Gửi thông báo trực tuyến',
+        description: 'Hệ thống tự động ghi nhận và chuyển thông tin về Công an Phường.',
+        counterNote: 'Công an Phường'
+      }
+    ],
+    legalBasis: ['Luật Cư trú năm 2020'],
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-nganh-doc.html?ma_thu_tuc=2.001159'
+  },
+
+  {
+    id: 'srv-xac-nhan-cu-tru',
+    wardId: 'ward-sontra',
+    code: '1.010041',
+    name: 'Xác nhận thông tin về cư trú',
+    category: 'huong_dan_ho_tro',
+    level: 'toan_trinh',
+    counterId: 'counter-6',
+    summary: 'Thủ tục Cư trú (Bộ Công an): Cấp Giấy xác nhận thông tin về cư trú (Mẫu CT07) phục vụ giao dịch hành chính, vay vốn, học tập.',
+    processingDuration: 'Trong ngày (tối đa 03 ngày nếu cần xác minh)',
+    fee: 'Theo quy định của Bộ Công an (miễn lệ phí khi nộp trực tuyến theo quy định hiện hành)',
+    audioScript: 'Kính chào Bác! Để xin Giấy xác nhận thông tin về cư trú mẫu CT07 thay cho sổ hộ khẩu giấy trước đây, Bác hoặc con cháu có thể nộp trực tuyến qua Cổng Dịch vụ công Quốc gia bằng tài khoản VNeID. Nếu cần trợ giúp thao tác, mời Bác ghé Ô số 6 hoặc Quầy Hướng dẫn.',
+    searchKeywords: ['xác nhận thông tin về cư trú', 'xác nhận cư trú', 'ct07', 'giấy xác nhận cư trú', 'sổ hộ khẩu'],
+    isPopular: true,
+    requiredDocuments: [
+      {
+        id: 'doc-xnct-1',
+        name: 'Tờ khai thay đổi thông tin cư trú (Mẫu CT01)',
+        note: 'Nêu rõ nội dung đề nghị cấp xác nhận thông tin về cư trú (CT07).',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      },
+      {
+        id: 'doc-xnct-2',
+        name: 'Thẻ Căn cước công dân / tài khoản VNeID mức 2',
+        note: 'Bản chính để đối chiếu hoặc đăng nhập nộp trực tuyến.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      }
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Nộp đề nghị trực tuyến trên Cổng DVC Quốc gia',
+        description: 'Mở đường dẫn thủ tục Xác nhận thông tin về cư trú, chọn cơ quan Công an Phường và hình thức nhận kết quả bản điện tử hoặc bản giấy.',
+        counterNote: 'Cổng DVC Quốc gia / Ô số 6'
+      },
+      {
+        stepNumber: 2,
+        title: 'Nhận Giấy xác nhận thông tin về cư trú (CT07)',
+        description: 'Nhận bản điện tử trên Cổng DVC Quốc gia hoặc nhận bản giấy tại Công an Phường.',
+        counterNote: 'Công an Phường'
+      }
+    ],
+    legalBasis: ['Luật Cư trú năm 2020', 'Thông tư 66/2023/TT-BCA'],
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-nganh-doc.html?ma_thu_tuc=1.010041'
+  },
+
+  {
+    id: 'srv-cap-the-can-cuoc-14',
+    wardId: 'ward-sontra',
+    code: '642',
+    name: 'Cấp thẻ căn cước (từ đủ 14 tuổi)',
+    category: 'huong_dan_ho_tro',
+    level: 'mot_phan',
+    counterId: 'counter-6',
+    summary: 'Thủ tục Căn cước (Bộ Công an): Đăng ký lịch hẹn và nộp hồ sơ cấp thẻ Căn cước lần đầu cho công dân từ đủ 14 tuổi trở lên.',
+    processingDuration: '07 ngày làm việc kể từ ngày nhận đủ hồ sơ',
+    fee: 'Miễn phí đối với trường hợp cấp thẻ căn cước lần đầu theo quy định',
+    audioScript: 'Kính chào Bác! Con cháu đủ 14 tuổi đi làm thẻ Căn cước lần đầu có thể đặt lịch hẹn trực tuyến trước qua Cổng Dịch vụ công Quốc gia để không phải chờ đợi lâu, sau đó đến cơ quan Công an thu nhận vân tay, ảnh chân dung và mống mắt.',
+    searchKeywords: ['cấp thẻ căn cước', 'căn cước 14 tuổi', 'làm căn cước', 'cccd', 'bộ công an'],
+    isPopular: true,
+    requiredDocuments: [
+      {
+        id: 'doc-cc14-1',
+        name: 'Phiếu đề nghị giải quyết thủ tục về căn cước (đăng ký trực tuyến)',
+        note: 'Kê khai và chọn ngày hẹn trên Cổng DVC Quốc gia.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      },
+      {
+        id: 'doc-cc14-2',
+        name: 'Giấy khai sinh hoặc thông tin định danh cá nhân của công dân',
+        note: 'Để đối chiếu thông tin nhân thân khi đến thu nhận sinh trắc học.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      }
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Đăng ký lịch hẹn trực tuyến trên Cổng DVC Quốc gia',
+        description: 'Mở trang thủ tục Cấp thẻ căn cước (từ đủ 14 tuổi), chọn địa điểm thu nhận và ngày hẹn.',
+        counterNote: 'Cổng DVC Quốc gia / Ô số 6'
+      },
+      {
+        stepNumber: 2,
+        title: 'Đến cơ quan Công an thu nhận vân tay, ảnh chân dung, mống mắt',
+        description: 'Mang mã lịch hẹn đến địa điểm đã chọn đúng giờ để hoàn tất thủ tục và nhận thẻ qua bưu điện hoặc trực tiếp.',
+        counterNote: 'Cơ quan Công an cấp thẻ'
+      }
+    ],
+    legalBasis: ['Luật Căn cước năm 2023'],
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=642'
+  },
+
+  {
+    id: 'srv-cap-doi-the-can-cuoc',
+    wardId: 'ward-sontra',
+    code: '2.001195',
+    name: 'Cấp đổi thẻ căn cước (cấp tỉnh)',
+    category: 'huong_dan_ho_tro',
+    level: 'mot_phan',
+    counterId: 'counter-6',
+    summary: 'Thủ tục Căn cước (Bộ Công an): Cấp đổi thẻ căn cước khi đến độ tuổi quy định, thay đổi thông tin nhân thân, địa giới hành chính hoặc thẻ bị hư hỏng.',
+    processingDuration: '07 ngày làm việc kể từ ngày nhận đủ hồ sơ',
+    fee: 'Theo quy định Bộ Tài chính (nhiều trường hợp đổi theo yêu cầu sắp xếp đơn vị hành chính được miễn lệ phí)',
+    audioScript: 'Kính chào Bác! Khi thẻ căn cước hết hạn, mờ chữ, thay đổi địa chỉ hoặc đến tuổi đổi thẻ, Bác có thể nhờ con cháu đăng ký lịch cấp đổi trực tuyến trên Cổng Dịch vụ công Quốc gia hoặc nhờ cán bộ Ô số 6 hướng dẫn đặt lịch hẹn trước để đi lại thuận tiện.',
+    searchKeywords: ['cấp đổi thẻ căn cước', 'đổi căn cước', 'gia hạn căn cước', 'đổi cccd', 'căn cước cấp tỉnh'],
+    isPopular: false,
+    requiredDocuments: [
+      {
+        id: 'doc-doi-cc-1',
+        name: 'Thẻ Căn cước / CCCD hiện đang sử dụng',
+        note: 'Nộp lại thẻ cũ khi nhận thẻ mới (nếu còn giữ thẻ).',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      },
+      {
+        id: 'doc-doi-cc-2',
+        name: 'Tài khoản VNeID mức 2 để kê khai trực tuyến',
+        note: 'Có thể chọn sử dụng ảnh và vân tay đã lưu (nếu đủ điều kiện) hoặc đặt lịch thu nhận lại.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      }
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Kê khai cấp đổi thẻ căn cước trên Cổng DVC Quốc gia',
+        description: 'Chọn lý do cấp đổi, phương thức nhận thẻ mới và lịch hẹn thu nhận sinh trắc học (nếu cần).',
+        counterNote: 'Cổng DVC Quốc gia / Ô số 6'
+      },
+      {
+        stepNumber: 2,
+        title: 'Hoàn tất thủ tục và nhận thẻ Căn cước mới',
+        description: 'Nhận thẻ mới tại cơ quan Công an hoặc chuyển phát tận nhà qua Bưu điện.',
+        counterNote: 'Phòng Cảnh sát QLHC về TTXH'
+      }
+    ],
+    legalBasis: ['Luật Căn cước năm 2023'],
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-nganh-doc.html?ma_thu_tuc=2.001195'
+  },
+
+  {
+    id: 'srv-cap-ho-chieu',
+    wardId: 'ward-sontra',
+    code: '1.001456',
+    name: 'Cấp hộ chiếu phổ thông (cấp tỉnh)',
+    category: 'huong_dan_ho_tro',
+    level: 'toan_trinh',
+    counterId: 'counter-6',
+    summary: 'Thủ tục Xuất nhập cảnh (Bộ Công an): Cấp hộ chiếu phổ thông không gắn chip hoặc có gắn chip điện tử trực tuyến toàn trình cho công dân.',
+    processingDuration: '08 ngày làm việc (cấp lần đầu tại tỉnh/thành phố)',
+    fee: '160.000 - 200.000 VNĐ tùy hình thức trực tuyến / trực tiếp theo biểu phí Bộ Tài chính',
+    audioScript: 'Kính chào Bác! Hiện nay làm hộ chiếu phổ thông rất thuận tiện, người có căn cước công dân gắn chip và tài khoản VNeID mức 2 có thể tự chụp ảnh chân dung nền trắng và nộp hoàn toàn trực tuyến trên Cổng Dịch vụ công Quốc gia, nhận hộ chiếu gửi về tận nhà.',
+    searchKeywords: ['hộ chiếu', 'passport', 'cấp hộ chiếu phổ thông', 'xuất nhập cảnh', 'bộ công an'],
+    isPopular: true,
+    requiredDocuments: [
+      {
+        id: 'doc-hc-1',
+        name: 'Ảnh chân dung 4x6 nền trắng (tải tệp ảnh khi nộp trực tuyến)',
+        note: 'Mặt nhìn thẳng, đầu để trần, không đeo kính màu, chụp trong vòng 6 tháng.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      },
+      {
+        id: 'doc-hc-2',
+        name: 'Thẻ Căn cước công dân còn giá trị sử dụng & VNeID mức 2',
+        note: 'Dùng để đăng nhập Cổng DVC Quốc gia và thanh toán lệ phí trực tuyến.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      },
+      {
+        id: 'doc-hc-3',
+        name: 'Hộ chiếu phổ thông cũ (nếu đề nghị cấp lại)',
+        note: 'Nộp lại hoặc khai báo mất theo quy định.',
+        isRequired: false,
+        isOriginal: true,
+        isCopyOrCertified: false
+      }
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Mở thủ tục Cấp hộ chiếu phổ thông trên Cổng DVC Quốc gia',
+        description: 'Đăng nhập bằng VNeID mức 2, điền thông tin tờ khai TK01 và tải ảnh chân dung 4x6 nền trắng.',
+        counterNote: 'Cổng DVC Quốc gia / Ô số 6'
+      },
+      {
+        stepNumber: 2,
+        title: 'Nộp lệ phí trực tuyến và chọn nơi nhận hộ chiếu',
+        description: 'Thanh toán lệ phí trực tuyến khi có thông báo, nhận hộ chiếu tận nhà qua bưu điện hoặc tại Phòng Quản lý xuất nhập cảnh.',
+        counterNote: 'Phòng Quản lý XNC Công an tỉnh/TP'
+      }
+    ],
+    legalBasis: ['Luật Xuất cảnh, nhập cảnh của công dân Việt Nam'],
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-nganh-doc.html?ma_thu_tuc=1.001456'
+  },
+
+  {
+    id: 'srv-dang-ky-bien-so-xe',
+    wardId: 'ward-sontra',
+    code: '1.000377',
+    name: 'Đăng ký, cấp biển số xe lần đầu (cấp tỉnh)',
+    category: 'huong_dan_ho_tro',
+    level: 'toan_trinh',
+    counterId: 'counter-6',
+    summary: 'Thủ tục Giao thông (Bộ Công an): Đăng ký xe trực tuyến và bấm biển số định danh lần đầu cho xe sản xuất, lắp ráp trong nước hoặc xe nhập khẩu.',
+    processingDuration: 'Không quá 02 ngày làm việc kể từ ngày nhận đủ hồ sơ hợp lệ',
+    fee: 'Theo biểu phí đăng ký xe hiện hành của Bộ Tài chính',
+    audioScript: 'Kính chào Bác! Khi mua xe máy hoặc ô tô mới, người dân có thể kê khai đăng ký xe và bấm biển số định danh lần đầu ngay trên Cổng Dịch vụ công Quốc gia bằng tài khoản VNeID, sau đó nhận chứng nhận đăng ký xe và biển số qua bưu điện hoặc tại cơ quan Công an.',
+    searchKeywords: ['đăng ký xe', 'biển số xe', 'cấp biển số xe lần đầu', 'bấm biển số', 'giao thông', 'bộ công an'],
+    isPopular: false,
+    requiredDocuments: [
+      {
+        id: 'doc-xe-1',
+        name: 'Giấy khai đăng ký xe trực tuyến trên Cổng DVC Quốc gia',
+        note: 'Khai thông tin số khung, số máy và mã hồ sơ lệ phí trước bạ điện tử.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      },
+      {
+        id: 'doc-xe-2',
+        name: 'Hóa đơn điện tử, Phiếu kiểm tra chất lượng xuất xưởng & Chứng từ lệ phí trước bạ',
+        note: 'Hệ thống kết nối dữ liệu điện tử tự động đối chiếu theo mã hồ sơ.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      }
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Kê khai hồ sơ và đối chiếu mã lệ phí trước bạ trên Cổng DVC Quốc gia',
+        description: 'Mở dịch vụ công Đăng ký, cấp biển số xe lần đầu và nhập mã hồ sơ xe, hóa đơn điện tử.',
+        counterNote: 'Cổng DVC Quốc gia'
+      },
+      {
+        stepNumber: 2,
+        title: 'Bấm biển số trực tuyến, nộp lệ phí và nhận biển số',
+        description: 'Thực hiện bấm biển số định danh trực tuyến và nhận chứng nhận đăng ký, biển số qua bưu chính hoặc tại điểm đăng ký xe.',
+        counterNote: 'Cơ quan Công an đăng ký xe'
+      }
+    ],
+    legalBasis: ['Thông tư 24/2023/TT-BCA', 'Thông tư 28/2024/TT-BCA'],
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-nganh-doc.html?ma_thu_tuc=1.000377'
+  },
+
+  {
+    id: 'srv-ly-lich-tu-phap',
+    wardId: 'ward-sontra',
+    code: '3.000333',
+    name: 'Cấp Phiếu lý lịch tư pháp',
+    category: 'huong_dan_ho_tro',
+    level: 'toan_trinh',
+    counterId: 'counter-6',
+    summary: 'Thủ tục Tư pháp (Bộ Công an): Cấp Phiếu lý lịch tư pháp (số 1 hoặc số 2) phục vụ xin việc làm, định cư, xuất khẩu lao động qua VNeID / Cổng DVC Quốc gia.',
+    processingDuration: '10 ngày làm việc (tối đa 15 ngày nếu cần xác minh nhiều nơi)',
+    fee: '200.000 VNĐ / lần (giảm cho sinh viên, người có công; miễn cho đối tượng hộ nghèo theo quy định)',
+    audioScript: 'Kính chào Bác! Khi con cháu cần xin Phiếu lý lịch tư pháp số 1 hoặc số 2 để đi làm hoặc xuất khẩu lao động, chỉ cần dùng VNeID mức 2 hoặc mở đường dẫn Cổng Dịch vụ công Quốc gia ngay trên màn hình để nộp trực tuyến, nhận phiếu điện tử hoặc gửi về tận nhà.',
+    searchKeywords: ['lý lịch tư pháp', 'phiếu lý lịch tư pháp', 'phiếu số 1', 'phiếu số 2', 'xin việc', 'bộ công an'],
+    isPopular: true,
+    requiredDocuments: [
+      {
+        id: 'doc-lltp-1',
+        name: 'Tờ khai yêu cầu cấp Phiếu lý lịch tư pháp trực tuyến',
+        note: 'Kê khai trên VNeID hoặc Cổng DVC Quốc gia (chọn Phiếu số 1 hoặc Phiếu số 2).',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      },
+      {
+        id: 'doc-lltp-2',
+        name: 'Thẻ Căn cước công dân & tài khoản VNeID mức 2',
+        note: 'Dùng để ký xác nhận điện tử và theo dõi trạng thái hồ sơ.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      }
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Mở thủ tục Cấp Phiếu lý lịch tư pháp trên Cổng DVC Quốc gia',
+        description: 'Đăng nhập bằng VNeID mức 2, điền tờ khai yêu cầu cấp phiếu và chọn phương thức nhận kết quả.',
+        counterNote: 'Cổng DVC Quốc gia / Ô số 6'
+      },
+      {
+        stepNumber: 2,
+        title: 'Nộp lệ phí trực tuyến và nhận Phiếu lý lịch tư pháp',
+        description: 'Nhận bản điện tử trên VNeID/Cổng DVC Quốc gia hoặc nhận bản giấy qua bưu chính.',
+        counterNote: 'Cơ quan cấp Phiếu LLTP'
+      }
+    ],
+    legalBasis: ['Luật Lý lịch tư pháp', 'Quy định chuyển giao nhiệm vụ cấp Phiếu LLTP về Bộ Công an'],
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-nganh-doc.html?ma_thu_tuc=3.000333'
+  },
+
+  {
+    id: 'srv-dang-ky-khai-sinh-don-le',
+    wardId: 'ward-sontra',
+    code: '1.001193',
+    name: 'Đăng ký khai sinh',
+    category: 'tu_phap_ho_tich',
+    level: 'toan_trinh',
+    counterId: 'counter-1',
+    summary: 'Thủ tục Hộ tịch (Bộ Tư pháp): Đăng ký khai sinh riêng lẻ cho công dân tại UBND Phường hoặc trực tuyến trên Cổng Dịch vụ công Quốc gia.',
+    processingDuration: 'Trong ngày làm việc',
+    fee: 'Miễn phí đối với đăng ký đúng hạn',
+    audioScript: 'Kính chào Bác! Nếu gia đình chỉ cần làm riêng Giấy khai sinh (không cần liên thông thường trú và BHYT), Bác mang Giấy chứng sinh bản chính và Căn cước công dân đến Ô số 1 hoặc nộp trực tuyến qua đường dẫn thủ tục Đăng ký khai sinh trên Cổng Dịch vụ công Quốc gia.',
+    searchKeywords: ['đăng ký khai sinh', 'khai sinh đơn lẻ', 'hộ tịch', 'bộ tư pháp', 'làm giấy khai sinh'],
+    isPopular: false,
+    requiredDocuments: [
+      {
+        id: 'doc-ksdl-1',
+        name: 'Giấy chứng sinh bản chính (hoặc giấy tờ thay thế hợp lệ)',
+        note: 'Do cơ sở y tế nơi sinh cấp.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      },
+      {
+        id: 'doc-ksdl-2',
+        name: 'Tờ khai đăng ký khai sinh & CCCD của người đi đăng ký',
+        note: 'Kê khai trực tuyến hoặc nhận mẫu miễn phí tại Ô số 1.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      }
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Nộp tờ khai trực tuyến hoặc tại Ô số 1',
+        description: 'Gửi hồ sơ trên Cổng DVC Quốc gia hoặc đến Ô số 1 gặp Đ/c Đinh Phú Thịnh.',
+        counterNote: 'Ô số 1 (Đ/c Đinh Phú Thịnh)'
+      },
+      {
+        stepNumber: 2,
+        title: 'Kiểm tra, ký sổ và nhận Giấy khai sinh bản chính',
+        description: 'Nhận Giấy khai sinh bản chính và bản sao trích lục theo nhu cầu.',
+        counterNote: 'Ô số 1'
+      }
+    ],
+    legalBasis: ['Luật Hộ tịch năm 2014', 'Nghị định 123/2015/NĐ-CP'],
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-dung-chung.html?ma_thu_tuc=1.001193'
+  },
+
+  {
+    id: 'srv-cap-ban-sao-trich-luc',
+    wardId: 'ward-sontra',
+    code: '1943',
+    name: 'Cấp bản sao Trích lục hộ tịch, Giấy khai sinh',
+    category: 'tu_phap_ho_tich',
+    level: 'toan_trinh',
+    counterId: 'counter-1',
+    summary: 'Thủ tục Hộ tịch (Bộ Tư pháp): Cấp lại bản sao Trích lục khai sinh, kết hôn, khai tử hoặc bản sao Giấy khai sinh từ Cơ sở dữ liệu hộ tịch.',
+    processingDuration: 'Trong ngày làm việc',
+    fee: '8.000 VNĐ / bản sao trích lục',
+    audioScript: 'Kính chào Bác! Khi mất hoặc cần thêm bản sao Giấy khai sinh, bản sao trích lục kết hôn hay khai tử, Bác mang Căn cước công dân đến Ô số 1 gặp đồng chí Đinh Phú Thịnh hoặc nộp trực tuyến trên Cổng Dịch vụ công Quốc gia để được cấp lại ngay trong ngày.',
+    searchKeywords: ['bản sao trích lục', 'trích lục hộ tịch', 'trích lục khai sinh', 'cấp lại giấy khai sinh', 'bản sao giấy khai sinh'],
+    isPopular: true,
+    requiredDocuments: [
+      {
+        id: 'doc-tlht-1',
+        name: 'Tờ khai cấp bản sao trích lục hộ tịch',
+        note: 'Có thể điền trực tuyến trên Cổng DVC Quốc gia hoặc nhờ Quầy Hướng dẫn viết hộ.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      },
+      {
+        id: 'doc-tlht-2',
+        name: 'Thẻ Căn cước công dân của người yêu cầu',
+        note: 'Xuất trình bản chính hoặc xác thực qua VNeID.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      }
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Nộp yêu cầu trực tuyến hoặc tại Ô số 1',
+        description: 'Cung cấp họ tên, năm sinh, sự kiện hộ tịch cần trích lục cho Đ/c Đinh Phú Thịnh hoặc qua Cổng DVC Quốc gia.',
+        counterNote: 'Ô số 1 (Đ/c Đinh Phú Thịnh)'
+      },
+      {
+        stepNumber: 2,
+        title: 'Tra cứu sổ hộ tịch và nhận bản sao Trích lục',
+        description: 'Nộp lệ phí 8.000đ/bản và nhận bản sao Trích lục hộ tịch có đóng dấu đỏ.',
+        counterNote: 'Ô số 1'
+      }
+    ],
+    legalBasis: ['Luật Hộ tịch năm 2014', 'Thông tư 04/2020/TT-BTP'],
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=1943'
+  },
+
+  {
+    id: 'srv-dang-ky-khai-tu-don-le',
+    wardId: 'ward-sontra',
+    code: '1.000656',
+    name: 'Đăng ký khai tử',
+    category: 'tu_phap_ho_tich',
+    level: 'toan_trinh',
+    counterId: 'counter-1',
+    summary: 'Thủ tục Hộ tịch (Bộ Tư pháp): Đăng ký khai tử riêng lẻ và cấp Trích lục khai tử tại UBND Phường hoặc trực tuyến trên Cổng DVC Quốc gia.',
+    processingDuration: 'Trong ngày làm việc',
+    fee: 'Miễn phí đối với đăng ký đúng hạn',
+    audioScript: 'Kính chào Bác! Để làm thủ tục Đăng ký khai tử riêng lẻ và nhận Trích lục khai tử, đại diện gia đình mang Giấy báo tử và Căn cước công dân đến Ô số 1 gặp đồng chí Đinh Phú Thịnh hoặc nộp qua Cổng Dịch vụ công Quốc gia để được xử lý ưu tiên ngay trong ngày.',
+    searchKeywords: ['đăng ký khai tử', 'khai tử đơn lẻ', 'trích lục khai tử', 'giấy báo tử', 'bộ tư pháp'],
+    isPopular: false,
+    requiredDocuments: [
+      {
+        id: 'doc-ktdl-1',
+        name: 'Giấy báo tử hoặc giấy tờ thay thế Giấy báo tử',
+        note: 'Bản chính do cơ sở y tế hoặc cơ quan có thẩm quyền cấp.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      },
+      {
+        id: 'doc-ktdl-2',
+        name: 'Tờ khai đăng ký khai tử & CCCD người đi khai',
+        note: 'Được hướng dẫn miễn phí tại Ô số 1.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      }
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Nộp Giấy báo tử trực tuyến hoặc tại Ô số 1',
+        description: 'Đ/c Đinh Phú Thịnh tiếp nhận và ưu tiên thẩm tra ngay trong ngày.',
+        counterNote: 'Ô số 1 (Đ/c Đinh Phú Thịnh)'
+      },
+      {
+        stepNumber: 2,
+        title: 'Nhận Trích lục khai tử bản chính',
+        description: 'Gia đình kiểm tra thông tin và ký nhận Trích lục khai tử.',
+        counterNote: 'Ô số 1'
+      }
+    ],
+    legalBasis: ['Luật Hộ tịch năm 2014', 'Nghị định 123/2015/NĐ-CP'],
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-dung-chung.html?ma_thu_tuc=1.000656'
+  },
+
+  {
+    id: 'srv-tro-cap-that-nghiep',
+    wardId: 'ward-sontra',
+    code: '424973',
+    name: 'Hưởng trợ cấp thất nghiệp (cấp tỉnh)',
+    category: 'van_hoa_giao_duc_y_te',
+    level: 'toan_trinh',
+    counterId: 'counter-5',
+    summary: 'Thủ tục Việc làm / Bảo hiểm: Nộp hồ sơ đề nghị hưởng trợ cấp thất nghiệp trực tuyến qua Cổng Dịch vụ công Quốc gia trong thời hạn 03 tháng kể từ ngày chấm dứt hợp đồng lao động.',
+    processingDuration: '20 ngày làm việc kể từ ngày nhận đủ hồ sơ theo quy định',
+    fee: 'Miễn phí 100%',
+    audioScript: 'Kính chào Bác và anh chị! Người lao động nghỉ việc có đóng bảo hiểm thất nghiệp từ đủ 12 tháng trở lên có thể nộp hồ sơ hưởng trợ cấp thất nghiệp trực tuyến ngay trên Cổng Dịch vụ công Quốc gia trong vòng 3 tháng kể từ ngày nghỉ việc. Nếu cần hướng dẫn kê khai, mời đến Ô số 5 hoặc Ô số 6 để cán bộ hỗ trợ.',
+    searchKeywords: ['trợ cấp thất nghiệp', 'bảo hiểm thất nghiệp', 'nghỉ việc', 'việc làm', 'bảo hiểm', 'thất nghiệp'],
+    isPopular: true,
+    requiredDocuments: [
+      {
+        id: 'doc-tctn-1',
+        name: 'Đề nghị hưởng trợ cấp thất nghiệp (kê khai trực tuyến trên Cổng DVC Quốc gia)',
+        note: 'Thực hiện trong thời hạn 03 tháng kể từ ngày chấm dứt hợp đồng lao động.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      },
+      {
+        id: 'doc-tctn-2',
+        name: 'Quyết định thôi việc / Chấm dứt hợp đồng lao động hoặc Hợp đồng lao động hết hạn',
+        note: 'Bản chụp tải lên hồ sơ trực tuyến.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: true
+      },
+      {
+        id: 'doc-tctn-3',
+        name: 'Sổ Bảo hiểm xã hội đã chốt quá trình đóng bảo hiểm thất nghiệp',
+        note: 'Hoặc dữ liệu điện tử trên hệ thống BHXH Việt Nam / VssID.',
+        isRequired: true,
+        isOriginal: true,
+        isCopyOrCertified: false
+      }
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Mở thủ tục Hưởng trợ cấp thất nghiệp trên Cổng DVC Quốc gia',
+        description: 'Đăng nhập bằng VNeID mức 2, kiểm tra thông tin đóng BHTN và đính kèm quyết định nghỉ việc.',
+        counterNote: 'Cổng DVC Quốc gia / Ô số 5'
+      },
+      {
+        stepNumber: 2,
+        title: 'Trung tâm Dịch vụ việc làm thẩm định và chi trả qua BHXH',
+        description: 'Nhận Quyết định hưởng trợ cấp thất nghiệp và nhận tiền trợ cấp hàng tháng qua tài khoản ngân hàng.',
+        counterNote: 'Trung tâm DVVL & BHXH'
+      }
+    ],
+    legalBasis: ['Luật Việc làm', 'Nghị định 28/2015/NĐ-CP', 'Nghị định 61/2020/NĐ-CP'],
+    nationalPortalUrl: 'https://vpcp.dichvucong.gov.vn/p/home/dvc-tthc-thu-tuc-hanh-chinh-chi-tiet.html?ma_thu_tuc=424973&open_popup=1'
   }
 ];
 
