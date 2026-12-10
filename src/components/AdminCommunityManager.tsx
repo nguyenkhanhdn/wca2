@@ -453,105 +453,106 @@ export const AdminCommunityManager: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5">
-      {/* Sub-navigation Switcher (Protected Cadre Workspace) */}
-      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col gap-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-50 border border-red-200 text-[#be111a] text-[11px] font-black uppercase mb-1">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Phân hệ nội bộ: Tổ dân phố · UBND Phường · Các Chi hội · Mặt trận Tổ quốc</span>
-            </div>
-            <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-              <HeartHandshake className="w-5 h-5 text-[#be111a]" />
+    <div className="space-y-3.5">
+      {/* Sub-navigation Switcher (Protected Cadre Workspace - Compact 2-row layout) */}
+      <div className="bg-white rounded-2xl p-3 sm:px-4 sm:py-3 border border-slate-200 shadow-xs space-y-2.5">
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 pb-2 border-b border-slate-100">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-50 border border-red-200 text-[#be111a] text-[11px] font-black uppercase w-fit shrink-0">
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+            <span>Phân hệ nội bộ: Tổ dân phố · Phường · Chi hội · MTTQ</span>
+          </div>
+
+          <h2 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-1.5 leading-snug xl:text-right">
+            <HeartHandshake className="w-4 h-4 text-[#be111a] shrink-0" />
+            <span>
               Dữ liệu Hộ gia đình theo Tổ, Chỉ đường thăm hỏi &amp; Chung tay vươn lên ({selectedWard.name})
-            </h2>
-          </div>
+            </span>
+          </h2>
+        </div>
 
-          <div className="flex flex-wrap gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setSectionTab('routing')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
-                sectionTab === 'routing'
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-              }`}
-            >
-              <Navigation className="w-3.5 h-3.5 text-amber-400" />
-              <span>Thống kê Tổ &amp; Chỉ đường hộ ({wardStats.total})</span>
-            </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSectionTab('routing')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
+              sectionTab === 'routing'
+                ? 'bg-slate-900 text-white border-slate-900'
+                : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+            }`}
+          >
+            <Navigation className="w-3.5 h-3.5 text-amber-400" />
+            <span>Thống kê Tổ &amp; Chỉ đường hộ ({wardStats.total})</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setSectionTab('submissions')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
-                sectionTab === 'submissions'
-                  ? 'bg-[#be111a] text-white border-[#be111a]'
-                  : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-              }`}
-            >
-              <HeartHandshake className="w-3.5 h-3.5" />
-              <span>Tiếp nhận Chung tay ({pendingSubCount} chờ)</span>
-            </button>
+          <button
+            type="button"
+            onClick={() => setSectionTab('submissions')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
+              sectionTab === 'submissions'
+                ? 'bg-[#be111a] text-white border-[#be111a]'
+                : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+            }`}
+          >
+            <HeartHandshake className="w-3.5 h-3.5" />
+            <span>Tiếp nhận Chung tay ({pendingSubCount} chờ)</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setSectionTab('households')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
-                sectionTab === 'households'
-                  ? 'bg-sky-700 text-white border-sky-700'
-                  : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-              }`}
-            >
-              <Home className="w-3.5 h-3.5" />
-              <span>Cập nhật Hộ dân ({currentWardHouseholds.length})</span>
-            </button>
+          <button
+            type="button"
+            onClick={() => setSectionTab('households')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
+              sectionTab === 'households'
+                ? 'bg-sky-700 text-white border-sky-700'
+                : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+            }`}
+          >
+            <Home className="w-3.5 h-3.5" />
+            <span>Cập nhật Hộ dân ({currentWardHouseholds.length})</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setSectionTab('programs')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
-                sectionTab === 'programs'
-                  ? 'bg-emerald-700 text-white border-emerald-700'
-                  : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-              }`}
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span>Chương trình Chi hội / MTTQ ({currentWardCommunityPrograms.length})</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setSectionTab('programs')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
+              sectionTab === 'programs'
+                ? 'bg-emerald-700 text-white border-emerald-700'
+                : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+            }`}
+          >
+            <GraduationCap className="w-3.5 h-3.5" />
+            <span>Chương trình Chi hội / MTTQ ({currentWardCommunityPrograms.length})</span>
+          </button>
         </div>
       </div>
 
       {/* SECTION 1: CADRE ONLY - TỔ STATISTICS, HOUSEHOLD LOOKUP, ROUTE DIRECTIONS & VISIT LOGS */}
       {sectionTab === 'routing' && (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {/* Ward Summary Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
-              <div className="text-[11px] font-bold text-slate-500">Tổng hộ quản lý</div>
-              <div className="text-2xl font-black text-slate-950">{wardStats.total}</div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            <div className="bg-white px-3 py-2.5 rounded-2xl border border-slate-200 shadow-2xs flex items-center justify-between gap-2">
+              <div className="text-[11px] font-bold text-slate-500 leading-tight">Tổng hộ quản lý</div>
+              <div className="text-xl font-black text-slate-950">{wardStats.total}</div>
             </div>
-            <div className="bg-red-50 p-3.5 rounded-2xl border border-red-200 shadow-2xs">
-              <div className="text-[11px] font-bold text-red-800">Gia đình chính sách</div>
-              <div className="text-2xl font-black text-red-900">{wardStats.chinhSach}</div>
+            <div className="bg-red-50 px-3 py-2.5 rounded-2xl border border-red-200 shadow-2xs flex items-center justify-between gap-2">
+              <div className="text-[11px] font-bold text-red-800 leading-tight">Gia đình chính sách</div>
+              <div className="text-xl font-black text-red-900">{wardStats.chinhSach}</div>
             </div>
-            <div className="bg-amber-50 p-3.5 rounded-2xl border border-amber-200 shadow-2xs">
-              <div className="text-[11px] font-bold text-amber-800">Người có công</div>
-              <div className="text-2xl font-black text-amber-950">{wardStats.coCong}</div>
+            <div className="bg-amber-50 px-3 py-2.5 rounded-2xl border border-amber-200 shadow-2xs flex items-center justify-between gap-2">
+              <div className="text-[11px] font-bold text-amber-800 leading-tight">Người có công</div>
+              <div className="text-xl font-black text-amber-950">{wardStats.coCong}</div>
             </div>
-            <div className="bg-rose-50 p-3.5 rounded-2xl border border-rose-200 shadow-2xs">
-              <div className="text-[11px] font-bold text-rose-800">Hộ nghèo / Cận nghèo</div>
-              <div className="text-2xl font-black text-rose-900">{wardStats.ngheoCanNgheo}</div>
+            <div className="bg-rose-50 px-3 py-2.5 rounded-2xl border border-rose-200 shadow-2xs flex items-center justify-between gap-2">
+              <div className="text-[11px] font-bold text-rose-800 leading-tight">Hộ nghèo / Cận nghèo</div>
+              <div className="text-xl font-black text-rose-900">{wardStats.ngheoCanNgheo}</div>
             </div>
-            <div className="bg-pink-50 p-3.5 rounded-2xl border border-pink-200 shadow-2xs">
-              <div className="text-[11px] font-bold text-pink-800">Phụ nữ / Hội viên</div>
-              <div className="text-2xl font-black text-pink-900">{wardStats.phuNu}</div>
+            <div className="bg-pink-50 px-3 py-2.5 rounded-2xl border border-pink-200 shadow-2xs flex items-center justify-between gap-2">
+              <div className="text-[11px] font-bold text-pink-800 leading-tight">Phụ nữ / Hội viên</div>
+              <div className="text-xl font-black text-pink-900">{wardStats.phuNu}</div>
             </div>
-            <div className="bg-indigo-50 p-3.5 rounded-2xl border border-indigo-200 shadow-2xs">
-              <div className="text-[11px] font-bold text-indigo-800">NCT neo đơn</div>
-              <div className="text-2xl font-black text-indigo-900">{wardStats.nctNeoDon}</div>
+            <div className="bg-indigo-50 px-3 py-2.5 rounded-2xl border border-indigo-200 shadow-2xs flex items-center justify-between gap-2">
+              <div className="text-[11px] font-bold text-indigo-800 leading-tight">NCT neo đơn</div>
+              <div className="text-xl font-black text-indigo-900">{wardStats.nctNeoDon}</div>
             </div>
           </div>
 
