@@ -11,7 +11,10 @@ import {
   Users,
   Radio,
   LayoutGrid,
-  Layers
+  Layers,
+  Siren,
+  BellRing,
+  Search
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import kioskHeroIllustration from '../assets/images/kiosk_hero_illustration_1795352996100.jpg';
@@ -56,8 +59,17 @@ export const StandbyScreen: React.FC = () => {
     readText,
     openAIAssistant,
     isAdminLoggedIn,
-    setIsAdminLoginModalOpen
+    setIsAdminLoginModalOpen,
+    activeWardUrgentNotifications,
+    unreadWardNotificationCount,
+    setIsNotificationDrawerOpen,
+    currentWardSosAlerts,
+    openSosScreen
   } = useApp();
+
+  const topUrgentNotice = activeWardUrgentNotifications[0] || null;
+  const activeSosAlert =
+    currentWardSosAlerts.find((a) => a.status !== 'da_xu_ly') || currentWardSosAlerts[0] || null;
 
   const [imgError, setImgError] = useState(false);
 
@@ -247,6 +259,65 @@ export const StandbyScreen: React.FC = () => {
           </button>
         </section>
 
+        {/* Compact Emergency SOS & Neighborhood Alert Strip */}
+        <section
+          aria-label="Khẩn cấp SOS và Thông báo Tổ dân phố"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch"
+        >
+          {/* 1-Tap SOS Emergency + Track SOS */}
+          <div className="lg:col-span-5 flex flex-wrap sm:flex-nowrap items-stretch gap-2">
+            <button
+              type="button"
+              onClick={() => openSosScreen()}
+              className="flex-1 min-h-[48px] px-4 py-2 rounded-2xl bg-gradient-to-r from-[#b91c1c] to-[#dc2626] hover:from-[#991b1b] hover:to-[#b91c1c] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm border-2 border-amber-300 cursor-pointer transition-transform active:scale-[0.98]"
+            >
+              <Siren className="w-5 h-5 text-amber-300 shrink-0" />
+              <span>SOS KHẨN CẤP · 113 / 114 / 115</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openSosScreen(activeSosAlert?.trackingCode || '')}
+              className="min-h-[48px] px-3.5 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer shrink-0"
+              title="Theo dõi tiến trình SOS bằng mã tra cứu"
+            >
+              <Search className="w-4 h-4 text-amber-300" />
+              <span>Theo dõi SOS</span>
+            </button>
+          </div>
+
+          {/* Urgent Notification Alert Strip from TDP */}
+          <button
+            type="button"
+            onClick={() => setIsNotificationDrawerOpen(true)}
+            className={`lg:col-span-7 min-h-[48px] px-4 py-2 rounded-2xl border-2 text-left flex items-center justify-between gap-3 shadow-xs cursor-pointer transition-colors ${
+              topUrgentNotice?.severity === 'khan_cap'
+                ? 'bg-red-50 hover:bg-red-100 border-red-400 text-red-950'
+                : topUrgentNotice
+                  ? 'bg-amber-50 hover:bg-amber-100 border-amber-400 text-amber-950'
+                  : 'bg-white/95 hover:bg-white border-slate-300 text-slate-800'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-[#be111a] text-amber-200 flex items-center justify-center shrink-0">
+                <BellRing className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <span className="text-[11px] font-black uppercase tracking-wider text-[#be111a] block leading-none">
+                  Thông báo khẩn từ Tổ dân phố
+                  {unreadWardNotificationCount > 0 ? ` (${unreadWardNotificationCount} tin mới)` : ''}
+                </span>
+                <span className="text-xs sm:text-sm font-bold truncate block mt-0.5">
+                  {topUrgentNotice
+                    ? topUrgentNotice.title
+                    : 'Chạm để xem toàn bộ thông báo từ Tổ dân phố & Phường'}
+                </span>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-slate-500 shrink-0" />
+          </button>
+        </section>
+
         {/* Secondary Compact Links for Catalog & Counter Map */}
         <section className="flex flex-wrap items-center justify-center gap-2.5">
           <button
@@ -271,7 +342,7 @@ export const StandbyScreen: React.FC = () => {
             type="button"
             onClick={() =>
               readText(
-                `Kính chào Bác! Trên màn hình có 4 ô lớn: Hỏi trợ lý bằng giọng nói, Kiểm tra giấy tờ và in phiếu chữ to, Gọi Tổ trưởng tổ dân phố, và Ghi âm phản ánh khu dân cư. Bác muốn dùng mục nào chỉ cần chạm 1 lần vào ô đó.`
+                `Kính chào Bác! Trên màn hình có 4 ô lớn: Hỏi trợ lý bằng giọng nói, Kiểm tra giấy tờ và in phiếu chữ to, Gọi Tổ trưởng tổ dân phố, và Ghi âm phản ánh khu dân cư. Phía dưới còn có nút SOS khẩn cấp và thông báo từ Tổ dân phố.`
               )
             }
             className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"

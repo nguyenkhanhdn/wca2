@@ -13,6 +13,8 @@ import { WardMindmapView } from './components/WardMindmapView';
 import { PrecheckDocumentScreen } from './components/PrecheckDocumentScreen';
 import { TdpConnectScreen } from './components/TdpConnectScreen';
 import { CivicReportScreen } from './components/CivicReportScreen';
+import { EmergencySosScreen } from './components/EmergencySosScreen';
+import { UrgentNotificationCenter } from './components/UrgentNotificationCenter';
 import { AdminPanel } from './components/AdminPanel';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { AIAssistantFloatingButton } from './components/AIAssistantFloatingButton';
@@ -81,6 +83,9 @@ const AppContent: React.FC = () => {
         {/* Show Navbar on all screens except Standby */}
         {currentScreen !== 'standby' && <Navbar />}
 
+        {/* Urgent TDP/Ward Notifications (Banner on inner pages, live toast & drawer across citizen screens) */}
+        <UrgentNotificationCenter />
+
         {/* Screen Router */}
         <main className="flex-1">
           {currentScreen === 'standby' && <StandbyScreen />}
@@ -90,6 +95,7 @@ const AppContent: React.FC = () => {
           {currentScreen === 'precheck_guide' && <PrecheckDocumentScreen />}
           {currentScreen === 'tdp_connect' && <TdpConnectScreen />}
           {currentScreen === 'civic_report' && <CivicReportScreen />}
+          {currentScreen === 'sos_emergency' && <EmergencySosScreen />}
           {currentScreen === 'admin' && <AdminPanel />}
         </main>
 

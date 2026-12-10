@@ -132,11 +132,16 @@ export const TdpConnectScreen: React.FC = () => {
 
   const recordOutreach = (channel: 'zalo' | 'sms' | 'call') => {
     if (!selectedGroup) return;
+    const recipientLabel =
+      targetRole === 'leader' ? selectedGroup.leaderName : selectedGroup.digitalTeamLeader;
     addTdpRequest({
       id: `tdp-req-${Date.now()}`,
       wardId: selectedWard.id,
       groupId: selectedGroup.id,
       groupName: selectedGroup.name,
+      recipientName: recipientLabel,
+      recipientRole: targetRole,
+      recipientPhone: activeCallPhone,
       serviceId: chosenService?.id,
       serviceName: chosenService?.name,
       channel,

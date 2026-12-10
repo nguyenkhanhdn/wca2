@@ -4,7 +4,11 @@ import {
   CivicIssueCategory,
   CivicIssueRoute,
   CivicIssueUrgency,
-  WardMapConfig
+  WardMapConfig,
+  SosAlert,
+  SosIncidentType,
+  SosStatus,
+  UrgentNotification
 } from '../types';
 
 export const WARD_MAP_CONFIGS: Record<string, WardMapConfig> = {
@@ -454,6 +458,246 @@ export const ROUTE_LABELS: Record<CivicIssueRoute, string> = {
   tdp_xu_ly: 'Gửi thẳng Tổ dân phố xử lý ngay',
   chuyen_phuong: 'Chuyển lên UBND Phường xử lý'
 };
+
+export const SOS_INCIDENT_META: Record<
+  SosIncidentType,
+  {
+    label: string;
+    shortLabel: string;
+    description: string;
+    defaultTeam: string;
+    recommendedHotline: string;
+    colorClass: string;
+  }
+> = {
+  y_te: {
+    label: 'Cấp cứu Y tế · Đột quỵ / Tai nạn',
+    shortLabel: 'Cấp cứu Y tế',
+    description: 'Ngất xỉu, khó thở, đau ngực, tai nạn chảy máu cần xe cấp cứu 115 & y tế phường',
+    defaultTeam: 'Tổ Y tế lưu động Phường & Cấp cứu 115',
+    recommendedHotline: '115',
+    colorClass: 'bg-red-50 border-red-400 text-red-900'
+  },
+  chay_no: {
+    label: 'Cháy nổ · Chập điện khẩn cấp',
+    shortLabel: 'Cháy nổ / Điện',
+    description: 'Phát hiện khói lửa, chập cháy cột điện, rò rỉ gas nguy hiểm',
+    defaultTeam: 'Đội PCCC cơ sở Phường & Cảnh sát PCCC 114',
+    recommendedHotline: '114',
+    colorClass: 'bg-orange-50 border-orange-400 text-orange-950'
+  },
+  an_ninh: {
+    label: 'An ninh · Trộm cướp / Gây rối',
+    shortLabel: 'An ninh 113',
+    description: 'Đe dọa an toàn, trộm cướp, xô xát hoặc người lạ xâm nhập nguy hiểm',
+    defaultTeam: 'Công an Phường & Tổ Bảo vệ ANTT cơ sở',
+    recommendedHotline: '113',
+    colorClass: 'bg-indigo-50 border-indigo-400 text-indigo-950'
+  },
+  ngap_lut: {
+    label: 'Thiên tai · Cây đổ / Ngập sâu',
+    shortLabel: 'Thiên tai / Ngập',
+    description: 'Cây đổ chặn lối, ngập nước vào nhà, sạt lở hoặc sập mái nhà',
+    defaultTeam: 'Ban Chỉ huy Phòng chống thiên tai Phường & Dân quân',
+    recommendedHotline: '114',
+    colorClass: 'bg-amber-50 border-amber-400 text-amber-950'
+  },
+  ho_tro_khan: {
+    label: 'Người cao tuổi té ngã / Kẹt cửa',
+    shortLabel: 'Té ngã / Cần giúp gấp',
+    description: 'Người già ở một mình bị té ngã, kẹt trong nhà cần Tổ trưởng & hàng xóm tới ngay',
+    defaultTeam: 'Tổ trưởng Tổ dân phố & Tổ Công nghệ số cộng đồng',
+    recommendedHotline: 'Tổ trưởng',
+    colorClass: 'bg-rose-50 border-rose-400 text-rose-950'
+  }
+};
+
+export const SOS_STATUS_LABELS: Record<SosStatus, string> = {
+  da_tiep_nhan: 'Đã tiếp nhận tín hiệu SOS',
+  da_dieu_phoi: 'Đã điều phối đội tiếp cận',
+  dang_di_chuyen: 'Đội đang trên đường đến',
+  da_den_noi: 'Đội đã có mặt tại hiện trường',
+  da_xu_ly: 'Đã xử lý an toàn'
+};
+
+export const INITIAL_SOS_ALERTS: SosAlert[] = [
+  {
+    id: 'sos-init-01',
+    trackingCode: 'SOS-ST-1024',
+    wardId: 'ward-sontra',
+    groupId: 'tdp-st-01',
+    groupName: 'Tổ dân phố 12 - Mân Thái',
+    incidentType: 'ho_tro_khan',
+    reporterName: 'Bác Trần Thị Hạnh',
+    reporterPhone: '0905612834',
+    note: 'Bác bị trượt chân trong sân, cần Tổ trưởng và người hỗ trợ đến mở cổng.',
+    lat: 16.0872,
+    lng: 108.2446,
+    mapX: 37,
+    mapY: 36,
+    locationLabel: 'Kiệt 14 Nguyễn Phan Vinh · Tổ dân phố 12',
+    gpsAccuracyMeters: 18,
+    status: 'dang_di_chuyen',
+    assignedTeam: 'Tổ trưởng Nguyễn Văn Hòa & Tổ Bảo vệ ANTT Tổ 12',
+    teamContactPhone: '0905214891',
+    etaMinutes: 4,
+    createdAt: new Date(Date.now() - 1000 * 60 * 6).toISOString(),
+    updatedAt: new Date(Date.now() - 1000 * 60 * 2).toISOString(),
+    timeline: [
+      {
+        status: 'da_tiep_nhan',
+        label: 'Hệ thống tiếp nhận SOS kèm vị trí GPS (sai số 18m)',
+        timestamp: new Date(Date.now() - 1000 * 60 * 6).toISOString(),
+        actor: 'Hệ thống Kiosk SOS'
+      },
+      {
+        status: 'da_dieu_phoi',
+        label: 'Trực ban Phường đã chuyển thông tin khẩn tới Tổ trưởng Tổ 12',
+        timestamp: new Date(Date.now() - 1000 * 60 * 4).toISOString(),
+        actor: 'Trực ban UBND Phường Sơn Trà'
+      },
+      {
+        status: 'dang_di_chuyen',
+        label: 'Bác Nguyễn Văn Hòa & Tổ Bảo vệ ANTT đang di chuyển tới Kiệt 14 Nguyễn Phan Vinh (còn ~4 phút)',
+        timestamp: new Date(Date.now() - 1000 * 60 * 2).toISOString(),
+        actor: 'Đội hỗ trợ Tổ 12'
+      }
+    ]
+  },
+  {
+    id: 'sos-init-02',
+    trackingCode: 'SOS-QN-2041',
+    wardId: 'ward-quangnam-tamky',
+    groupId: 'tdp-qn-01',
+    groupName: 'Khối phố An Hà Tây',
+    incidentType: 'y_te',
+    reporterName: 'Anh Lê Minh Quân',
+    reporterPhone: '0914223889',
+    note: 'Người cao tuổi tụt huyết áp tại kiệt Trần Cao Vân.',
+    lat: 15.5736,
+    lng: 108.4694,
+    mapX: 35,
+    mapY: 46,
+    locationLabel: 'Kiệt 28 Trần Cao Vân · Khối phố An Hà Tây',
+    gpsAccuracyMeters: 22,
+    status: 'dang_di_chuyen',
+    assignedTeam: 'Trạm Y tế Phường Tam Kỳ & Khối trưởng Đỗ Tấn Phước',
+    teamContactPhone: '0905712340',
+    etaMinutes: 5,
+    createdAt: new Date(Date.now() - 1000 * 60 * 8).toISOString(),
+    updatedAt: new Date(Date.now() - 1000 * 60 * 3).toISOString(),
+    timeline: [
+      {
+        status: 'da_tiep_nhan',
+        label: 'Tiếp nhận SOS Y tế kèm tọa độ GPS',
+        timestamp: new Date(Date.now() - 1000 * 60 * 8).toISOString(),
+        actor: 'Hệ thống Kiosk SOS'
+      },
+      {
+        status: 'dang_di_chuyen',
+        label: 'Tổ y tế lưu động & Khối trưởng đang đến hiện trường',
+        timestamp: new Date(Date.now() - 1000 * 60 * 3).toISOString(),
+        actor: 'Trạm Y tế Phường Tam Kỳ'
+      }
+    ]
+  },
+  {
+    id: 'sos-init-03',
+    trackingCode: 'SOS-HU-3018',
+    wardId: 'ward-hue-thuanhoa',
+    groupId: 'tdp-hue-01',
+    groupName: 'Tổ dân phố 03 - Phú Hội',
+    incidentType: 'chay_no',
+    reporterName: 'Mệ Trần Thị Bích',
+    reporterPhone: '0905312490',
+    note: 'Chập điện cột đèn đầu kiệt Chu Văn An có tia lửa.',
+    lat: 16.4648,
+    lng: 107.586,
+    mapX: 25,
+    mapY: 42,
+    locationLabel: 'Đầu kiệt Chu Văn An · Tổ 03 Phú Hội',
+    gpsAccuracyMeters: 15,
+    status: 'da_dieu_phoi',
+    assignedTeam: 'Đội PCCC cơ sở Phường Thuận Hóa & Điện lực',
+    teamContactPhone: '114',
+    etaMinutes: 6,
+    createdAt: new Date(Date.now() - 1000 * 60 * 5).toISOString(),
+    updatedAt: new Date(Date.now() - 1000 * 60 * 2).toISOString(),
+    timeline: [
+      {
+        status: 'da_tiep_nhan',
+        label: 'Tiếp nhận SOS Cháy nổ/Chập điện kèm tọa độ GPS',
+        timestamp: new Date(Date.now() - 1000 * 60 * 5).toISOString(),
+        actor: 'Hệ thống Kiosk SOS'
+      },
+      {
+        status: 'da_dieu_phoi',
+        label: 'Đã báo Đội PCCC cơ sở & Điện lực cô lập nguồn điện',
+        timestamp: new Date(Date.now() - 1000 * 60 * 2).toISOString(),
+        actor: 'Trực ban Phường Thuận Hóa'
+      }
+    ]
+  }
+];
+
+export const INITIAL_URGENT_NOTIFICATIONS: UrgentNotification[] = [
+  {
+    id: 'notif-st-01',
+    wardId: 'ward-sontra',
+    groupId: 'tdp-st-01',
+    groupName: 'Tổ dân phố 12 - Mân Thái',
+    senderName: 'Bác Nguyễn Văn Hòa · Tổ trưởng TDP 12',
+    title: 'Cảnh báo khẩn: Cắt điện xử lý sự cố đường dây Kiệt 14 Nguyễn Phan Vinh',
+    message:
+      'Điện lực phối hợp Tổ dân phố tạm ngắt điện khu vực Kiệt 08 & Kiệt 14 Nguyễn Phan Vinh từ 14h00 đến 16h30 hôm nay để thay dây bị sự cố. Bà con lưu ý rút phích cắm thiết bị và giữ an toàn cho người cao tuổi.',
+    actionInstruction: 'Nếu có người già dùng máy thở hoặc cần hỗ trợ, gọi ngay Tổ trưởng 0905 214 891 hoặc bấm nút SOS.',
+    severity: 'khan_cap',
+    isActive: true,
+    createdAt: new Date(Date.now() - 1000 * 60 * 25).toISOString()
+  },
+  {
+    id: 'notif-st-02',
+    wardId: 'ward-sontra',
+    groupId: 'tdp-st-02',
+    groupName: 'Tổ dân phố 05 - Thọ Quang',
+    senderName: 'Tổ CNSCĐ Số 02 & UBND Phường Sơn Trà',
+    title: 'Thông báo hỗ trợ người cao tuổi cập nhật VNeID tại Nhà văn hóa Tổ 05',
+    message:
+      'Chiều nay từ 14h30 - 17h00, Tổ Công nghệ số cộng đồng trực hỗ trợ bà con cài VNeID mức 2 và kiểm tra hồ sơ trợ cấp xã hội ngay tại 45 Lê Đức Thọ.',
+    actionInstruction: 'Bác mang theo CCCD gắn chip và điện thoại di động.',
+    severity: 'thong_tin',
+    isActive: true,
+    createdAt: new Date(Date.now() - 1000 * 60 * 90).toISOString()
+  },
+  {
+    id: 'notif-qn-01',
+    wardId: 'ward-quangnam-tamky',
+    groupId: 'tdp-qn-01',
+    groupName: 'Khối phố An Hà Tây',
+    senderName: 'Khối trưởng Đỗ Tấn Phước',
+    title: 'Cảnh báo mưa lớn cục bộ & dọn thoát nước kiệt Trần Cao Vân',
+    message:
+      'Dự báo chiều tối có mưa to gió giật, đề nghị bà con Khối phố An Hà Tây kiểm tra mái tôn, khơi thông nắp cống trước nhà và hạn chế ra đường khi gió lớn.',
+    actionInstruction: 'Cần hỗ trợ khẩn cấp vui lòng bấm SOS trên màn hình hoặc gọi 0905 712 340.',
+    severity: 'canh_bao',
+    isActive: true,
+    createdAt: new Date(Date.now() - 1000 * 60 * 40).toISOString()
+  },
+  {
+    id: 'notif-hue-01',
+    wardId: 'ward-hue-thuanhoa',
+    groupId: 'tdp-hue-01',
+    groupName: 'Tổ dân phố 03 - Phú Hội',
+    senderName: 'Bác Tôn Thất Hùng · Tổ trưởng TDP 03',
+    title: 'Cảnh báo an toàn giao thông & cây xanh góc đường Đống Đa',
+    message:
+      'Đội Cây xanh & Điện lực đang tỉa cành cây gãy sà dây điện tại góc đường Đống Đa. Kính báo Ôn Mệ và bà con tạm đi vòng qua đường Lê Lợi trong 1 giờ tới.',
+    actionInstruction: 'Liên hệ khẩn Tổ trưởng 0914 225 601 nếu cần hỗ trợ đi lại.',
+    severity: 'khan_cap',
+    isActive: true,
+    createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString()
+  }
+];
 
 export function findNearestGroup(
   groups: ResidentialGroup[],

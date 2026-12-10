@@ -125,11 +125,22 @@ export interface ResidentialGroup {
   lng: number;
 }
 
+export interface StatusLogEntry {
+  status: string;
+  label: string;
+  timestamp: string;
+  actor?: string;
+  note?: string;
+}
+
 export interface TdpSupportRequest {
   id: string;
   wardId: string;
   groupId: string;
   groupName: string;
+  recipientName?: string;
+  recipientRole?: 'leader' | 'digital';
+  recipientPhone?: string;
   serviceId?: string;
   serviceName?: string;
   channel: 'zalo' | 'sms' | 'call';
@@ -138,6 +149,8 @@ export interface TdpSupportRequest {
   missingDocsSummary?: string;
   status: 'da_gui' | 'dang_ho_tro' | 'hoan_thanh';
   createdAt: string;
+  updatedAt?: string;
+  statusLogs?: StatusLogEntry[];
 }
 
 export type CivicIssueCategory = 'dien' | 'duong' | 'rac' | 'an_ninh' | 'khac';
@@ -173,6 +186,63 @@ export interface CivicIssueReport {
   photoDataUrls?: string[];
   status: CivicIssueStatus;
   source: 'gemini' | 'local';
+  createdAt: string;
+  updatedAt?: string;
+  statusLogs?: StatusLogEntry[];
+}
+
+export type SosIncidentType =
+  | 'y_te'
+  | 'chay_no'
+  | 'an_ninh'
+  | 'ngap_lut'
+  | 'ho_tro_khan';
+
+export type SosStatus =
+  | 'da_tiep_nhan'
+  | 'da_dieu_phoi'
+  | 'dang_di_chuyen'
+  | 'da_den_noi'
+  | 'da_xu_ly';
+
+export interface SosAlert {
+  id: string;
+  trackingCode: string;
+  wardId: string;
+  groupId?: string;
+  groupName?: string;
+  incidentType: SosIncidentType;
+  reporterName?: string;
+  reporterPhone?: string;
+  note?: string;
+  lat: number;
+  lng: number;
+  mapX: number;
+  mapY: number;
+  locationLabel: string;
+  gpsAccuracyMeters?: number;
+  status: SosStatus;
+  assignedTeam: string;
+  teamContactPhone?: string;
+  etaMinutes?: number;
+  timeline: StatusLogEntry[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type UrgentNoticeSeverity = 'khan_cap' | 'canh_bao' | 'thong_tin';
+
+export interface UrgentNotification {
+  id: string;
+  wardId: string;
+  groupId?: string;
+  groupName?: string;
+  senderName: string;
+  title: string;
+  message: string;
+  actionInstruction?: string;
+  severity: UrgentNoticeSeverity;
+  isActive: boolean;
   createdAt: string;
 }
 

@@ -8,7 +8,10 @@ import {
   ResidentialGroup,
   TdpSupportRequest,
   CivicIssueReport,
-  CivicIssueStatus
+  CivicIssueStatus,
+  SosAlert,
+  SosStatus,
+  UrgentNotification
 } from '../types';
 import { 
   INITIAL_WARDS, 
@@ -18,7 +21,10 @@ import {
 } from '../data/initialData';
 import {
   INITIAL_RESIDENTIAL_GROUPS,
-  INITIAL_CIVIC_REPORTS
+  INITIAL_CIVIC_REPORTS,
+  INITIAL_SOS_ALERTS,
+  INITIAL_URGENT_NOTIFICATIONS,
+  SOS_STATUS_LABELS
 } from '../data/residentialData';
 import { speakText, stopSpeaking } from '../utils/speech';
 
@@ -30,9 +36,10 @@ export type ScreenType =
   | 'admin'
   | 'precheck_guide'
   | 'tdp_connect'
-  | 'civic_report';
+  | 'civic_report'
+  | 'sos_emergency';
 
-export type AdminTabType = 'services' | 'counters' | 'wards' | 'groups' | 'reports' | 'backup';
+export type AdminTabType = 'services' | 'counters' | 'wards' | 'groups' | 'reports' | 'sos_alerts' | 'backup';
 
 interface AppContextType {
   wards: Ward[];
@@ -142,9 +149,40 @@ interface AppContextType {
   deleteResidentialGroup: (id: string) => void;
   addTdpRequest: (req: TdpSupportRequest) => void;
   updateTdpRequestStatus: (id: string, status: TdpSupportRequest['status']) => void;
+  deleteTdpRequest: (id: string) => void;
   addCivicReport: (report: CivicIssueReport) => void;
   updateCivicReportStatus: (id: string, status: CivicIssueStatus) => void;
   deleteCivicReport: (id: string) => void;
+
+  // SOS Emergency & Tracking + Urgent Notifications
+  sosAlerts: SosAlert[];
+  urgentNotifications: UrgentNotification[];
+  readNotificationIds: string[];
+  isNotificationDrawerOpen: boolean;
+  setIsNotificationDrawerOpen: (open: boolean) => void;
+  latestToastNotification: UrgentNotification | null;
+  dismissToastNotification: () => void;
+  sosFocusTrackingCode: string | null;
+  openSosScreen: (trackingCode?: string) => void;
+  clearSosFocusTrackingCode: () => void;
+  addSosAlert: (alert: SosAlert) => void;
+  updateSosAlert: (
+    id: string,
+    patch: {
+      status?: SosStatus;
+      assignedTeam?: string;
+      teamContactPhone?: string;
+      etaMinutes?: number;
+      timelineNote?: string;
+      actor?: string;
+    }
+  ) => void;
+  deleteSosAlert: (id: string) => void;
+  addUrgentNotification: (notice: UrgentNotification) => void;
+  toggleUrgentNotification: (id: string) => void;
+  deleteUrgentNotification: (id: string) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
 
   resetToDefault: () => void;
   exportBackupJSON: () => string;
@@ -157,6 +195,10 @@ interface AppContextType {
   currentWardGroups: ResidentialGroup[];
   currentWardTdpRequests: TdpSupportRequest[];
   currentWardCivicReports: CivicIssueReport[];
+  currentWardSosAlerts: SosAlert[];
+  currentWardUrgentNotifications: UrgentNotification[];
+  activeWardUrgentNotifications: UrgentNotification[];
+  unreadWardNotificationCount: number;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -171,8 +213,47 @@ const STORAGE_KEYS = {
   VISIT_PLAN: 'dvc_sontra_visit_plan_v1',
   GROUPS: 'dvc_sontra_tdp_groups_v1',
   TDP_REQUESTS: 'dvc_sontra_tdp_requests_v1',
-  CIVIC_REPORTS: 'dvc_sontra_civic_reports_v1'
+  CIVIC_REPORTS: 'dvc_sontra_civic_reports_v1',
+  SOS_ALERTS: 'dvc_sontra_sos_alerts_v1',
+  URGENT_NOTIFICATIONS: 'dvc_sontra_urgent_notifications_v1',
+  READ_NOTIFICATIONS: 'dvc_sontra_read_notifications_v1'
 };
+
+const CIVIC_STATUS_TEXT: Record<CivicIssueStatus, string> = {
+  moi_tiep_nhan: 'Mới tiếp nhận',
+  tdp_dang_xu_ly: 'Tổ dân phố đang xử lý',
+  da_chuyen_phuong: 'UBND Phường đã tiếp nhận',
+  da_hoan_thanh: 'Đã hoàn thành'
+};
+
+const TDP_STATUS_TEXT: Record<TdpSupportRequest['status'], string> = {
+  da_gui: 'Đã gửi yêu cầu',
+  dang_ho_tro: 'Đang hỗ trợ',
+  hoan_thanh: 'Hoàn thành'
+};
+
+function playUrgentAlertTone() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [784, 988, 784].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.08, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.12);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + idx * 0.14 + 0.12);
+    });
+  } catch {
+    // ignore audio autoplay restriction
+  }
+}
 
 const INITIAL_PORTAL_URLS_BY_ID: Record<string, string> = INITIAL_SERVICES.reduce((acc, srv) => {
   if (srv.nationalPortalUrl) {
@@ -435,6 +516,50 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   });
 
+  const [sosAlerts, setSosAlerts] = useState<SosAlert[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SOS_ALERTS);
+      if (saved) {
+        const parsed: SosAlert[] = JSON.parse(saved);
+        const existingIds = new Set(parsed.map(a => a.id));
+        const missing = INITIAL_SOS_ALERTS.filter(a => !existingIds.has(a.id));
+        return [...parsed, ...missing];
+      }
+      return INITIAL_SOS_ALERTS;
+    } catch {
+      return INITIAL_SOS_ALERTS;
+    }
+  });
+
+  const [urgentNotifications, setUrgentNotifications] = useState<UrgentNotification[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.URGENT_NOTIFICATIONS);
+      if (saved) {
+        const parsed: UrgentNotification[] = JSON.parse(saved);
+        const existingIds = new Set(parsed.map(n => n.id));
+        const missing = INITIAL_URGENT_NOTIFICATIONS.filter(n => !existingIds.has(n.id));
+        return [...parsed, ...missing];
+      }
+      return INITIAL_URGENT_NOTIFICATIONS;
+    } catch {
+      return INITIAL_URGENT_NOTIFICATIONS;
+    }
+  });
+
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.READ_NOTIFICATIONS);
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [isNotificationDrawerOpen, setIsNotificationDrawerOpen] = useState<boolean>(false);
+  const [latestToastNotification, setLatestToastNotification] = useState<UrgentNotification | null>(null);
+  const [sosFocusTrackingCode, setSosFocusTrackingCode] = useState<string | null>(null);
+
   const [currentScreen, setCurrentScreenState] = useState<ScreenType>('standby');
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
   const [isAdminLoginModalOpen, setIsAdminLoginModalOpen] = useState<boolean>(false);
@@ -468,6 +593,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   } | null>(null);
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
   const [activePlayingText, setActivePlayingText] = useState<string | null>(null);
+
+  const openSosScreen = useCallback((trackingCode?: string) => {
+    stopSpeaking();
+    setIsSpeaking(false);
+    setActivePlayingText(null);
+    setSosFocusTrackingCode(trackingCode?.trim() || null);
+    setCurrentScreenState('sos_emergency');
+  }, []);
+
+  const clearSosFocusTrackingCode = useCallback(() => {
+    setSosFocusTrackingCode(null);
+  }, []);
+
+  const dismissToastNotification = useCallback(() => {
+    setLatestToastNotification(null);
+  }, []);
 
   const toggleVisitPlanService = useCallback((serviceId: string) => {
     setVisitPlanIds((prev) =>
@@ -603,10 +744,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(residentialGroups));
       localStorage.setItem(STORAGE_KEYS.TDP_REQUESTS, JSON.stringify(tdpRequests));
       localStorage.setItem(STORAGE_KEYS.CIVIC_REPORTS, JSON.stringify(civicReports));
+      localStorage.setItem(STORAGE_KEYS.SOS_ALERTS, JSON.stringify(sosAlerts));
+      localStorage.setItem(STORAGE_KEYS.URGENT_NOTIFICATIONS, JSON.stringify(urgentNotifications));
+      localStorage.setItem(STORAGE_KEYS.READ_NOTIFICATIONS, JSON.stringify(readNotificationIds));
     } catch (e) {
       console.error('Failed to sync to localStorage:', e);
     }
-  }, [wards, counters, officers, services, selectedWardId, accessibility, visitPlanIds, residentialGroups, tdpRequests, civicReports]);
+  }, [
+    wards,
+    counters,
+    officers,
+    services,
+    selectedWardId,
+    accessibility,
+    visitPlanIds,
+    residentialGroups,
+    tdpRequests,
+    civicReports,
+    sosAlerts,
+    urgentNotifications,
+    readNotificationIds
+  ]);
 
   // Apply HTML class for high-contrast and text scale
   useEffect(() => {
@@ -812,23 +970,213 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const addTdpRequest = (req: TdpSupportRequest) => {
-    setTdpRequests(prev => [req, ...prev]);
+    const now = req.createdAt || new Date().toISOString();
+    const withLog: TdpSupportRequest = {
+      ...req,
+      createdAt: now,
+      updatedAt: now,
+      statusLogs: req.statusLogs?.length
+        ? req.statusLogs
+        : [
+            {
+              status: req.status,
+              label: `Kết nối ${req.channel.toUpperCase()} tới ${req.recipientName || req.groupName}`,
+              timestamp: now,
+              note: req.supportType
+            }
+          ]
+    };
+    setTdpRequests(prev => [withLog, ...prev]);
   };
 
   const updateTdpRequestStatus = (id: string, status: TdpSupportRequest['status']) => {
-    setTdpRequests(prev => prev.map(r => r.id === id ? { ...r, status } : r));
+    const now = new Date().toISOString();
+    setTdpRequests(prev =>
+      prev.map(r => {
+        if (r.id !== id) return r;
+        const baseLogs =
+          r.statusLogs && r.statusLogs.length > 0
+            ? r.statusLogs
+            : [
+                {
+                  status: r.status,
+                  label: `Khởi tạo yêu cầu ${r.channel.toUpperCase()}`,
+                  timestamp: r.createdAt
+                }
+              ];
+        return {
+          ...r,
+          status,
+          updatedAt: now,
+          statusLogs: [
+            ...baseLogs,
+            {
+              status,
+              label: TDP_STATUS_TEXT[status] || status,
+              timestamp: now,
+              actor: 'Cán bộ / Tổ dân phố'
+            }
+          ]
+        };
+      })
+    );
+  };
+
+  const deleteTdpRequest = (id: string) => {
+    setTdpRequests(prev => prev.filter(r => r.id !== id));
   };
 
   const addCivicReport = (report: CivicIssueReport) => {
-    setCivicReports(prev => [report, ...prev]);
+    const now = report.createdAt || new Date().toISOString();
+    const withLog: CivicIssueReport = {
+      ...report,
+      createdAt: now,
+      updatedAt: now,
+      statusLogs: report.statusLogs?.length
+        ? report.statusLogs
+        : [
+            {
+              status: report.status,
+              label: CIVIC_STATUS_TEXT[report.status] || 'Mới tiếp nhận',
+              timestamp: now,
+              note: report.routingReason
+            }
+          ]
+    };
+    setCivicReports(prev => [withLog, ...prev]);
   };
 
   const updateCivicReportStatus = (id: string, status: CivicIssueStatus) => {
-    setCivicReports(prev => prev.map(r => r.id === id ? { ...r, status } : r));
+    const now = new Date().toISOString();
+    setCivicReports(prev =>
+      prev.map(r => {
+        if (r.id !== id) return r;
+        const baseLogs =
+          r.statusLogs && r.statusLogs.length > 0
+            ? r.statusLogs
+            : [
+                {
+                  status: r.status,
+                  label: CIVIC_STATUS_TEXT[r.status] || 'Mới tiếp nhận',
+                  timestamp: r.createdAt
+                }
+              ];
+        return {
+          ...r,
+          status,
+          updatedAt: now,
+          statusLogs: [
+            ...baseLogs,
+            {
+              status,
+              label: CIVIC_STATUS_TEXT[status] || status,
+              timestamp: now,
+              actor: 'Quản trị / Tổ dân phố'
+            }
+          ]
+        };
+      })
+    );
   };
 
   const deleteCivicReport = (id: string) => {
     setCivicReports(prev => prev.filter(r => r.id !== id));
+  };
+
+  // SOS Alerts CRUD
+  const addSosAlert = (alert: SosAlert) => {
+    setSosAlerts(prev => [alert, ...prev]);
+  };
+
+  const updateSosAlert = (
+    id: string,
+    patch: {
+      status?: SosStatus;
+      assignedTeam?: string;
+      teamContactPhone?: string;
+      etaMinutes?: number;
+      timelineNote?: string;
+      actor?: string;
+    }
+  ) => {
+    const now = new Date().toISOString();
+    setSosAlerts(prev =>
+      prev.map(item => {
+        if (item.id !== id) return item;
+        const nextStatus = patch.status ?? item.status;
+        const nextTeam = patch.assignedTeam ?? item.assignedTeam;
+        const statusChanged = nextStatus !== item.status;
+        const teamChanged = nextTeam !== item.assignedTeam;
+        const logLabel =
+          patch.timelineNote?.trim() ||
+          (statusChanged
+            ? `${SOS_STATUS_LABELS[nextStatus]} · Đội phụ trách: ${nextTeam}`
+            : teamChanged
+            ? `Cập nhật đội điều phối: ${nextTeam}`
+            : 'Cập nhật thông tin điều phối SOS');
+
+        return {
+          ...item,
+          status: nextStatus,
+          assignedTeam: nextTeam,
+          teamContactPhone: patch.teamContactPhone ?? item.teamContactPhone,
+          etaMinutes: patch.etaMinutes ?? item.etaMinutes,
+          updatedAt: now,
+          timeline: [
+            ...item.timeline,
+            {
+              status: nextStatus,
+              label: logLabel,
+              timestamp: now,
+              actor: patch.actor || 'Trực ban Quản trị Phường'
+            }
+          ]
+        };
+      })
+    );
+  };
+
+  const deleteSosAlert = (id: string) => {
+    setSosAlerts(prev => prev.filter(a => a.id !== id));
+  };
+
+  // Urgent Notifications CRUD & Read Tracking
+  const addUrgentNotification = (notice: UrgentNotification) => {
+    setUrgentNotifications(prev => [notice, ...prev]);
+    if (notice.isActive) {
+      setLatestToastNotification(notice);
+      playUrgentAlertTone();
+      try {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          new Notification(notice.title, {
+            body: `${notice.senderName}: ${notice.message}`
+          });
+        }
+      } catch {
+        // ignore notification errors in iframe
+      }
+    }
+  };
+
+  const toggleUrgentNotification = (id: string) => {
+    setUrgentNotifications(prev =>
+      prev.map(n => (n.id === id ? { ...n, isActive: !n.isActive } : n))
+    );
+  };
+
+  const deleteUrgentNotification = (id: string) => {
+    setUrgentNotifications(prev => prev.filter(n => n.id !== id));
+  };
+
+  const markNotificationRead = (id: string) => {
+    setReadNotificationIds(prev => (prev.includes(id) ? prev : [...prev, id]));
+  };
+
+  const markAllNotificationsRead = () => {
+    const wardNotifIds = urgentNotifications
+      .filter(n => n.wardId === selectedWardId && n.isActive)
+      .map(n => n.id);
+    setReadNotificationIds(prev => Array.from(new Set([...prev, ...wardNotifIds])));
   };
 
   // Reset to default data
@@ -841,6 +1189,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setResidentialGroups(INITIAL_RESIDENTIAL_GROUPS);
       setTdpRequests([]);
       setCivicReports(INITIAL_CIVIC_REPORTS);
+      setSosAlerts(INITIAL_SOS_ALERTS);
+      setUrgentNotifications(INITIAL_URGENT_NOTIFICATIONS);
+      setReadNotificationIds([]);
       setSelectedWardIdState('ward-sontra');
       setSelectedService(null);
       setSelectedCounter(null);
@@ -921,6 +1272,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const currentWardGroups = residentialGroups.filter(g => g.wardId === selectedWardId);
   const currentWardTdpRequests = tdpRequests.filter(r => r.wardId === selectedWardId);
   const currentWardCivicReports = civicReports.filter(r => r.wardId === selectedWardId);
+  const currentWardSosAlerts = sosAlerts.filter(a => a.wardId === selectedWardId);
+  const currentWardUrgentNotifications = urgentNotifications.filter(n => n.wardId === selectedWardId);
+  const activeWardUrgentNotifications = currentWardUrgentNotifications.filter(n => n.isActive);
+  const unreadWardNotificationCount = activeWardUrgentNotifications.filter(
+    n => !readNotificationIds.includes(n.id)
+  ).length;
 
   return (
     <AppContext.Provider
@@ -999,9 +1356,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         deleteResidentialGroup,
         addTdpRequest,
         updateTdpRequestStatus,
+        deleteTdpRequest,
         addCivicReport,
         updateCivicReportStatus,
         deleteCivicReport,
+        sosAlerts,
+        urgentNotifications,
+        readNotificationIds,
+        isNotificationDrawerOpen,
+        setIsNotificationDrawerOpen,
+        latestToastNotification,
+        dismissToastNotification,
+        sosFocusTrackingCode,
+        openSosScreen,
+        clearSosFocusTrackingCode,
+        addSosAlert,
+        updateSosAlert,
+        deleteSosAlert,
+        addUrgentNotification,
+        toggleUrgentNotification,
+        deleteUrgentNotification,
+        markNotificationRead,
+        markAllNotificationsRead,
         resetToDefault,
         exportBackupJSON,
         importBackupJSON,
@@ -1010,7 +1386,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         currentWardServices,
         currentWardGroups,
         currentWardTdpRequests,
-        currentWardCivicReports
+        currentWardCivicReports,
+        currentWardSosAlerts,
+        currentWardUrgentNotifications,
+        activeWardUrgentNotifications,
+        unreadWardNotificationCount
       }}
     >
       {children}

@@ -12,7 +12,9 @@ import {
   Check,
   ClipboardCheck,
   Users,
-  Radio
+  Radio,
+  Siren,
+  BellRing
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AIAssistantIcon } from './AIAssistantIcon';
@@ -31,7 +33,10 @@ export const Navbar: React.FC = () => {
     isSpeaking,
     stopAudio,
     readText,
-    openAIAssistant
+    openAIAssistant,
+    unreadWardNotificationCount,
+    setIsNotificationDrawerOpen,
+    openSosScreen
   } = useApp();
 
   const [isWardDropdownOpen, setIsWardDropdownOpen] = useState(false);
@@ -223,6 +228,32 @@ export const Navbar: React.FC = () => {
             title="Bật/Tắt chế độ tương phản cao"
           >
             <Eye className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            onClick={() => openSosScreen()}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-black flex items-center gap-1 shadow-xs transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+              currentScreen === 'sos_emergency'
+                ? 'bg-red-800 text-amber-300 ring-2 ring-amber-400'
+                : 'bg-[#dc2626] hover:bg-[#b91c1c] text-white'
+            }`}
+            title="Mở SOS khẩn cấp & Theo dõi cứu hộ"
+          >
+            <Siren className="w-3.5 h-3.5 text-amber-200" />
+            <span>SOS</span>
+          </button>
+
+          <button
+            onClick={() => setIsNotificationDrawerOpen(true)}
+            className="relative px-2 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 transition-colors cursor-pointer whitespace-nowrap"
+            title="Thông báo khẩn từ Tổ dân phố"
+          >
+            <BellRing className="w-3.5 h-3.5 text-[#be111a]" />
+            {unreadWardNotificationCount > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-[#be111a] text-white text-[10px] font-black leading-tight">
+                {unreadWardNotificationCount}
+              </span>
+            )}
           </button>
 
           <button
