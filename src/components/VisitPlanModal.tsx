@@ -208,7 +208,7 @@ export const VisitPlanModal: React.FC = () => {
                   onClick={handleSpeakPlan}
                   className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                     isSpeaking
-                      ? 'bg-red-600 hover:bg-red-700 text-white'
+                      ? 'bg-amber-600 hover:bg-amber-700 text-white'
                       : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                   }`}
                 >
@@ -219,7 +219,7 @@ export const VisitPlanModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#be111a] hover:bg-red-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#163a5f] hover:bg-[#1e4d7a] text-white text-xs font-bold border border-sky-400/30 transition-colors cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
                   <span>In bảng chuẩn bị</span>
@@ -243,7 +243,7 @@ export const VisitPlanModal: React.FC = () => {
                 stopAudio();
                 setIsVisitPlanModalOpen(false);
               }}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white transition-colors cursor-pointer"
               aria-label="Đóng bảng kế hoạch"
             >
               <X className="w-5 h-5" />
@@ -258,7 +258,7 @@ export const VisitPlanModal: React.FC = () => {
             <p className="text-xs font-bold uppercase text-slate-600">
               UBND {selectedWard.name.toUpperCase()} · TRUNG TÂM PHỤC VỤ HÀNH CHÍNH CÔNG
             </p>
-            <h1 className="text-xl font-black uppercase text-red-800 mt-1">
+            <h1 className="text-xl font-black uppercase text-[#152c44] mt-1">
               BẢNG KẾ HOẠCH CHUẨN BỊ HỒ SƠ MANG THEO
             </h1>
             <p className="text-xs text-slate-600 mt-0.5">
@@ -291,7 +291,7 @@ export const VisitPlanModal: React.FC = () => {
                 </div>
                 <div className="text-xs text-slate-600 shrink-0 sm:text-right space-y-0.5">
                   <div className="font-bold text-slate-900">{selectedWard.address}</div>
-                  <div className="flex items-center sm:justify-end gap-1 text-red-700 font-bold tabular-nums">
+                  <div className="flex items-center sm:justify-end gap-1 text-[#163a5f] font-bold tabular-nums">
                     <Phone className="w-3.5 h-3.5" />
                     <span>{selectedWard.hotline}</span>
                   </div>
@@ -327,7 +327,7 @@ export const VisitPlanModal: React.FC = () => {
                       >
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium">
-                            <span className="font-mono font-bold text-red-800">#{idx + 1} · {srv.code}</span>
+                            <span className="font-mono font-bold text-[#163a5f]">#{idx + 1} · {srv.code}</span>
                             <span aria-hidden="true">·</span>
                             <span className="font-bold text-slate-800">
                               {counter ? `${counter.code} (Bàn ${counter.positionNumber})` : 'Quầy Một cửa'}
@@ -341,7 +341,7 @@ export const VisitPlanModal: React.FC = () => {
                             {srv.name}
                           </h4>
                           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 tabular-nums">
-                            <span>Lệ phí: <strong className="text-red-700">{srv.fee}</strong></span>
+                            <span>Lệ phí: <strong className="text-[#163a5f]">{srv.fee}</strong></span>
                             <span aria-hidden="true">·</span>
                             <span>Thời hạn: <strong>{srv.processingDuration}</strong></span>
                           </div>
@@ -388,13 +388,13 @@ export const VisitPlanModal: React.FC = () => {
               {counterRoute.length > 0 && (
                 <section className="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-red-700" />
+                    <MapPin className="w-4 h-4 text-[#163a5f]" />
                     <span>2. Lộ trình các Ô sẽ ghé tại Hội trường Một cửa</span>
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {counterRoute.map((stop, idx) => (
                       <div key={stop.counter.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                        <div className="text-xs font-bold text-red-700">
+                        <div className="text-xs font-bold text-[#163a5f]">
                           Điểm dừng {idx + 1} · {stop.counter.code} (Bàn {stop.counter.positionNumber})
                         </div>
                         <div className="text-sm font-bold text-slate-900">

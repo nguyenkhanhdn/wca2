@@ -183,7 +183,7 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
               onClick={handleSpeakSampleTip}
               className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                 isSpeaking
-                  ? 'bg-red-600 hover:bg-red-700 text-white animate-pulse'
+                  ? 'bg-amber-600 hover:bg-amber-700 text-white animate-pulse'
                   : 'bg-emerald-600 hover:bg-emerald-700 text-white'
               }`}
             >
@@ -205,7 +205,7 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
               <button
                 type="button"
                 onClick={handlePrintBlankForm}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#be111a] hover:bg-red-700 text-white text-xs font-black shadow transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#163a5f] hover:bg-[#1e4d7a] text-white text-xs font-black shadow border border-sky-400/30 transition-colors cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 <span>In mẫu trắng chuẩn (để điền)</span>
@@ -245,7 +245,7 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
                 onStopAudio();
                 onClose();
               }}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white transition-colors cursor-pointer"
               aria-label="Đóng cửa sổ xem mẫu"
             >
               <X className="w-5 h-5" />
@@ -261,7 +261,7 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
               onClick={() => setMode('filled')}
               className={`flex items-center gap-2 px-4 py-1.5 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
                 mode === 'filled'
-                  ? 'bg-[#be111a] text-white shadow-sm'
+                  ? 'bg-[#163a5f] text-white shadow-sm'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -297,7 +297,7 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
             </div>
           ) : (
             <div className="text-xs font-bold text-slate-700 bg-white px-3 py-1 rounded-lg border border-slate-200">
-              Bố cục chuẩn khổ A4 · Bấm nút đỏ <span className="text-[#be111a]">"In mẫu trắng chuẩn"</span> để in ra giấy và điền tay
+              Bố cục chuẩn khổ A4 · Bấm nút xanh <span className="text-[#163a5f]">"In mẫu trắng chuẩn"</span> để in ra giấy và điền tay
             </div>
           )}
         </div>
@@ -371,7 +371,7 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
                   </strong>
                   {form.elderlyTip}
                   {counter && (
-                    <span className="block mt-1 font-bold text-red-800">
+                    <span className="block mt-1 font-bold text-[#163a5f]">
                       Nơi tiếp nhận: {counter.code} · Bàn {counter.positionNumber} ({counter.officerName})
                     </span>
                   )}
@@ -447,7 +447,7 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
                             </div>
                           )}
 
-                          <div className="px-3 py-2 rounded-lg bg-slate-50 border border-dashed border-slate-300 font-semibold text-red-900">
+                          <div className="px-3 py-2 rounded-lg bg-slate-50 border border-dashed border-slate-300 font-semibold text-[#163a5f]">
                             {field.sampleValue}
                           </div>
 
@@ -559,7 +559,7 @@ export const SampleFormModal: React.FC<SampleFormModalProps> = ({
             <button
               type="button"
               onClick={handlePrintBlankForm}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#be111a] hover:bg-red-700 text-white font-black text-xs shadow-sm transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white font-black text-xs shadow-sm transition-colors cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>In mẫu trắng chuẩn (A4)</span>

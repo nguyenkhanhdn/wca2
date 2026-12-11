@@ -182,7 +182,7 @@ export const AdminLogsTablesPanel: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setHideDoneReports(false)}
-                        className="ml-2 font-bold text-[#be111a] underline cursor-pointer"
+                        className="ml-2 font-bold text-[#163a5f] underline cursor-pointer"
                       >
                         Bỏ bộ lọc để xem cả mục đã hoàn thành
                       </button>
@@ -208,7 +208,7 @@ export const AdminLogsTablesPanel: React.FC = () => {
                     <tr key={rep.id} className="hover:bg-slate-50/80 align-top">
                       <td className="py-3 px-3.5 whitespace-nowrap space-y-1">
                         <div className="font-mono font-bold text-slate-800 flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-[#be111a]" />
+                          <Clock className="w-3 h-3 text-[#163a5f]" />
                           <span>{formatTimestamp(rep.createdAt)}</span>
                         </div>
                         <div className="text-[11px] text-slate-500 font-mono">
@@ -257,7 +257,7 @@ export const AdminLogsTablesPanel: React.FC = () => {
                         <div
                           className={`text-[11px] font-bold ${
                             rep.routeTarget === 'chuyen_phuong'
-                              ? 'text-[#be111a]'
+                              ? 'text-[#163a5f]'
                               : 'text-emerald-800'
                           }`}
                         >
@@ -305,7 +305,7 @@ export const AdminLogsTablesPanel: React.FC = () => {
 
                       <td className="py-3 px-3.5 max-w-[210px] space-y-1">
                         <div className="font-semibold text-slate-800 flex items-start gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-[#be111a] shrink-0 mt-0.5" />
+                          <MapPin className="w-3.5 h-3.5 text-[#163a5f] shrink-0 mt-0.5" />
                           <span>{rep.locationLabel}</span>
                         </div>
                         {rep.groupName && (
@@ -448,7 +448,7 @@ export const AdminLogsTablesPanel: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setHideDoneTdp(false)}
-                        className="ml-2 font-bold text-[#be111a] underline cursor-pointer"
+                        className="ml-2 font-bold text-[#163a5f] underline cursor-pointer"
                       >
                         Bỏ bộ lọc để xem cả yêu cầu đã hoàn thành
                       </button>
@@ -510,7 +510,7 @@ export const AdminLogsTablesPanel: React.FC = () => {
                                 ? 'bg-[#0068ff] text-white'
                                 : req.channel === 'sms'
                                   ? 'bg-emerald-700 text-white'
-                                  : 'bg-[#be111a] text-white'
+                                  : 'bg-[#163a5f] text-white'
                             }`}
                           >
                             {req.channel === 'zalo' ? (

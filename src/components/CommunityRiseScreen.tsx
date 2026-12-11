@@ -148,7 +148,7 @@ export const CommunityRiseScreen: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#f4f6f9] pb-16">
       {/* Header */}
-      <div className="bg-gradient-to-r from-[#861419] via-[#a9161d] to-[#861419] text-white border-b-4 border-[#ca8a04] px-4 sm:px-6 py-4 shadow-sm">
+      <div className="bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#152c44] text-white border-b-4 border-[#ca8a04] px-4 sm:px-6 py-4 shadow-sm">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -195,7 +195,7 @@ export const CommunityRiseScreen: React.FC = () => {
                     )
               }
               className={`min-h-[44px] px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 cursor-pointer ${
-                isSpeaking ? 'bg-red-800 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                isSpeaking ? 'bg-amber-600 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'
               }`}
             >
               {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -209,7 +209,7 @@ export const CommunityRiseScreen: React.FC = () => {
         {/* 6 Direct Action Cards */}
         <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
           <div>
-            <span className="text-xs font-extrabold uppercase tracking-wider text-[#be111a] block">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-[#163a5f] block">
               Kết nối cộng đồng 1 chạm
             </span>
             <h2 className="text-lg sm:text-xl font-black text-slate-950">
@@ -228,7 +228,7 @@ export const CommunityRiseScreen: React.FC = () => {
                   onClick={() => handleChooseActionCard(action)}
                   className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-start gap-3 ${
                     meta.cardClass
-                  } ${isActive ? 'ring-3 ring-[#be111a]/40 shadow-md scale-[1.01]' : 'shadow-2xs'}`}
+                  } ${isActive ? 'ring-3 ring-[#163a5f]/40 shadow-md scale-[1.01]' : 'shadow-2xs'}`}
                 >
                   <div className="w-11 h-11 rounded-xl bg-white/90 border border-current/20 flex items-center justify-center shrink-0">
                     <ActionIcon type={action} className="w-6 h-6" />
@@ -250,7 +250,7 @@ export const CommunityRiseScreen: React.FC = () => {
           {/* Left: Submission Form */}
           <section
             ref={formSectionRef}
-            className="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 border-2 border-[#be111a]/25 shadow-sm space-y-4"
+            className="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 border-2 border-[#163a5f]/25 shadow-sm space-y-4"
           >
             <div className="pb-3 border-b border-slate-100">
               <span
@@ -432,7 +432,7 @@ export const CommunityRiseScreen: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full min-h-[52px] px-5 py-3 rounded-2xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-md cursor-pointer"
+                className="w-full min-h-[52px] px-5 py-3 rounded-2xl bg-[#0f6b58] hover:bg-[#0c5647] text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-md cursor-pointer"
               >
                 <Send className="w-5 h-5 text-amber-300" />
                 <span>Gửi thông tin tới Tổ dân phố, Chi hội &amp; MTTQ</span>
@@ -488,7 +488,7 @@ export const CommunityRiseScreen: React.FC = () => {
                           <span>{prog.schedule}</span>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <MapPin className="w-3.5 h-3.5 text-[#be111a] shrink-0" />
+                          <MapPin className="w-3.5 h-3.5 text-[#163a5f] shrink-0" />
                           <span>{prog.location}</span>
                         </div>
                       </div>

@@ -133,7 +133,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 bg-gradient-to-r from-red-700 to-amber-700 text-white">
+        <div className="flex items-center justify-between px-6 py-5 bg-gradient-to-r from-[#152c44] to-[#1e4d7a] text-white">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
               <Mic className="w-6 h-6 text-white" />
@@ -192,7 +192,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
           {transcript ? (
             <div className="mt-3 p-3 bg-white rounded-xl border border-slate-200 shadow-sm max-w-lg mx-auto">
               <span className="text-xs text-slate-500 block mb-1">Nội dung vừa nghe được:</span>
-              <p className="text-lg font-bold text-red-900">"{transcript}"</p>
+              <p className="text-lg font-bold text-[#163a5f]">"{transcript}"</p>
             </div>
           ) : (
             <p className="text-xs text-slate-500 mt-2">
@@ -248,18 +248,18 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
                   onSelectService(service);
                   onClose();
                 }}
-                className="p-4 rounded-2xl border border-slate-200 hover:border-red-400 hover:bg-red-50/50 transition-all cursor-pointer group shadow-sm bg-white flex items-center justify-between gap-4"
+                className="p-4 rounded-2xl border border-slate-200 hover:border-[#1d4ed8] hover:bg-sky-50/50 transition-all cursor-pointer group shadow-sm bg-white flex items-center justify-between gap-4"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded">
+                    <span className="text-xs font-bold text-[#163a5f] bg-sky-100 px-2 py-0.5 rounded">
                       Mã: {service.code}
                     </span>
                     <span className="text-xs text-slate-500">
                       {service.processingDuration} · {service.fee}
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-slate-900 group-hover:text-red-700 transition-colors">
+                  <h3 className="text-base font-bold text-slate-900 group-hover:text-[#163a5f] transition-colors">
                     {service.name}
                   </h3>
                   <p className="text-xs text-slate-600 line-clamp-1">
@@ -267,7 +267,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
                   </p>
                 </div>
                 <div className="shrink-0 flex items-center gap-2">
-                  <span className="text-xs font-medium px-3 py-2 bg-slate-100 group-hover:bg-red-600 group-hover:text-white rounded-xl transition-colors flex items-center gap-1">
+                  <span className="text-xs font-medium px-3 py-2 bg-slate-100 group-hover:bg-[#163a5f] group-hover:text-white rounded-xl transition-colors flex items-center gap-1">
                     Xem hướng dẫn
                     <ArrowRight className="w-3.5 h-3.5" />
                   </span>

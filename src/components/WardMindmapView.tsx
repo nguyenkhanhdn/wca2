@@ -55,7 +55,7 @@ export const WardMindmapView: React.FC = () => {
           
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-red-700 bg-red-100 px-2 py-0.5 rounded">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#163a5f] bg-sky-100 px-2 py-0.5 rounded">
                 Sơ đồ cấu trúc một cửa
               </span>
               <span className="text-[11px] text-slate-500">
@@ -77,7 +77,7 @@ export const WardMindmapView: React.FC = () => {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <GitBranch className="w-3.5 h-3.5 text-red-600" />
+              <GitBranch className="w-3.5 h-3.5 text-[#163a5f]" />
               <span>Sơ đồ cây (Mindmap)</span>
             </button>
 
@@ -116,7 +116,7 @@ export const WardMindmapView: React.FC = () => {
           <div className="space-y-4">
             
             {/* Mindmap Root Node */}
-            <div className="text-center py-3 px-4 bg-gradient-to-r from-red-800 via-red-700 to-amber-700 rounded-2xl text-white shadow-sm border border-red-600/50">
+            <div className="text-center py-3 px-4 bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#0f5b52] rounded-2xl text-white shadow-sm border border-[#1c3d5e]">
               <span className="text-[11px] uppercase tracking-wider font-bold text-amber-300 block mb-0.5">
                 TRUNG TÂM PHỤC VỤ HÀNH CHÍNH CÔNG
               </span>
@@ -142,13 +142,13 @@ export const WardMindmapView: React.FC = () => {
                     onClick={() => setSelectedCounterId(counter.id)}
                     className={`rounded-2xl border transition-all duration-200 cursor-pointer overflow-hidden flex flex-col justify-between ${
                       isSelected
-                        ? 'bg-white border-red-600 shadow-lg ring-2 ring-red-400/40'
+                        ? 'bg-white border-[#163a5f] shadow-lg ring-2 ring-sky-400/50'
                         : 'bg-white hover:bg-slate-50 border-slate-200 shadow-xs hover:border-slate-300'
                     }`}
                   >
                     {/* Header badge */}
                     <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
-                      <span className="text-xs font-black px-2 py-0.5 rounded-lg bg-red-100 text-red-800">
+                      <span className="text-xs font-black px-2 py-0.5 rounded-lg bg-sky-100 text-[#163a5f]">
                         {counter.code}
                       </span>
                       <span className="text-xs font-semibold text-slate-500">
@@ -159,14 +159,14 @@ export const WardMindmapView: React.FC = () => {
                     {/* Officer details */}
                     <div className="p-4 flex-1">
                       <div className="flex items-center gap-2.5 mb-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-amber-600 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#163a5f] to-[#1e4d7a] text-amber-300 font-bold text-sm flex items-center justify-center shrink-0">
                           {counter.officerName.split(' ').pop()?.[0] || 'C'}
                         </div>
                         <div className="min-w-0">
                           <h3 className="text-sm font-extrabold text-slate-900 line-clamp-1">
                             {counter.officerName}
                           </h3>
-                          <p className="text-xs text-red-700 font-semibold line-clamp-1">
+                          <p className="text-xs text-[#163a5f] font-semibold line-clamp-1">
                             {counter.primaryField}
                           </p>
                         </div>
@@ -176,7 +176,7 @@ export const WardMindmapView: React.FC = () => {
                       {officer && (
                         <div className="space-y-1.5 text-xs text-slate-600 mb-3">
                           <p className="font-semibold text-slate-800">Nhiệm vụ chính:</p>
-                          <ul className="space-y-1 pl-3 border-l-2 border-red-200 text-[11px]">
+                          <ul className="space-y-1 pl-3 border-l-2 border-sky-200 text-[11px]">
                             {officer.primaryDuties.map((duty, dIdx) => (
                               <li key={dIdx} className="line-clamp-2">
                                 • {duty}
@@ -194,10 +194,10 @@ export const WardMindmapView: React.FC = () => {
 
                     {/* Footer trigger */}
                     <div className="p-4 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs font-bold text-red-700 group-hover:underline">
+                      <span className="text-xs font-bold text-[#163a5f] group-hover:underline">
                         {isSelected ? 'Đang chọn xem thủ tục' : 'Bấm xem các thủ tục'}
                       </span>
-                      <ArrowRight className="w-4 h-4 text-red-600" />
+                      <ArrowRight className="w-4 h-4 text-[#163a5f]" />
                     </div>
                   </div>
                 );
@@ -206,10 +206,10 @@ export const WardMindmapView: React.FC = () => {
 
             {/* Active Counter's Services Panel */}
             {activeCounter && (
-              <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-red-200 shadow-md animate-fade-in">
+              <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-sky-200 shadow-md animate-fade-in">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-200">
                   <div>
-                    <span className="text-xs font-bold text-red-700 uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-[#163a5f] uppercase tracking-wider block">
                       Danh sách dịch vụ công tiếp nhận tại:
                     </span>
                     <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5">
@@ -235,18 +235,18 @@ export const WardMindmapView: React.FC = () => {
                       <div
                         key={service.id}
                         onClick={() => selectService(service)}
-                        className="p-4 rounded-2xl border border-slate-200 hover:border-red-400 hover:bg-red-50/40 transition-all cursor-pointer group shadow-xs bg-slate-50/50 flex flex-col justify-between"
+                        className="p-4 rounded-2xl border border-slate-200 hover:border-[#1d4ed8] hover:bg-sky-50/40 transition-all cursor-pointer group shadow-xs bg-slate-50/50 flex flex-col justify-between"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-1.5">
-                            <span className="text-[11px] font-bold font-mono text-red-700 bg-red-100 px-2 py-0.5 rounded">
+                            <span className="text-[11px] font-bold font-mono text-[#163a5f] bg-sky-100 px-2 py-0.5 rounded">
                               {service.code}
                             </span>
                             <span className="text-[11px] text-slate-500">
                               {service.processingDuration}
                             </span>
                           </div>
-                          <h3 className="text-sm font-bold text-slate-900 group-hover:text-red-700 transition-colors line-clamp-2">
+                          <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#163a5f] transition-colors line-clamp-2">
                             {service.name}
                           </h3>
                           <p className="text-xs text-slate-600 line-clamp-2 mt-1">
@@ -270,7 +270,7 @@ export const WardMindmapView: React.FC = () => {
                                 <span>In mẫu đơn</span>
                               </button>
                             )}
-                            <span className="text-red-700 font-bold flex items-center gap-1">
+                            <span className="text-[#163a5f] font-bold flex items-center gap-1">
                               Xem hồ sơ <ArrowRight className="w-3.5 h-3.5" />
                             </span>
                           </div>
@@ -320,7 +320,7 @@ export const WardMindmapView: React.FC = () => {
                     }}
                     className="p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-700 hover:border-amber-400 transition-all cursor-pointer group text-center"
                   >
-                    <span className="text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-red-900/80 text-amber-300 border border-red-600/50 block w-max mx-auto mb-1">
+                    <span className="text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-[#163a5f] text-amber-300 border border-sky-500/40 block w-max mx-auto mb-1">
                       {counter.code}
                     </span>
                     <h3 className="text-sm font-bold text-white group-hover:text-amber-300 line-clamp-1">

@@ -92,10 +92,10 @@ export const StandbyScreen: React.FC = () => {
       )}
 
       {/* Top Administrative Header Band */}
-      <header className="relative z-10 bg-gradient-to-r from-[#861419] via-[#9f191f] to-[#861419] text-white shadow-lg border-b-2 border-[#ca8a04] px-4 sm:px-6 py-3 sm:py-3.5 shrink-0">
+      <header className="relative z-10 bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#152c44] text-white shadow-lg border-b-2 border-[#ca8a04] px-4 sm:px-6 py-3 sm:py-3.5 shrink-0">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-3.5 sm:gap-4 text-center md:text-left min-w-0">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#be111a] to-[#7f0b11] flex items-center justify-center shadow-lg ring-2 ring-amber-300 shrink-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#7e1f26] to-[#5d151b] flex items-center justify-center shadow-lg ring-2 ring-amber-300 shrink-0">
               <Landmark className="w-6 h-6 sm:w-7 sm:h-7 text-amber-300" />
             </div>
 
@@ -155,10 +155,10 @@ export const StandbyScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => openAIAssistant(undefined, true)}
-            className="group min-h-[108px] sm:min-h-[122px] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#9b0e15] to-[#be111a] hover:from-[#850c12] hover:to-[#a50f17] text-white shadow-md hover:shadow-lg transition-all active:scale-[0.985] border-2 border-amber-300 text-left flex items-center justify-between gap-3 cursor-pointer"
+            className="group min-h-[108px] sm:min-h-[122px] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#163a5f] to-[#1f4d7a] hover:from-[#122e4c] hover:to-[#183e63] text-white shadow-md hover:shadow-lg transition-all active:scale-[0.985] border-2 border-amber-300 text-left flex items-center justify-between gap-3 cursor-pointer"
           >
             <div className="flex items-center gap-3 sm:gap-3.5">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-400 text-[#861419] flex items-center justify-center shrink-0 shadow-md">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-400 text-[#122e4c] flex items-center justify-center shrink-0 shadow-md">
                 <Mic className="w-6 h-6 sm:w-7 sm:h-7" />
               </div>
               <div className="space-y-0.5">
@@ -183,7 +183,7 @@ export const StandbyScreen: React.FC = () => {
               readText('Bác hãy chọn thủ tục để kiểm tra trước giấy tờ cần mang và in phiếu chữ to nhé.');
               setCurrentScreen('precheck_guide');
             }}
-            className="group min-h-[108px] sm:min-h-[122px] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-white/95 hover:bg-white text-slate-950 shadow-md hover:shadow-lg transition-all active:scale-[0.985] border-2 border-slate-300 hover:border-[#be111a] text-left flex items-center justify-between gap-3 cursor-pointer"
+            className="group min-h-[108px] sm:min-h-[122px] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-white/95 hover:bg-white text-slate-950 shadow-md hover:shadow-lg transition-all active:scale-[0.985] border-2 border-slate-300 hover:border-emerald-600 text-left flex items-center justify-between gap-3 cursor-pointer"
           >
             <div className="flex items-center gap-3 sm:gap-3.5">
               <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-md">
@@ -201,7 +201,7 @@ export const StandbyScreen: React.FC = () => {
                 </span>
               </div>
             </div>
-            <ChevronRight className="w-6 h-6 text-slate-400 group-hover:text-[#be111a] group-hover:translate-x-1 transition-all shrink-0" />
+            <ChevronRight className="w-6 h-6 text-slate-400 group-hover:text-emerald-700 group-hover:translate-x-1 transition-all shrink-0" />
           </button>
 
           {/* 3. 1-Tap Connect Tổ trưởng TDP / Tổ CNSCĐ */}
@@ -239,10 +239,10 @@ export const StandbyScreen: React.FC = () => {
               readText('Bác hãy bấm ghi âm phản ánh điện đường rác thải an ninh và chạm lên bản đồ để gửi ngay.');
               setCurrentScreen('civic_report');
             }}
-            className="group min-h-[108px] sm:min-h-[122px] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#b45309] to-[#c2410c] hover:from-[#92400e] hover:to-[#9a3412] text-white shadow-md hover:shadow-lg transition-all active:scale-[0.985] border-2 border-amber-300 text-left flex items-center justify-between gap-3 cursor-pointer"
+            className="group min-h-[108px] sm:min-h-[122px] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0f5b52] to-[#134e4a] hover:from-[#0c4a43] hover:to-[#0f3f3c] text-white shadow-md hover:shadow-lg transition-all active:scale-[0.985] border-2 border-amber-300 text-left flex items-center justify-between gap-3 cursor-pointer"
           >
             <div className="flex items-center gap-3 sm:gap-3.5">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-100 text-[#9a3412] flex items-center justify-center shrink-0 shadow-md">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-100 text-[#0f5b52] flex items-center justify-center shrink-0 shadow-md">
                 <Radio className="w-6 h-6 sm:w-7 sm:h-7" />
               </div>
               <div className="space-y-0.5">
@@ -301,11 +301,21 @@ export const StandbyScreen: React.FC = () => {
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-[#be111a] text-amber-200 flex items-center justify-center shrink-0">
+              <div
+                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                  topUrgentNotice?.severity === 'khan_cap'
+                    ? 'bg-[#b91c1c] text-amber-200'
+                    : 'bg-[#163a5f] text-amber-300'
+                }`}
+              >
                 <BellRing className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <span className="text-[11px] font-black uppercase tracking-wider text-[#be111a] block leading-none">
+                <span
+                  className={`text-[11px] font-black uppercase tracking-wider block leading-none ${
+                    topUrgentNotice?.severity === 'khan_cap' ? 'text-[#b91c1c]' : 'text-[#163a5f]'
+                  }`}
+                >
                   Thông báo khẩn từ Tổ dân phố
                   {unreadWardNotificationCount > 0 ? ` (${unreadWardNotificationCount} tin mới)` : ''}
                 </span>
@@ -325,7 +335,7 @@ export const StandbyScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => openCommunityScreen('actions')}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#be111a] to-[#9b0e15] hover:from-[#9b0e15] hover:to-[#7f0b11] text-white border border-amber-300 shadow-xs font-black text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#0f6b58] to-[#0c5647] hover:from-[#0c5647] hover:to-[#094438] text-white border border-amber-300 shadow-xs font-black text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
           >
             <HeartHandshake className="w-4 h-4 text-amber-300" />
             <span>Chung tay vươn lên · Học nghề &amp; Hỗ trợ</span>
@@ -336,7 +346,7 @@ export const StandbyScreen: React.FC = () => {
             onClick={() => setCurrentScreen('citizen_home')}
             className="min-h-[40px] px-4 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-900 border border-slate-300 shadow-xs font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
           >
-            <LayoutGrid className="w-4 h-4 text-[#be111a]" />
+            <LayoutGrid className="w-4 h-4 text-[#163a5f]" />
             <span>Danh mục thủ tục</span>
           </button>
 
@@ -369,7 +379,7 @@ export const StandbyScreen: React.FC = () => {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-slate-600 gap-2">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
             <span className="flex items-center gap-1.5 text-slate-800 font-semibold">
-              <ShieldCheck className="w-4 h-4 text-[#be111a] shrink-0" />
+              <ShieldCheck className="w-4 h-4 text-[#163a5f] shrink-0" />
               <span>Hỗ trợ công dân 1 chạm · Giọng nói tiếng Việt vùng miền</span>
             </span>
             <span className="hidden sm:inline" aria-hidden="true">·</span>
@@ -388,7 +398,7 @@ export const StandbyScreen: React.FC = () => {
                   setIsAdminLoginModalOpen(true);
                 }
               }}
-              className="flex items-center gap-1.5 text-slate-600 hover:text-[#be111a] font-semibold transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 text-slate-600 hover:text-[#163a5f] font-semibold transition-colors cursor-pointer"
               title="Đăng nhập cán bộ quản trị"
             >
               <Lock className="w-3.5 h-3.5" />

@@ -81,7 +81,7 @@ export const ServiceDetailScreen: React.FC = () => {
         <p>Chưa chọn thủ tục nào.</p>
         <button
           onClick={() => setCurrentScreen('citizen_home')}
-          className="mt-4 px-4 py-2 bg-red-600 text-white rounded-xl"
+          className="mt-4 px-4 py-2 bg-[#163a5f] text-white rounded-xl"
         >
           Quay lại danh sách
         </button>
@@ -229,7 +229,7 @@ export const ServiceDetailScreen: React.FC = () => {
             }}
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4 text-red-600" />
+            <ArrowLeft className="w-4 h-4 text-[#163a5f]" />
             <span>Quay lại trang tra cứu</span>
           </button>
 
@@ -237,7 +237,7 @@ export const ServiceDetailScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => openPrintableGuideModal(selectedService, checkedDocs, true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-xs sm:text-sm shadow-sm border border-amber-300 transition-colors cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white font-black text-xs sm:text-sm shadow-sm border border-amber-300 transition-colors cursor-pointer"
             >
               <Printer className="w-4 h-4 text-amber-300" />
               <span>In Phiếu hướng dẫn chữ to</span>
@@ -318,7 +318,7 @@ export const ServiceDetailScreen: React.FC = () => {
         {/* Service Title Header */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm mb-6">
           <div className="flex flex-wrap items-center gap-2 mb-2">
-            <span className="px-3 py-1 rounded-lg bg-red-100 text-red-800 font-mono text-xs font-bold">
+            <span className="px-3 py-1 rounded-lg bg-sky-100 text-[#163a5f] font-mono text-xs font-bold">
               Mã TTHC: {selectedService.code}
             </span>
             <span className="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
@@ -341,7 +341,7 @@ export const ServiceDetailScreen: React.FC = () => {
           </p>
 
           {/* Voice Guidance Player Bar (Specially optimized for elderly citizens) */}
-          <div className="mt-6 p-4 rounded-2xl bg-gradient-to-r from-red-50 via-amber-50 to-orange-50 border-2 border-red-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="mt-6 p-4 rounded-2xl bg-gradient-to-r from-sky-50 via-emerald-50/70 to-amber-50/60 border-2 border-sky-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
             
             <div className="flex items-center gap-3 w-full sm:w-auto">
               {/* Play / Pause Voice Button */}
@@ -349,7 +349,7 @@ export const ServiceDetailScreen: React.FC = () => {
                 onClick={handleAudioPlayback}
                 className={`flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm shadow-md transition-all active:scale-95 ${
                   isSpeaking
-                    ? 'bg-red-600 hover:bg-red-700 text-white animate-pulse'
+                    ? 'bg-amber-600 hover:bg-amber-700 text-white animate-pulse'
                     : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                 }`}
               >
@@ -378,11 +378,11 @@ export const ServiceDetailScreen: React.FC = () => {
               {/* Soundwaves Visualizer */}
               {isSpeaking && (
                 <div className="flex items-center gap-1 h-6 px-2">
-                  <span className="w-1 bg-red-600 rounded-full soundwave-bar" style={{ animationDelay: '0s' }}></span>
-                  <span className="w-1 bg-red-600 rounded-full soundwave-bar" style={{ animationDelay: '0.2s' }}></span>
-                  <span className="w-1 bg-red-600 rounded-full soundwave-bar" style={{ animationDelay: '0.4s' }}></span>
-                  <span className="w-1 bg-red-600 rounded-full soundwave-bar" style={{ animationDelay: '0.1s' }}></span>
-                  <span className="w-1 bg-red-600 rounded-full soundwave-bar" style={{ animationDelay: '0.3s' }}></span>
+                  <span className="w-1 bg-emerald-600 rounded-full soundwave-bar" style={{ animationDelay: '0s' }}></span>
+                  <span className="w-1 bg-emerald-600 rounded-full soundwave-bar" style={{ animationDelay: '0.2s' }}></span>
+                  <span className="w-1 bg-emerald-600 rounded-full soundwave-bar" style={{ animationDelay: '0.4s' }}></span>
+                  <span className="w-1 bg-emerald-600 rounded-full soundwave-bar" style={{ animationDelay: '0.1s' }}></span>
+                  <span className="w-1 bg-emerald-600 rounded-full soundwave-bar" style={{ animationDelay: '0.3s' }}></span>
                 </div>
               )}
             </div>
@@ -394,7 +394,7 @@ export const ServiceDetailScreen: React.FC = () => {
                 onClick={() => setVoiceSpeed(0.8)}
                 className={`px-2.5 py-1 rounded-lg border ${
                   accessibility.voiceSpeed === 0.8 
-                    ? 'bg-red-700 text-white border-red-700 font-bold' 
+                    ? 'bg-[#163a5f] text-white border-[#163a5f] font-bold' 
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                 }`}
               >
@@ -404,7 +404,7 @@ export const ServiceDetailScreen: React.FC = () => {
                 onClick={() => setVoiceSpeed(1.0)}
                 className={`px-2.5 py-1 rounded-lg border ${
                   accessibility.voiceSpeed === 1.0 
-                    ? 'bg-red-700 text-white border-red-700 font-bold' 
+                    ? 'bg-[#163a5f] text-white border-[#163a5f] font-bold' 
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                 }`}
               >
@@ -504,7 +504,7 @@ export const ServiceDetailScreen: React.FC = () => {
             <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-red-100 text-red-700 flex items-center justify-center font-bold shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-sky-100 text-[#163a5f] flex items-center justify-center font-bold shrink-0">
                     <ClipboardCheck className="w-5 h-5" />
                   </div>
                   <div>
@@ -558,7 +558,7 @@ export const ServiceDetailScreen: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold mb-2">
                   <span className="text-slate-800">
                     Tiến độ chuẩn bị giấy tờ bắt buộc:{' '}
-                    <strong className={isReadyToSubmit ? 'text-emerald-700' : 'text-red-700'}>
+                    <strong className={isReadyToSubmit ? 'text-emerald-700' : 'text-amber-700'}>
                       {checkedRequiredDocs.length}/{totalRequired} loại đã sẵn sàng
                     </strong>
                     {optionalDocs.length > 0 && checkedOptionalCount > 0 && (
@@ -614,7 +614,7 @@ export const ServiceDetailScreen: React.FC = () => {
                             {doc.name}
                           </span>
                           {doc.isRequired ? (
-                            <span className="text-[11px] font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded">
+                            <span className="text-[11px] font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded">
                               Bắt buộc
                             </span>
                           ) : (
@@ -758,7 +758,7 @@ export const ServiceDetailScreen: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => openSampleForm('blank')}
-                                className="px-2.5 py-1 rounded-lg bg-[#be111a] hover:bg-red-700 text-white font-bold text-[11px] transition-colors cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-[#163a5f] hover:bg-[#102c48] text-white font-bold text-[11px] transition-colors cursor-pointer"
                               >
                                 In mẫu trắng chuẩn
                               </button>
@@ -788,7 +788,7 @@ export const ServiceDetailScreen: React.FC = () => {
 
               {/* Elderly Support Assistance Note */}
               <div className="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+                <AlertCircle className="w-5 h-5 text-[#163a5f] shrink-0 mt-0.5" />
                 <div className="text-xs text-slate-700 leading-relaxed">
                   <strong className="block font-bold text-slate-900 mb-0.5">Hỗ trợ người cao tuổi viết đơn:</strong>
                   Bác không cần lo lắng về việc viết biểu mẫu. Khi đến quầy, Bác chỉ cần xuất trình Căn cước công dân, cán bộ tại{' '}
@@ -806,7 +806,7 @@ export const ServiceDetailScreen: React.FC = () => {
               <div className="space-y-4">
                 {selectedService.steps.map((step) => (
                   <div key={step.stepNumber} className="flex items-start gap-3.5">
-                    <div className="w-8 h-8 rounded-full bg-red-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="w-8 h-8 rounded-full bg-[#163a5f] text-white font-black text-sm flex items-center justify-center shrink-0 shadow-xs">
                       {step.stepNumber}
                     </div>
 
@@ -859,13 +859,13 @@ export const ServiceDetailScreen: React.FC = () => {
                 {selectedService.legalBasis && selectedService.legalBasis.length > 0 && (
                   <div className={selectedService.faq && selectedService.faq.length > 0 ? 'pt-4 border-t border-slate-100' : ''}>
                     <h3 className="text-sm font-bold text-slate-900 mb-2.5 flex items-center gap-2">
-                      <Scale className="w-4 h-4 text-red-700" />
+                      <Scale className="w-4 h-4 text-[#163a5f]" />
                       Căn cứ pháp lý quy định thủ tục này
                     </h3>
                     <ul className="space-y-1.5 text-xs text-slate-700">
                       {selectedService.legalBasis.map((law, lIdx) => (
                         <li key={lIdx} className="flex items-start gap-2">
-                          <span className="text-red-600 font-bold">·</span>
+                          <span className="text-[#163a5f] font-bold">·</span>
                           <span>{law}</span>
                         </li>
                       ))}
@@ -876,11 +876,11 @@ export const ServiceDetailScreen: React.FC = () => {
             )}
 
             {/* CTA: Chuyển đến Cổng Dịch vụ công Quốc gia (dichvucong.gov.vn) */}
-            <div className="bg-gradient-to-br from-[#fef2f2] via-white to-amber-50/70 rounded-3xl p-6 sm:p-7 border-2 border-[#be111a]/30 shadow-md">
+            <div className="bg-gradient-to-br from-sky-50 via-white to-amber-50/70 rounded-3xl p-6 sm:p-7 border-2 border-[#163a5f]/25 shadow-md">
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-100 text-[#be111a] text-xs font-bold border border-red-200">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#be111a]" />
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-[#163a5f] text-xs font-bold border border-sky-200">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#163a5f]" />
                     Cổng Dịch vụ công Quốc gia · {nationalPortalUrl.includes('vpcp.dichvucong.gov.vn') ? 'vpcp.dichvucong.gov.vn' : 'dichvucong.gov.vn'}
                   </div>
 
@@ -889,7 +889,7 @@ export const ServiceDetailScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleCopyCodeAndNavigate(nationalPortalUrl)}
-                      className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-[#be111a] px-3 py-1.5 rounded-xl bg-white border border-slate-200 shadow-2xs transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-[#163a5f] px-3 py-1.5 rounded-xl bg-white border border-slate-200 shadow-2xs transition-colors cursor-pointer"
                       title="Sao chép tên và mã thủ tục để dán vào ô tìm kiếm"
                     >
                       <Copy className="w-3.5 h-3.5 text-slate-500" />
@@ -900,7 +900,7 @@ export const ServiceDetailScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleCopyLink(nationalPortalUrl)}
-                      className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-[#be111a] px-3 py-1.5 rounded-xl bg-white border border-slate-200 shadow-2xs transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-[#163a5f] px-3 py-1.5 rounded-xl bg-white border border-slate-200 shadow-2xs transition-colors cursor-pointer"
                       title="Sao chép đường liên kết chính thức đến thủ tục này"
                     >
                       <Copy className="w-3.5 h-3.5 text-slate-500" />
@@ -919,14 +919,14 @@ export const ServiceDetailScreen: React.FC = () => {
                 </div>
 
                 {/* Direct Procedure Link display */}
-                <div className="p-3 bg-white/90 rounded-2xl border border-red-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
+                <div className="p-3 bg-white/90 rounded-2xl border border-sky-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
                   <div className="truncate w-full sm:w-auto">
                     <span className="font-bold text-slate-500 block sm:inline mr-2">Liên kết chính thức:</span>
                     <a
                       href={nationalPortalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-mono text-red-700 hover:underline break-all"
+                      className="font-mono text-[#163a5f] hover:underline break-all"
                     >
                       {nationalPortalUrl}
                     </a>
@@ -935,7 +935,7 @@ export const ServiceDetailScreen: React.FC = () => {
                     href={nationalPortalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="shrink-0 px-2.5 py-1 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 font-bold text-[11px] inline-flex items-center gap-1"
+                    className="shrink-0 px-2.5 py-1 rounded-lg bg-sky-50 text-[#163a5f] hover:bg-sky-100 font-bold text-[11px] inline-flex items-center gap-1"
                   >
                     <span>Mở tab mới</span>
                     <ExternalLink className="w-3 h-3" />
@@ -949,7 +949,7 @@ export const ServiceDetailScreen: React.FC = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => handleCopyCodeAndNavigate(nationalPortalUrl)}
-                    className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#9b0e15] via-[#be111a] to-[#9b0e15] hover:from-[#7f0b11] hover:to-[#9b0e15] text-white font-black text-sm shadow-lg hover:shadow-xl hover:scale-102 active:scale-98 border-2 border-amber-300 transition-all text-center"
+                    className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#152c44] hover:from-[#102336] hover:to-[#163a5f] text-white font-black text-sm shadow-lg hover:shadow-xl hover:scale-102 active:scale-98 border-2 border-amber-300 transition-all text-center"
                   >
                     <ExternalLink className="w-4 h-4 text-amber-300" />
                     <span>MỞ TRỰC TIẾP TRÊN DVC QUỐC GIA</span>
@@ -961,7 +961,7 @@ export const ServiceDetailScreen: React.FC = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => handleCopyCodeAndNavigate(provincialPortal.url)}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm shadow-xs border border-slate-300 transition-all hover:border-[#be111a]"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm shadow-xs border border-slate-300 transition-all hover:border-[#163a5f]"
                   >
                     <ExternalLink className="w-4 h-4 text-blue-600" />
                     <span>{provincialPortal.label}</span>
@@ -1013,7 +1013,7 @@ export const ServiceDetailScreen: React.FC = () => {
           <div className="lg:col-span-5 space-y-6">
             
             {/* Visual Floor & Counter Layout Card */}
-            <div className="bg-white rounded-3xl p-6 border-2 border-red-200 shadow-md">
+            <div className="bg-white rounded-3xl p-6 border-2 border-sky-200 shadow-md">
               <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
@@ -1028,20 +1028,20 @@ export const ServiceDetailScreen: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-red-600 text-white animate-pulse">
+                <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#163a5f] text-amber-300">
                   ĐẾN {assignedCounter?.code.toUpperCase()}
                 </span>
               </div>
 
               {/* Assigned Officer Spotlight Card */}
               {assignedOfficer && (
-                <div className="mb-5 p-4 rounded-2xl bg-gradient-to-br from-red-50 to-amber-50 border border-red-200 flex items-start gap-3.5">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-600 to-amber-600 flex items-center justify-center text-white font-extrabold text-lg shrink-0 shadow-sm">
+                <div className="mb-5 p-4 rounded-2xl bg-gradient-to-br from-sky-50 to-amber-50/70 border border-sky-200 flex items-start gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#163a5f] to-[#1e4d7a] flex items-center justify-center text-amber-300 font-extrabold text-lg shrink-0 shadow-sm">
                     {assignedOfficer.name.split(' ').pop()?.[0] || 'C'}
                   </div>
 
                   <div className="flex-1">
-                    <span className="text-[11px] font-bold text-red-700 uppercase tracking-wider block">
+                    <span className="text-[11px] font-bold text-[#163a5f] uppercase tracking-wider block">
                       Cán bộ phụ trách tiếp nhận:
                     </span>
                     <h3 className="text-base font-black text-slate-900">
@@ -1051,7 +1051,7 @@ export const ServiceDetailScreen: React.FC = () => {
                       {assignedOfficer.title}
                     </p>
                     <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                      <Phone className="w-3 h-3 text-red-600" />
+                      <Phone className="w-3 h-3 text-[#163a5f]" />
                       Điện thoại liên hệ: <strong className="text-slate-800">{assignedOfficer.phone || selectedWard.hotline}</strong>
                     </p>
                   </div>
@@ -1080,7 +1080,7 @@ export const ServiceDetailScreen: React.FC = () => {
                         }`}
                       >
                         {isTarget && (
-                          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-red-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs whitespace-nowrap">
+                          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-[#163a5f] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs whitespace-nowrap">
                             Đích đến của Bác!
                           </span>
                         )}
@@ -1137,7 +1137,7 @@ export const ServiceDetailScreen: React.FC = () => {
                 onClick={() => setCurrentScreen('mindmap_view')}
                 className="w-full mt-4 flex items-center justify-center gap-2 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-colors"
               >
-                <Layers className="w-4 h-4 text-red-600" />
+                <Layers className="w-4 h-4 text-[#163a5f]" />
                 <span>Xem toàn văn sơ đồ phân công 8 cán bộ phường</span>
               </button>
             </div>
@@ -1151,7 +1151,7 @@ export const ServiceDetailScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openPrintableGuideModal(selectedService, checkedDocs, true)}
-                className="w-full flex items-center justify-between p-4 rounded-2xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-sm shadow-md transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between p-4 rounded-2xl bg-[#163a5f] hover:bg-[#102c48] text-white font-black text-sm shadow-md transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
                   <Printer className="w-5 h-5 text-amber-300 shrink-0" />
@@ -1229,7 +1229,7 @@ export const ServiceDetailScreen: React.FC = () => {
                   className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-sm transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5">
-                    <ClipboardList className="w-5 h-5 text-red-700" />
+                    <ClipboardList className="w-5 h-5 text-[#163a5f]" />
                     <span className="tabular-nums">Xem bảng Kế hoạch chuẩn bị ({visitPlanIds.length} thủ tục)</span>
                   </div>
                   <ChevronRight className="w-4 h-4" />

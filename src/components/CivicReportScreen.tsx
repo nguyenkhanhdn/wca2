@@ -66,7 +66,7 @@ function getCategoryIcon(category: CivicIssueCategory) {
     case 'dien':
       return <Zap className="w-4 h-4 text-amber-700" />;
     case 'duong':
-      return <Construction className="w-4 h-4 text-[#be111a]" />;
+      return <Construction className="w-4 h-4 text-violet-700" />;
     case 'rac':
       return <Trash2 className="w-4 h-4 text-emerald-700" />;
     case 'an_ninh':
@@ -613,7 +613,7 @@ export const CivicReportScreen: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#f4f6f9] pb-16">
       {/* Compact Page Header */}
-      <div className="bg-gradient-to-r from-[#861419] via-[#a9161d] to-[#861419] text-white border-b-3 border-[#ca8a04] px-4 sm:px-6 py-4 shadow-sm">
+      <div className="bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#152c44] text-white border-b-3 border-[#ca8a04] px-4 sm:px-6 py-4 shadow-sm">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -640,11 +640,11 @@ export const CivicReportScreen: React.FC = () => {
               isSpeaking
                 ? stopAudio()
                 : readText(
-                    `Bác bấm nút Ghi âm phản ánh màu đỏ để nói sự việc, có thể bấm thêm nút Tải ảnh chụp hiện trường nếu có. Vị trí mặc định lấy ngay chỗ Bác đang đứng; nếu phản ánh ở nơi khác, Bác chỉ cần nhập địa chỉ để hệ thống tự dò hoặc chạm thẳng vào bản đồ.`
+                    `Bác bấm nút Ghi âm phản ánh màu xanh để nói sự việc, có thể bấm thêm nút Tải ảnh chụp hiện trường nếu có. Vị trí mặc định lấy ngay chỗ Bác đang đứng; nếu phản ánh ở nơi khác, Bác chỉ cần nhập địa chỉ để hệ thống tự dò hoặc chạm thẳng vào bản đồ.`
                   )
             }
             className={`min-h-[44px] px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 cursor-pointer ${
-              isSpeaking ? 'bg-red-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+              isSpeaking ? 'bg-amber-600 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'
             }`}
           >
             {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -685,7 +685,7 @@ export const CivicReportScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={startRecording}
-                  className="w-full sm:w-auto min-w-[260px] min-h-[64px] px-7 py-3.5 rounded-2xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-base sm:text-lg flex items-center justify-center gap-3 shadow-lg transition-transform active:scale-98 cursor-pointer"
+                  className="w-full sm:w-auto min-w-[260px] min-h-[64px] px-7 py-3.5 rounded-2xl bg-[#163a5f] hover:bg-[#102c48] text-white font-black text-base sm:text-lg flex items-center justify-center gap-3 shadow-lg transition-transform active:scale-98 cursor-pointer"
                 >
                   <Mic className="w-7 h-7 text-amber-300 shrink-0" />
                   <span>{audioDataUrl ? 'BẤM GHI ÂM LẠI' : 'BẤM 1 CHẠM ĐỂ GHI ÂM'}</span>
@@ -772,7 +772,7 @@ export const CivicReportScreen: React.FC = () => {
                   {isProcessingPhoto ? (
                     <Loader2 className="w-4 h-4 animate-spin text-amber-700" />
                   ) : (
-                    <ImagePlus className="w-4 h-4 text-[#be111a]" />
+                    <ImagePlus className="w-4 h-4 text-[#163a5f]" />
                   )}
                   <span>Tải ảnh từ máy / điện thoại</span>
                 </button>
@@ -823,7 +823,7 @@ export const CivicReportScreen: React.FC = () => {
                 value={transcriptText}
                 onChange={(e) => setTranscriptText(e.target.value)}
                 placeholder="Ví dụ: Đèn đường kiệt 14 Nguyễn Phan Vinh bị tắt hai bóng tối quá..."
-                className="w-full p-3.5 rounded-2xl border-2 border-slate-300 focus:border-[#be111a] bg-white text-slate-900 text-base leading-relaxed focus:outline-none"
+                className="w-full p-3.5 rounded-2xl border-2 border-slate-300 focus:border-[#163a5f] bg-white text-slate-900 text-base leading-relaxed focus:outline-none"
               />
 
               <div className="space-y-1.5">
@@ -836,7 +836,7 @@ export const CivicReportScreen: React.FC = () => {
                       key={idx}
                       type="button"
                       onClick={() => setTranscriptText(sample)}
-                      className="p-2.5 rounded-xl bg-slate-50 hover:bg-red-50 border border-slate-200 hover:border-red-300 text-left text-xs font-semibold text-slate-700 leading-snug cursor-pointer transition-colors"
+                      className="p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-left text-xs font-semibold text-slate-700 leading-snug cursor-pointer transition-colors"
                     >
                       “{sample}”
                     </button>
@@ -926,7 +926,7 @@ export const CivicReportScreen: React.FC = () => {
                   <div
                     className={`p-3 rounded-xl border ${
                       submittedReport.routeTarget === 'chuyen_phuong'
-                        ? 'bg-red-50 border-red-300 text-red-950'
+                        ? 'bg-sky-50 border-sky-300 text-sky-950'
                         : 'bg-white border-emerald-300 text-emerald-950'
                     }`}
                   >
@@ -1003,7 +1003,7 @@ export const CivicReportScreen: React.FC = () => {
                   onClick={() => setLocationMode('address_lookup')}
                   className={`min-h-[46px] px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                     locationMode === 'address_lookup'
-                      ? 'bg-[#be111a] text-white border-[#be111a]'
+                      ? 'bg-[#163a5f] text-white border-[#163a5f]'
                       : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
                   }`}
                 >
@@ -1059,13 +1059,13 @@ export const CivicReportScreen: React.FC = () => {
                       }
                     }}
                     placeholder={`Ví dụ: ${quickAddressSuggestions[0] || 'Kiệt 14 Nguyễn Phan Vinh'}...`}
-                    className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-900 focus:outline-none focus:border-[#be111a]"
+                    className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-900 focus:outline-none focus:border-[#163a5f]"
                   />
                   <button
                     type="button"
                     disabled={isGeocodingAddress}
                     onClick={() => handleManualAddressLookup()}
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-[#be111a] hover:bg-[#990e15] disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-[#163a5f] hover:bg-[#102c48] disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                   >
                     {isGeocodingAddress ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -1084,7 +1084,7 @@ export const CivicReportScreen: React.FC = () => {
                       key={sug}
                       type="button"
                       onClick={() => handleManualAddressLookup(sug)}
-                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-red-50 border border-slate-200 hover:border-red-300 text-[11px] font-semibold text-slate-700 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-[11px] font-semibold text-slate-700 cursor-pointer"
                     >
                       {sug}
                     </button>
@@ -1201,7 +1201,7 @@ export const CivicReportScreen: React.FC = () => {
                 onClick={() => setFilterRoute('chuyen_phuong')}
                 className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer border flex items-center gap-1.5 ${
                   filterRoute === 'chuyen_phuong'
-                    ? 'bg-[#be111a] text-white border-[#be111a]'
+                    ? 'bg-[#163a5f] text-white border-[#163a5f]'
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                 }`}
               >
@@ -1232,7 +1232,7 @@ export const CivicReportScreen: React.FC = () => {
                       <span
                         className={
                           rep.routeTarget === 'chuyen_phuong'
-                            ? 'text-[#be111a] font-extrabold'
+                            ? 'text-[#163a5f] font-extrabold'
                             : 'text-emerald-800 font-extrabold'
                         }
                       >
@@ -1272,7 +1272,7 @@ export const CivicReportScreen: React.FC = () => {
 
                   <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
                     <span className="inline-flex items-center gap-1 font-semibold">
-                      <MapPin className="w-3.5 h-3.5 text-[#be111a]" />
+                      <MapPin className="w-3.5 h-3.5 text-[#163a5f]" />
                       {rep.locationLabel}
                     </span>
                     {rep.locationMode && (
@@ -1324,7 +1324,7 @@ export const CivicReportScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setPreviewPhotoUrl(null)}
-              className="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-lg cursor-pointer"
+              className="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center shadow-lg cursor-pointer"
               aria-label="Đóng xem ảnh"
             >
               <X className="w-5 h-5" />

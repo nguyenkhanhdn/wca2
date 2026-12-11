@@ -175,15 +175,37 @@ export const UrgentNotificationCenter: React.FC = () => {
       {latestToastNotification && (
         <div
           role="alert"
-          className="fixed top-14 right-4 z-50 w-[calc(100%-2rem)] max-w-md bg-white rounded-2xl border-2 border-red-600 shadow-2xl p-4 space-y-2.5 animate-fade-in print:hidden"
+          className={`fixed top-14 right-4 z-50 w-[calc(100%-2rem)] max-w-md bg-white rounded-2xl border-2 shadow-2xl p-4 space-y-2.5 animate-fade-in print:hidden ${
+            latestToastNotification.severity === 'khan_cap'
+              ? 'border-red-600'
+              : latestToastNotification.severity === 'canh_bao'
+                ? 'border-amber-500'
+                : 'border-[#163a5f]'
+          }`}
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0">
+              <span
+                className={`w-8 h-8 rounded-xl text-white flex items-center justify-center shrink-0 ${
+                  latestToastNotification.severity === 'khan_cap'
+                    ? 'bg-red-600'
+                    : latestToastNotification.severity === 'canh_bao'
+                      ? 'bg-amber-600'
+                      : 'bg-[#163a5f]'
+                }`}
+              >
                 <BellRing className="w-4 h-4" />
               </span>
               <div>
-                <span className="text-[11px] font-black uppercase text-red-700 block">
+                <span
+                  className={`text-[11px] font-black uppercase block ${
+                    latestToastNotification.severity === 'khan_cap'
+                      ? 'text-red-700'
+                      : latestToastNotification.severity === 'canh_bao'
+                        ? 'text-amber-800'
+                        : 'text-[#163a5f]'
+                  }`}
+                >
                   Thông báo mới từ {latestToastNotification.senderName}
                 </span>
                 <h4 className="text-sm font-black text-slate-950 leading-snug">
@@ -244,7 +266,7 @@ export const UrgentNotificationCenter: React.FC = () => {
             className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[88vh] flex flex-col"
           >
             {/* Drawer Header */}
-            <div className="px-5 py-4 bg-gradient-to-r from-[#861419] to-[#be111a] text-white flex items-center justify-between gap-3">
+            <div className="px-5 py-4 bg-gradient-to-r from-[#152c44] to-[#1e4d7a] text-white flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <BellRing className="w-6 h-6 text-amber-300 shrink-0" />
                 <div>

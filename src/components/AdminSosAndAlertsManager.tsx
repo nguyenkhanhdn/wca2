@@ -235,7 +235,7 @@ export const AdminSosAndAlertsManager: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setHideCompletedSos(false)}
-                        className="ml-2 font-bold text-[#be111a] underline cursor-pointer"
+                        className="ml-2 font-bold text-[#163a5f] underline cursor-pointer"
                       >
                         Bỏ bộ lọc để xem các ca đã xử lý
                       </button>
@@ -496,7 +496,7 @@ export const AdminSosAndAlertsManager: React.FC = () => {
             )}
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-xs flex items-center gap-2 shadow-sm cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white font-black text-xs flex items-center gap-2 shadow-sm cursor-pointer"
             >
               <Send className="w-4 h-4 text-amber-300" />
               <span>Phát cảnh báo ngay</span>

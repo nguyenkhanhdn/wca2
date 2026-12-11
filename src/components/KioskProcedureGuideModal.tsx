@@ -116,15 +116,15 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
         className={`relative bg-white shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200 transition-all ${
           isMaximized
             ? 'w-screen h-screen max-w-none max-h-none rounded-none border-0'
-            : 'w-[96vw] max-w-6xl h-[94vh] max-h-[94vh] rounded-2xl sm:rounded-3xl border-2 border-red-200 my-auto'
+            : 'w-[96vw] max-w-6xl h-[94vh] max-h-[94vh] rounded-2xl sm:rounded-3xl border-2 border-slate-200 my-auto'
         }`}
         onClick={e => e.stopPropagation()}
       >
         {/* Top Header: Compact Counter Code, Name, Officer & Expand/Close Actions */}
-        <div className="bg-gradient-to-r from-[#9b0e15] via-[#be111a] to-[#9b0e15] text-white px-4 sm:px-6 py-3 sm:py-3.5 border-b-4 border-amber-400 shrink-0">
+        <div className="bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#152c44] text-white px-4 sm:px-6 py-3 sm:py-3.5 border-b-4 border-amber-400 shrink-0">
           <div className="flex items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-xl bg-amber-400 text-[#9b0e15] font-black flex flex-col items-center justify-center shadow-md ring-2 ring-white/50 shrink-0 leading-none">
+              <div className="w-11 h-11 rounded-xl bg-amber-400 text-[#152c44] font-black flex flex-col items-center justify-center shadow-md ring-2 ring-white/50 shrink-0 leading-none">
                 <span className="text-[9px] uppercase font-bold tracking-tighter">Bàn</span>
                 <span className="text-lg font-mono">{counter.positionNumber}</span>
               </div>
@@ -157,7 +157,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
                 <button
                   onClick={() => setTextScale('normal')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-lg transition-colors cursor-pointer ${
-                    accessibility.textScale === 'normal' ? 'bg-white text-red-800' : 'text-white/80 hover:text-white'
+                    accessibility.textScale === 'normal' ? 'bg-white text-[#163a5f]' : 'text-white/80 hover:text-white'
                   }`}
                   title="Cỡ chữ chuẩn"
                 >
@@ -166,7 +166,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
                 <button
                   onClick={() => setTextScale('large')}
                   className={`px-2 py-1 text-xs font-extrabold rounded-lg transition-colors cursor-pointer ${
-                    accessibility.textScale === 'large' ? 'bg-white text-red-800' : 'text-white/80 hover:text-white'
+                    accessibility.textScale === 'large' ? 'bg-white text-[#163a5f]' : 'text-white/80 hover:text-white'
                   }`}
                   title="Cỡ chữ lớn"
                 >
@@ -175,7 +175,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
                 <button
                   onClick={() => setTextScale('xlarge')}
                   className={`px-2 py-1 text-sm font-black rounded-lg transition-colors cursor-pointer ${
-                    accessibility.textScale === 'xlarge' ? 'bg-white text-red-800' : 'text-white/80 hover:text-white'
+                    accessibility.textScale === 'xlarge' ? 'bg-white text-[#163a5f]' : 'text-white/80 hover:text-white'
                   }`}
                   title="Cỡ chữ rất lớn"
                 >
@@ -234,7 +234,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
                   >
                     <span>{srv.name}</span>
                     {srv.isPopular && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-red-700 text-white">
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-700 text-white">
                         Phổ biến
                       </span>
                     )}
@@ -253,7 +253,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
             <div className="space-y-4">
               <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm">
                 <h3 className="text-base font-bold text-slate-900 mb-2 flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-[#be111a]" />
+                  <Sparkles className="w-5 h-5 text-[#163a5f]" />
                   Chức năng phục vụ công dân tại {counter.code}
                 </h3>
                 <p className="text-sm text-slate-700 leading-relaxed">
@@ -297,11 +297,11 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
               )}
 
               {counter.id === 'counter-facility' && (
-                <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-2">
-                  <h4 className="font-bold text-rose-900 text-xs sm:text-sm">
+                <div className="p-4 rounded-2xl bg-sky-50 border border-sky-200 space-y-2">
+                  <h4 className="font-bold text-sky-900 text-xs sm:text-sm">
                     Các tiện ích miễn phí tại Khu Tiện Ích:
                   </h4>
-                  <ul className="text-xs text-rose-950 space-y-1.5 list-disc pl-4">
+                  <ul className="text-xs text-sky-950 space-y-1.5 list-disc pl-4">
                     <li>Máy photocopy giấy tờ tùy thân (CCCD, sổ hộ khẩu, bằng cấp) miễn phí cho công dân.</li>
                     <li>Bàn viết có sẵn bút mực, kính lúp đọc chữ cho người cao tuổi.</li>
                     <li>Nước uống nóng lạnh và ghế ngồi chờ ưu tiên người lớn tuổi, phụ nữ mang thai.</li>
@@ -317,7 +317,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
               <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-red-100 text-[#be111a] font-mono text-xs font-bold">
+                    <span className="px-2.5 py-0.5 rounded-lg bg-sky-100 text-[#163a5f] font-mono text-xs font-bold">
                       Mã TTHC: {currentService.code}
                     </span>
                     <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
@@ -345,7 +345,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
                     onClick={handleAudioPlayback}
                     className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm border transition-colors cursor-pointer shadow-xs ${
                       isSpeaking
-                        ? 'bg-red-600 text-white border-red-700 animate-pulse'
+                        ? 'bg-amber-600 text-white border-amber-700 animate-pulse'
                         : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-300'
                     }`}
                   >
@@ -413,7 +413,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
                 <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-full">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wide flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-[#be111a] shrink-0" />
+                      <FileText className="w-4 h-4 text-[#163a5f] shrink-0" />
                       Hồ sơ & Giấy tờ ({currentService.requiredDocuments.length} loại)
                     </h4>
                     <span className="text-[11px] text-slate-500 font-semibold shrink-0">
@@ -427,7 +427,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
                         key={doc.id || idx}
                         className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-3 text-xs"
                       >
-                        <div className="w-6 h-6 rounded-lg bg-red-100 text-[#be111a] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="w-6 h-6 rounded-lg bg-sky-100 text-[#163a5f] font-bold flex items-center justify-center shrink-0 mt-0.5">
                           {idx + 1}
                         </div>
 
@@ -437,7 +437,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
                               {doc.name}
                             </span>
                             {doc.isRequired && (
-                              <span className="px-1.5 py-0.2 rounded bg-red-100 text-red-800 font-bold text-[10px]">
+                              <span className="px-1.5 py-0.2 rounded bg-sky-100 text-[#163a5f] font-bold text-[10px]">
                                 Bắt buộc
                               </span>
                             )}
@@ -468,7 +468,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
                 <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-full">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wide flex items-center gap-2">
-                      <ListOrdered className="w-4 h-4 text-[#be111a] shrink-0" />
+                      <ListOrdered className="w-4 h-4 text-[#163a5f] shrink-0" />
                       Quy trình thực hiện ({currentService.steps.length} bước)
                     </h4>
                     <span className="text-[11px] text-slate-500 font-semibold shrink-0">
@@ -483,7 +483,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
                         className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 relative overflow-hidden"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-[#be111a] text-white font-black text-xs">
+                          <span className="px-2 py-0.5 rounded-md bg-[#163a5f] text-white font-black text-xs">
                             Bước {st.stepNumber}
                           </span>
                           {st.counterNote && (
@@ -553,7 +553,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
             {currentService && (
               <button
                 onClick={() => handleProceedToDetail(currentService)}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#9b0e15] to-[#be111a] hover:from-[#7f0b11] hover:to-[#9b0e15] text-white font-black text-xs sm:text-sm shadow-md hover:shadow-lg transition-all border border-amber-300 cursor-pointer"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#152c44] to-[#1c3d5e] hover:from-[#102235] hover:to-[#16324d] text-white font-black text-xs sm:text-sm shadow-md hover:shadow-lg transition-all border border-amber-300 cursor-pointer"
               >
                 <span>Xem chi tiết, In phiếu & Nộp online</span>
                 <ArrowRight className="w-4 h-4 text-amber-300" />

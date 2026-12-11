@@ -94,7 +94,7 @@ export const PrintableGuideModal: React.FC<PrintableGuideModalProps> = ({
             <button
               type="button"
               onClick={handlePrint}
-              className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs sm:text-sm font-semibold shadow transition-colors cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2 bg-[#163a5f] hover:bg-[#102c48] text-white rounded-xl text-xs sm:text-sm font-semibold shadow transition-colors cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>In phiếu ngay</span>
@@ -126,7 +126,7 @@ export const PrintableGuideModal: React.FC<PrintableGuideModalProps> = ({
                 <p className="text-xs uppercase font-medium tracking-wide">
                   {ward.city.toUpperCase()}
                 </p>
-                <p className="text-sm uppercase font-bold tracking-tight text-red-700">
+                <p className="text-sm uppercase font-bold tracking-tight text-[#163a5f]">
                   UBND {ward.name.toUpperCase()}
                 </p>
                 <p className="text-[11px] text-slate-600">Trung tâm Phục vụ Hành chính công</p>
@@ -148,7 +148,7 @@ export const PrintableGuideModal: React.FC<PrintableGuideModalProps> = ({
             {/* Title */}
             <div className="text-center my-5">
               <h1
-                className={`font-black uppercase tracking-tight text-red-800 ${
+                className={`font-black uppercase tracking-tight text-[#152c44] ${
                   isLargePrint ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'
                 }`}
               >
@@ -177,7 +177,7 @@ export const PrintableGuideModal: React.FC<PrintableGuideModalProps> = ({
                 <div>
                   <p className="text-slate-600 text-xs font-semibold">Vị trí ô tiếp nhận:</p>
                   <p
-                    className={`font-black text-red-800 ${
+                    className={`font-black text-[#163a5f] ${
                       isLargePrint ? 'text-lg sm:text-xl' : 'text-base'
                     }`}
                   >
@@ -205,7 +205,7 @@ export const PrintableGuideModal: React.FC<PrintableGuideModalProps> = ({
                   isLargePrint ? 'text-base sm:text-lg' : 'text-sm'
                 }`}
               >
-                <CheckSquare className="w-5 h-5 text-red-700" />
+                <CheckSquare className="w-5 h-5 text-[#163a5f]" />
                 1. Các giấy tờ Bác cần kiểm tra mang theo:
               </h3>
               <div className="space-y-3">
@@ -237,14 +237,14 @@ export const PrintableGuideModal: React.FC<PrintableGuideModalProps> = ({
                           {hasAnyChecked ? (
                             <span
                               className={`text-xs sm:text-sm font-extrabold ml-1 ${
-                                isChecked ? 'text-emerald-800' : 'text-[#be111a]'
+                                isChecked ? 'text-emerald-800' : 'text-amber-800'
                               }`}
                             >
                               ({isChecked ? 'Bác đã đánh dấu có' : 'Chưa đánh dấu · Cần mang'})
                             </span>
                           ) : (
                             doc.isRequired && (
-                              <span className="text-xs sm:text-sm font-bold text-[#be111a] ml-1">
+                              <span className="text-xs sm:text-sm font-bold text-[#163a5f] ml-1">
                                 (Bắt buộc)
                               </span>
                             )
@@ -290,7 +290,7 @@ export const PrintableGuideModal: React.FC<PrintableGuideModalProps> = ({
                   Lệ phí nhà nước:
                 </span>
                 <span
-                  className={`font-black text-red-800 mt-0.5 block ${
+                  className={`font-black text-[#163a5f] mt-0.5 block ${
                     isLargePrint ? 'text-base sm:text-lg' : 'text-sm'
                   }`}
                 >
@@ -315,7 +315,7 @@ export const PrintableGuideModal: React.FC<PrintableGuideModalProps> = ({
               >
                 {service.steps.map((step) => (
                   <li key={step.stepNumber} className="flex gap-2.5 leading-relaxed">
-                    <span className="font-black text-red-800 shrink-0">
+                    <span className="font-black text-[#163a5f] shrink-0">
                       Bước {step.stepNumber}:
                     </span>
                     <div>
@@ -390,7 +390,7 @@ export const PrintableGuideModal: React.FC<PrintableGuideModalProps> = ({
             <button
               type="button"
               onClick={handlePrint}
-              className="min-h-[44px] px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-black transition-colors flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-5 py-2 bg-[#163a5f] hover:bg-[#102c48] text-white rounded-xl text-sm font-black transition-colors flex items-center gap-2 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>In phiếu chữ to</span>

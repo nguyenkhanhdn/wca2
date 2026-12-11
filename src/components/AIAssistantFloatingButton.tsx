@@ -24,10 +24,10 @@ export const AIAssistantFloatingButton: React.FC<AIAssistantFloatingButtonProps>
             e.stopPropagation();
             onClick();
           }}
-          className="hidden md:flex flex-col items-start cursor-pointer bg-white/95 backdrop-blur-md pl-4 pr-3 py-2.5 rounded-2xl shadow-xl border border-red-200 hover:border-red-300 transition-all max-w-[270px]"
+          className="hidden md:flex flex-col items-start cursor-pointer bg-white/95 backdrop-blur-md pl-4 pr-3 py-2.5 rounded-2xl shadow-xl border border-sky-200 hover:border-sky-300 transition-all max-w-[270px]"
         >
           <div className="w-full flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#be111a]">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#163a5f]">
               <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
               <span className="whitespace-nowrap">TRỢ LÝ AI MỘT CỬA</span>
             </div>
@@ -48,7 +48,7 @@ export const AIAssistantFloatingButton: React.FC<AIAssistantFloatingButtonProps>
 
           <p className="text-xs font-medium text-slate-700 mt-1">
             Bác cần làm thủ tục gì?{' '}
-            <strong className="text-red-700 underline underline-offset-2">Chạm để nói</strong>
+            <strong className="text-[#1d4ed8] underline underline-offset-2">Chạm để nói</strong>
           </p>
         </div>
       )}
@@ -64,7 +64,7 @@ export const AIAssistantFloatingButton: React.FC<AIAssistantFloatingButtonProps>
             }}
             aria-label="Hiện lại hộp thoại Trợ lý AI Một Cửa"
             title="Hiện lại gợi ý Trợ lý AI"
-            className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white/95 hover:bg-white text-[#be111a] border border-red-200 shadow-md text-[11px] font-bold cursor-pointer transition-colors"
+            className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white/95 hover:bg-white text-[#163a5f] border border-sky-200 shadow-md text-[11px] font-bold cursor-pointer transition-colors"
           >
             <MessageSquare className="w-3 h-3" />
             <span>Hiện gợi ý</span>
@@ -78,7 +78,7 @@ export const AIAssistantFloatingButton: React.FC<AIAssistantFloatingButtonProps>
             onClick();
           }}
           aria-label="Mở Trợ lý AI Một Cửa hỗ trợ thủ tục bằng giọng nói"
-          className={`relative flex items-center justify-center rounded-full bg-gradient-to-tr from-[#990e15] via-[#be111a] to-[#d9232d] text-white shadow-xl hover:shadow-red-500/35 hover:scale-105 active:scale-95 transition-all duration-200 ring-4 ring-white/90 focus:outline-none focus:ring-4 focus:ring-amber-400 cursor-pointer ${
+          className={`relative flex items-center justify-center rounded-full bg-gradient-to-tr from-[#133354] via-[#1a4673] to-[#215991] text-white shadow-xl hover:shadow-sky-600/35 hover:scale-105 active:scale-95 transition-all duration-200 ring-4 ring-white/90 focus:outline-none focus:ring-4 focus:ring-amber-400 cursor-pointer ${
             isCalloutMinimized ? 'w-14 h-14' : 'w-16 h-16 sm:w-[70px] sm:h-[70px]'
           }`}
         >

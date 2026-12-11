@@ -49,7 +49,7 @@ interface WardDigitalMapProps {
 
 const CATEGORY_COLORS: Record<CivicIssueCategory, string> = {
   dien: '#d97706', // amber-600
-  duong: '#be111a', // institutional red
+  duong: '#7c3aed', // violet-600 (đường/cống)
   rac: '#059669', // emerald-600
   an_ninh: '#1d4ed8', // blue-700
   khac: '#475569' // slate-600
@@ -369,8 +369,8 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
                   onClick={() => setOnlySelectedHousehold((v) => !v)}
                   className={`px-2 py-0.5 rounded-lg font-bold border cursor-pointer ${
                     onlySelectedHousehold
-                      ? 'bg-[#be111a] text-white border-[#be111a]'
-                      : 'bg-red-50 text-red-900 border-red-200 hover:bg-red-100'
+                      ? 'bg-[#163a5f] text-white border-[#163a5f]'
+                      : 'bg-sky-50 text-[#163a5f] border-sky-200 hover:bg-sky-100'
                   }`}
                 >
                   {onlySelectedHousehold ? '✓ Chỉ hiện hộ đang chọn' : 'Chỉ hiện hộ đang chọn'}
@@ -552,7 +552,7 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
                   strokeLinecap="round"
                 />
                 <circle cx={routeFromPoint.x} cy={routeFromPoint.y} r={1.8 / Math.sqrt(zoom)} fill="#0284c7" />
-                <circle cx={activeHousehold.mapX} cy={activeHousehold.mapY} r={2.2 / Math.sqrt(zoom)} fill="#be111a" />
+                <circle cx={activeHousehold.mapX} cy={activeHousehold.mapY} r={2.2 / Math.sqrt(zoom)} fill="#163a5f" />
               </g>
             )}
           </svg>
@@ -608,11 +608,11 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
               >
                 {lm.kind === 'hq' ? (
                   <>
-                    <div className="w-8 h-8 rounded-xl bg-[#be111a] text-amber-300 flex items-center justify-center shadow-md ring-2 ring-white">
+                    <div className="w-8 h-8 rounded-xl bg-[#163a5f] text-amber-300 flex items-center justify-center shadow-md ring-2 ring-white">
                       <Landmark className="w-4 h-4" />
                     </div>
                     {!hideSecondaryLabels && (
-                      <span className="mt-1 px-2 py-0.5 rounded bg-[#861419] text-white text-[10px] font-extrabold whitespace-nowrap shadow-xs">
+                      <span className="mt-1 px-2 py-0.5 rounded bg-[#152c44] text-white text-[10px] font-extrabold whitespace-nowrap shadow-xs">
                         {lm.label}
                       </span>
                     )}
@@ -746,14 +746,14 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
                 <div
                   className={`w-7 h-7 rounded-xl flex items-center justify-center shadow-md border-2 ${
                     isSelectedHh
-                      ? 'bg-[#be111a] border-amber-300 text-white ring-3 ring-amber-400/50'
+                      ? 'bg-[#163a5f] border-amber-300 text-white ring-3 ring-amber-400/50'
                       : 'bg-sky-700 border-white text-white'
                   }`}
                 >
                   <Home className="w-3.5 h-3.5" />
                 </div>
                 {isSelectedHh && (
-                  <span className="mt-0.5 px-2 py-0.5 rounded bg-[#be111a] text-white text-[10px] font-black max-w-[180px] truncate shadow-md">
+                  <span className="mt-0.5 px-2 py-0.5 rounded bg-[#152c44] text-white text-[10px] font-black max-w-[180px] truncate shadow-md">
                     {hh.headOfHousehold}
                   </span>
                 )}
@@ -771,10 +771,10 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
               }}
               className="absolute z-45 pointer-events-none flex flex-col items-center"
             >
-              <span className="mb-0.5 px-2 py-0.5 rounded bg-[#be111a] text-white text-[10px] font-black whitespace-nowrap shadow-md">
+              <span className="mb-0.5 px-2 py-0.5 rounded bg-[#163a5f] text-white text-[10px] font-black whitespace-nowrap shadow-md">
                 Vị trí đã ghim
               </span>
-              <MapPin className="w-8 h-8 text-[#be111a] fill-amber-300 drop-shadow-md" />
+              <MapPin className="w-8 h-8 text-[#163a5f] fill-amber-300 drop-shadow-md" />
             </div>
           )}
         </div>
@@ -801,7 +801,7 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-700 font-medium px-1">
         {showBaseLandmarks && (
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-sm bg-[#be111a] inline-block" />
+            <span className="w-3 h-3 rounded-sm bg-[#163a5f] inline-block" />
             UBND Phường
           </span>
         )}
@@ -824,7 +824,7 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
               Điện/Chiếu sáng
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-[#be111a] inline-block" />
+              <span className="w-3 h-3 rounded-full bg-violet-600 inline-block" />
               Đường/Cống
             </span>
             <span className="inline-flex items-center gap-1.5">

@@ -19,7 +19,7 @@ export const POLICY_CATEGORY_META: Record<
   gia_dinh_chinh_sach: {
     label: 'Gia đình chính sách',
     shortLabel: 'Chính sách',
-    badgeClass: 'bg-red-100 text-red-900 border-red-300'
+    badgeClass: 'bg-rose-50 text-rose-900 border-rose-200'
   },
   nguoi_co_cong: {
     label: 'Người có công với Cách mạng',
@@ -89,8 +89,8 @@ export const COMMUNITY_ACTION_META: Record<
     label: 'Báo người cần được quan tâm',
     shortTitle: 'BÁO NGƯỜI CẦN QUAN TÂM',
     subtitle: 'Hàng xóm báo giúp hoàn cảnh neo đơn, khó khăn để Tổ & Chi hội thăm hỏi',
-    badgeClass: 'bg-red-100 text-red-900',
-    cardClass: 'bg-red-50 border-red-300 hover:border-red-500 text-red-950'
+    badgeClass: 'bg-teal-100 text-teal-950',
+    cardClass: 'bg-teal-50 border-teal-300 hover:border-teal-500 text-teal-950'
   },
   dang_ky_tinh_nguyen: {
     label: 'Đăng ký tình nguyện viên',

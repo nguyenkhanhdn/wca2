@@ -229,7 +229,7 @@ export const TdpConnectScreen: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#f4f6f9] pb-16">
       {/* Header */}
-      <div className="bg-gradient-to-r from-[#861419] via-[#a9161d] to-[#861419] text-white border-b-3 border-[#ca8a04] px-4 sm:px-6 py-4 shadow-sm">
+      <div className="bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#152c44] text-white border-b-3 border-[#ca8a04] px-4 sm:px-6 py-4 shadow-sm">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -270,7 +270,7 @@ export const TdpConnectScreen: React.FC = () => {
                     )
               }
               className={`min-h-[44px] px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 cursor-pointer ${
-                isSpeaking ? 'bg-red-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                isSpeaking ? 'bg-amber-600 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'
               }`}
             >
               {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -324,7 +324,7 @@ export const TdpConnectScreen: React.FC = () => {
                     onClick={() => setSelectedGroupId(group.id)}
                     className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer space-y-1.5 ${
                       isSelected
-                        ? 'bg-red-50/70 border-[#be111a] shadow-sm'
+                        ? 'bg-sky-50 border-[#163a5f] shadow-sm'
                         : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
                     }`}
                   >
@@ -332,7 +332,7 @@ export const TdpConnectScreen: React.FC = () => {
                       <span className="text-sm sm:text-base font-black text-slate-900">
                         {group.name}
                       </span>
-                      {isSelected && <CheckCircle2 className="w-5 h-5 text-[#be111a] shrink-0" />}
+                      {isSelected && <CheckCircle2 className="w-5 h-5 text-[#163a5f] shrink-0" />}
                     </div>
                     <p className="text-xs text-slate-600 leading-snug">{group.areaDescription}</p>
                     <p className="text-xs font-bold text-slate-800 pt-1">
@@ -374,7 +374,7 @@ export const TdpConnectScreen: React.FC = () => {
                     )}
                   </div>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#be111a] shrink-0" />
+                    <MapPin className="w-3.5 h-3.5 text-[#163a5f] shrink-0" />
                     <span>{selectedGroup.meetingPoint}</span>
                   </p>
                   <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
@@ -394,7 +394,7 @@ export const TdpConnectScreen: React.FC = () => {
                         : 'bg-white border-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    <Users className="w-6 h-6 text-[#be111a] shrink-0 mt-0.5" />
+                    <Users className="w-6 h-6 text-[#163a5f] shrink-0 mt-0.5" />
                     <div className="min-w-0">
                       <span className="text-xs font-bold uppercase text-slate-500 block">
                         {selectedGroup.leaderRole || 'Tổ trưởng Tổ dân phố'}
@@ -402,7 +402,7 @@ export const TdpConnectScreen: React.FC = () => {
                       <span className="text-base font-black text-slate-900 block">
                         {selectedGroup.leaderName}
                       </span>
-                      <span className="text-sm font-mono font-bold text-[#be111a] block">
+                      <span className="text-sm font-mono font-bold text-[#163a5f] block">
                         {selectedGroup.leaderPhone}
                       </span>
                       {selectedGroup.deputyLeaderName && (
@@ -479,7 +479,7 @@ export const TdpConnectScreen: React.FC = () => {
                       id="tdp-service-select"
                       value={selectedServiceId}
                       onChange={(e) => setSelectedServiceId(e.target.value)}
-                      className="w-full min-h-[46px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#be111a]"
+                      className="w-full min-h-[46px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#163a5f]"
                     >
                       <option value="">-- Không chọn cụ thể / Hỏi chung --</option>
                       {currentWardServices.map((srv) => (
@@ -503,7 +503,7 @@ export const TdpConnectScreen: React.FC = () => {
                       value={citizenNameOrPhone}
                       onChange={(e) => setCitizenNameOrPhone(e.target.value)}
                       placeholder="Ví dụ: Bác Hùng - 0905..."
-                      className="w-full min-h-[46px] px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#be111a]"
+                      className="w-full min-h-[46px] px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#163a5f]"
                     />
                   </div>
                 </div>
@@ -521,7 +521,7 @@ export const TdpConnectScreen: React.FC = () => {
                     value={citizenAddressOrNote}
                     onChange={(e) => setCitizenAddressOrNote(e.target.value)}
                     placeholder="Ví dụ: Nhà số 12 kiệt 14, mắt kém nhờ kiểm tra giúp giấy tờ..."
-                    className="w-full min-h-[46px] px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#be111a]"
+                    className="w-full min-h-[46px] px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#163a5f]"
                   />
                 </div>
 
@@ -543,7 +543,7 @@ export const TdpConnectScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleCopyMessageOnly}
-                      className="text-xs font-bold text-[#be111a] hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-bold text-[#163a5f] hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <Copy className="w-3.5 h-3.5" />
                       <span>Sao chép</span>
@@ -579,7 +579,7 @@ export const TdpConnectScreen: React.FC = () => {
                   <a
                     href={telHref}
                     onClick={() => recordOutreach('call')}
-                    className="min-h-[58px] px-4 py-3 rounded-2xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-md transition-transform active:scale-98"
+                    className="min-h-[58px] px-4 py-3 rounded-2xl bg-[#163a5f] hover:bg-[#102c48] text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-md transition-transform active:scale-98"
                   >
                     <Phone className="w-5 h-5 text-amber-300 shrink-0" />
                     <span>Gọi điện ngay</span>
@@ -608,7 +608,7 @@ export const TdpConnectScreen: React.FC = () => {
                 <div key={req.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1">
                   <div className="flex items-center justify-between font-bold text-slate-800">
                     <span>{req.groupName}</span>
-                    <span className="uppercase text-[11px] text-[#be111a]">
+                    <span className="uppercase text-[11px] text-[#163a5f]">
                       {req.channel}
                     </span>
                   </div>

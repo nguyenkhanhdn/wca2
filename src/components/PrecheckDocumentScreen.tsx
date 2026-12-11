@@ -160,7 +160,7 @@ export const PrecheckDocumentScreen: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#f4f6f9] pb-16">
       {/* Header */}
-      <div className="bg-gradient-to-r from-[#861419] via-[#a9161d] to-[#861419] text-white border-b-3 border-[#ca8a04] px-4 sm:px-6 py-4 shadow-sm">
+      <div className="bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#152c44] text-white border-b-3 border-[#ca8a04] px-4 sm:px-6 py-4 shadow-sm">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -185,7 +185,7 @@ export const PrecheckDocumentScreen: React.FC = () => {
             type="button"
             onClick={handleReadChecklist}
             className={`min-h-[44px] px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 cursor-pointer ${
-              isSpeaking ? 'bg-red-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+              isSpeaking ? 'bg-amber-600 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'
             }`}
           >
             {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -209,7 +209,7 @@ export const PrecheckDocumentScreen: React.FC = () => {
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 placeholder="Gõ tên thủ tục (VD: khai sinh, hưu trí...)"
-                className="w-full min-h-[48px] pl-10 pr-3 py-2 rounded-xl border-2 border-slate-300 focus:border-[#be111a] text-sm sm:text-base text-slate-900 focus:outline-none"
+                className="w-full min-h-[48px] pl-10 pr-3 py-2 rounded-xl border-2 border-slate-300 focus:border-[#163a5f] text-sm sm:text-base text-slate-900 focus:outline-none"
               />
             </div>
 
@@ -219,7 +219,7 @@ export const PrecheckDocumentScreen: React.FC = () => {
               className={`min-h-[48px] px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-1.5 cursor-pointer shrink-0 ${
                 isListening
                   ? 'bg-red-600 text-white ring-3 ring-red-200'
-                  : 'bg-slate-900 hover:bg-[#be111a] text-white'
+                  : 'bg-[#163a5f] hover:bg-[#102c48] text-white'
               }`}
             >
               {isListening ? <Mic className="w-4 h-4 text-amber-300" /> : <MicOff className="w-4 h-4 text-amber-300" />}
@@ -243,7 +243,7 @@ export const PrecheckDocumentScreen: React.FC = () => {
                   onClick={() => setPrecheckServiceId(srv.id)}
                   className={`w-full min-h-[56px] p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                     isActive
-                      ? 'bg-red-50/80 border-[#be111a] text-slate-950 shadow-xs'
+                      ? 'bg-sky-50/90 border-[#163a5f] text-slate-950 shadow-xs'
                       : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'
                   }`}
                 >
@@ -257,7 +257,7 @@ export const PrecheckDocumentScreen: React.FC = () => {
                   </div>
                   <ChevronRight
                     className={`w-5 h-5 shrink-0 ${
-                      isActive ? 'text-[#be111a]' : 'text-slate-400'
+                      isActive ? 'text-[#163a5f]' : 'text-slate-400'
                     }`}
                   />
                 </button>
@@ -271,7 +271,7 @@ export const PrecheckDocumentScreen: React.FC = () => {
           {selectedService && (
             <>
               <div className="pb-4 border-b border-slate-200 space-y-1.5">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[#be111a] block">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-[#163a5f] block">
                   2. Chạm đánh dấu từng giấy tờ Bác đã có
                 </span>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
@@ -279,7 +279,7 @@ export const PrecheckDocumentScreen: React.FC = () => {
                 </h2>
                 <p className="text-sm text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="inline-flex items-center gap-1 font-bold text-slate-800">
-                    <MapPin className="w-4 h-4 text-[#be111a]" />
+                    <MapPin className="w-4 h-4 text-[#163a5f]" />
                     Nộp tại: {assignedCounter?.code || 'Quầy một cửa'} ({assignedOfficer?.name || assignedCounter?.officerName || 'Cán bộ tiếp nhận'})
                   </span>
                   <span aria-hidden="true">·</span>
@@ -322,7 +322,7 @@ export const PrecheckDocumentScreen: React.FC = () => {
                               checked
                                 ? 'text-emerald-800'
                                 : doc.isRequired
-                                  ? 'text-[#be111a]'
+                                  ? 'text-amber-800'
                                   : 'text-slate-500'
                             }`}
                           >
@@ -391,7 +391,7 @@ export const PrecheckDocumentScreen: React.FC = () => {
                   onClick={() =>
                     openPrintableGuideModal(selectedService, currentCheckedMap, true)
                   }
-                  className="flex-1 min-h-[60px] px-5 py-3.5 rounded-2xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-base flex items-center justify-center gap-2.5 shadow-md cursor-pointer"
+                  className="flex-1 min-h-[60px] px-5 py-3.5 rounded-2xl bg-[#163a5f] hover:bg-[#102c48] text-white font-black text-base flex items-center justify-center gap-2.5 shadow-md cursor-pointer"
                 >
                   <Printer className="w-6 h-6 text-amber-300 shrink-0" />
                   <span>IN PHIẾU HƯỚNG DẪN CHỮ TO</span>

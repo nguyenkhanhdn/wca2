@@ -424,20 +424,20 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
                 {/* Two-Column Personnel Blocks */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   {/* Tổ trưởng TDP */}
-                  <div className="p-3 rounded-2xl bg-red-50/40 border border-red-200/80 space-y-1">
-                    <div className="flex items-center gap-1.5 text-[11px] font-black uppercase text-[#861419]">
-                      <Users className="w-3.5 h-3.5 text-[#be111a]" />
+                  <div className="p-3 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-1">
+                    <div className="flex items-center gap-1.5 text-[11px] font-black uppercase text-[#152c44]">
+                      <Users className="w-3.5 h-3.5 text-[#163a5f]" />
                       <span>{group.leaderRole || 'Tổ trưởng TDP'}</span>
                     </div>
                     <p className="font-black text-slate-900 text-sm">{group.leaderName}</p>
-                    <p className="font-mono font-bold text-[#be111a]">
+                    <p className="font-mono font-bold text-[#163a5f]">
                       ĐT/SMS: {group.leaderPhone}
                     </p>
                     <p className="font-mono font-semibold text-[#0068ff] text-[11px]">
                       Zalo: {hasSeparateLeaderZalo ? group.leaderZaloPhone : `${group.leaderPhone} (cùng số)`}
                     </p>
                     {group.deputyLeaderName && (
-                      <p className="text-[11px] text-slate-600 pt-1 border-t border-red-200/60">
+                      <p className="text-[11px] text-slate-600 pt-1 border-t border-sky-200/70">
                         Dự phòng: <strong>{group.deputyLeaderName}</strong>
                         {group.deputyLeaderPhone ? ` · ${group.deputyLeaderPhone}` : ''}
                       </p>
@@ -468,7 +468,7 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
                 {/* Meeting Point, Schedule & Last Verified */}
                 <div className="text-xs text-slate-600 space-y-1 pt-1">
                   <p className="flex items-start gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#be111a] shrink-0 mt-0.5" />
+                    <MapPin className="w-3.5 h-3.5 text-[#163a5f] shrink-0 mt-0.5" />
                     <span>
                       <strong>Điểm tiếp dân:</strong> {group.meetingPoint} ({group.mapX}%, {group.mapY}%)
                     </span>

@@ -107,7 +107,7 @@ const AppContent: React.FC = () => {
             <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
               <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-center sm:text-left">
                 <span className="flex items-center gap-1.5 font-bold text-slate-700">
-                  <ShieldCheck className="w-4 h-4 text-[#be111a]" />
+                  <ShieldCheck className="w-4 h-4 text-[#163a5f]" />
                   UBND {selectedWard.name} · Trung tâm Phục vụ Hành chính công
                 </span>
                 <span className="hidden sm:inline">·</span>
@@ -132,7 +132,7 @@ const AppContent: React.FC = () => {
                       setIsAdminLoginModalOpen(true);
                     }
                   }}
-                  className="flex items-center gap-1.5 text-slate-500 hover:text-[#be111a] font-semibold transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 text-slate-500 hover:text-[#163a5f] font-semibold transition-colors cursor-pointer"
                   title="Đăng nhập tài khoản cán bộ quản trị"
                 >
                   <Lock className="w-3.5 h-3.5 text-slate-400" />

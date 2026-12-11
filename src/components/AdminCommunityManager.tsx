@@ -457,13 +457,13 @@ export const AdminCommunityManager: React.FC = () => {
       {/* Sub-navigation Switcher (Protected Cadre Workspace - Compact 2-row layout) */}
       <div className="bg-white rounded-2xl p-3 sm:px-4 sm:py-3 border border-slate-200 shadow-xs space-y-2.5">
         <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 pb-2 border-b border-slate-100">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-50 border border-red-200 text-[#be111a] text-[11px] font-black uppercase w-fit shrink-0">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[#163a5f] text-[11px] font-black uppercase w-fit shrink-0">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
             <span>Phân hệ nội bộ: Tổ dân phố · Phường · Chi hội · MTTQ</span>
           </div>
 
           <h2 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-1.5 leading-snug xl:text-right">
-            <HeartHandshake className="w-4 h-4 text-[#be111a] shrink-0" />
+            <HeartHandshake className="w-4 h-4 text-[#163a5f] shrink-0" />
             <span>
               Dữ liệu Hộ gia đình theo Tổ, Chỉ đường thăm hỏi &amp; Chung tay vươn lên ({selectedWard.name})
             </span>
@@ -489,7 +489,7 @@ export const AdminCommunityManager: React.FC = () => {
             onClick={() => setSectionTab('submissions')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
               sectionTab === 'submissions'
-                ? 'bg-[#be111a] text-white border-[#be111a]'
+                ? 'bg-[#163a5f] text-white border-[#163a5f]'
                 : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
             }`}
           >
@@ -534,9 +534,9 @@ export const AdminCommunityManager: React.FC = () => {
               <div className="text-[11px] font-bold text-slate-500 leading-tight">Tổng hộ quản lý</div>
               <div className="text-xl font-black text-slate-950">{wardStats.total}</div>
             </div>
-            <div className="bg-red-50 px-3 py-2.5 rounded-2xl border border-red-200 shadow-2xs flex items-center justify-between gap-2">
-              <div className="text-[11px] font-bold text-red-800 leading-tight">Gia đình chính sách</div>
-              <div className="text-xl font-black text-red-900">{wardStats.chinhSach}</div>
+            <div className="bg-rose-50/70 px-3 py-2.5 rounded-2xl border border-rose-200 shadow-2xs flex items-center justify-between gap-2">
+              <div className="text-[11px] font-bold text-rose-900 leading-tight">Gia đình chính sách</div>
+              <div className="text-xl font-black text-rose-950">{wardStats.chinhSach}</div>
             </div>
             <div className="bg-amber-50 px-3 py-2.5 rounded-2xl border border-amber-200 shadow-2xs flex items-center justify-between gap-2">
               <div className="text-[11px] font-bold text-amber-800 leading-tight">Người có công</div>
@@ -580,7 +580,7 @@ export const AdminCommunityManager: React.FC = () => {
                         onClick={() => setRouteGroupId(grp.id)}
                         className={`p-3 rounded-2xl border-2 text-left transition-all cursor-pointer space-y-1 ${
                           isSel
-                            ? 'bg-red-50 border-[#be111a] shadow-xs'
+                            ? 'bg-sky-50 border-[#163a5f] shadow-xs'
                             : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                         }`}
                       >
@@ -594,7 +594,7 @@ export const AdminCommunityManager: React.FC = () => {
                           {grp.leaderRole || 'Tổ trưởng'}: <strong>{grp.leaderName}</strong> · {grp.leaderPhone}
                         </div>
                         <div className="flex flex-wrap gap-1.5 pt-0.5 text-[10px] font-bold">
-                          <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-900">
+                          <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-900 border border-rose-200">
                             Chính sách: {st.chinhSach}
                           </span>
                           <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-900">
@@ -676,7 +676,7 @@ export const AdminCommunityManager: React.FC = () => {
                           onClick={() => setSelectedHouseholdId(hh.id)}
                           className={`w-full p-3 rounded-2xl border-2 text-left transition-all cursor-pointer space-y-1 ${
                             isSel
-                              ? 'bg-amber-50 border-[#be111a] shadow-xs'
+                              ? 'bg-sky-50 border-[#163a5f] shadow-xs'
                               : 'bg-white border-slate-200 hover:bg-slate-50'
                           }`}
                         >
@@ -718,7 +718,7 @@ export const AdminCommunityManager: React.FC = () => {
                   <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-lg bg-[#be111a] text-white font-mono text-xs font-black">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-[#163a5f] text-white font-mono text-xs font-black">
                           {selectedHousehold.houseCode}
                         </span>
                         <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">
@@ -731,11 +731,11 @@ export const AdminCommunityManager: React.FC = () => {
                         )}
                       </div>
                       <h3 className="text-lg sm:text-xl font-black text-slate-950 flex items-center gap-2">
-                        <Home className="w-5 h-5 text-[#be111a] shrink-0" />
+                        <Home className="w-5 h-5 text-[#163a5f] shrink-0" />
                         <span>{selectedHousehold.headOfHousehold}</span>
                       </h3>
                       <p className="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
-                        <MapPin className="w-4 h-4 text-[#be111a] shrink-0" />
+                        <MapPin className="w-4 h-4 text-[#163a5f] shrink-0" />
                         <span>{selectedHousehold.address}</span>
                       </p>
                     </div>
@@ -856,13 +856,13 @@ export const AdminCommunityManager: React.FC = () => {
                   <div className="space-y-3 pt-2 border-t border-slate-100">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="text-sm font-black text-slate-950 flex items-center gap-1.5">
-                        <Clock className="w-4 h-4 text-[#be111a]" />
+                        <Clock className="w-4 h-4 text-[#163a5f]" />
                         <span>Nhật ký thăm hỏi &amp; hỗ trợ ({selectedHousehold.visitLogs.length})</span>
                       </h4>
                       <button
                         type="button"
                         onClick={() => setShowInlineVisitForm((v) => !v)}
-                        className="px-3.5 py-1.5 rounded-xl bg-[#be111a] hover:bg-[#990e15] text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                       >
                         <ClipboardPlus className="w-4 h-4 text-amber-300" />
                         <span>{showInlineVisitForm ? 'Đóng biểu mẫu' : 'Ghi nhận chuyến thăm hỏi'}</span>
@@ -967,7 +967,7 @@ export const AdminCommunityManager: React.FC = () => {
           <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
             <div>
               <h3 className="text-base font-black text-slate-950 flex items-center gap-2">
-                <BarChart3 className="w-5 h-5 text-[#be111a]" />
+                <BarChart3 className="w-5 h-5 text-[#163a5f]" />
                 <span>Bảng Thống kê Dân cư Chính sách &amp; Hỗ trợ theo Tổ tại {selectedWard.name}</span>
               </h3>
               <p className="text-xs text-slate-600">
@@ -1012,7 +1012,7 @@ export const AdminCommunityManager: React.FC = () => {
                           </div>
                         </td>
                         <td className="py-3 px-3 text-center font-black text-slate-900">{st.total}</td>
-                        <td className="py-3 px-3 text-center font-bold text-red-800">{st.chinhSach}</td>
+                        <td className="py-3 px-3 text-center font-bold text-rose-800">{st.chinhSach}</td>
                         <td className="py-3 px-3 text-center font-bold text-amber-800">{st.coCong}</td>
                         <td className="py-3 px-3 text-center font-bold text-rose-800">{st.hoNgheo}</td>
                         <td className="py-3 px-3 text-center font-bold text-orange-800">{st.hoCanNgheo}</td>
@@ -1023,7 +1023,7 @@ export const AdminCommunityManager: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setRouteGroupId(grp.id)}
-                            className="px-3 py-1.5 rounded-xl bg-[#be111a] hover:bg-[#990e15] text-white font-bold text-[11px] cursor-pointer"
+                            className="px-3 py-1.5 rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white font-bold text-[11px] cursor-pointer"
                           >
                             Chọn tổ này
                           </button>
@@ -1157,7 +1157,7 @@ export const AdminCommunityManager: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setHideCompletedSubs(false)}
-                          className="ml-2 font-bold text-[#be111a] underline cursor-pointer"
+                          className="ml-2 font-bold text-[#163a5f] underline cursor-pointer"
                         >
                           Bỏ bộ lọc để xem cả mục đã xong
                         </button>
@@ -1235,7 +1235,7 @@ export const AdminCommunityManager: React.FC = () => {
                             </div>
                           )}
                           {sub.targetPersonName && (
-                            <div className="text-[11px] font-bold text-red-800 mt-0.5">
+                            <div className="text-[11px] font-bold text-teal-800 mt-0.5">
                               Người cần quan tâm: {sub.targetPersonName}
                             </div>
                           )}
@@ -1253,7 +1253,7 @@ export const AdminCommunityManager: React.FC = () => {
                           </div>
                           {sub.targetAddress && (
                             <div className="text-[11px] text-slate-600 mt-0.5 flex items-start gap-1">
-                              <MapPin className="w-3 h-3 text-[#be111a] shrink-0 mt-0.5" />
+                              <MapPin className="w-3 h-3 text-[#163a5f] shrink-0 mt-0.5" />
                               <span>{sub.targetAddress}</span>
                             </div>
                           )}
@@ -1399,7 +1399,7 @@ export const AdminCommunityManager: React.FC = () => {
                   <div>
                     <h4 className="text-base font-black text-slate-900">{hh.headOfHousehold}</h4>
                     <p className="text-xs text-slate-600 flex items-start gap-1 mt-0.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#be111a] shrink-0 mt-0.5" />
+                      <MapPin className="w-3.5 h-3.5 text-[#163a5f] shrink-0 mt-0.5" />
                       <span>{hh.address}</span>
                     </p>
                   </div>
@@ -1736,7 +1736,7 @@ export const AdminCommunityManager: React.FC = () => {
                         key={cat}
                         className={`px-2.5 py-1.5 rounded-xl border font-bold cursor-pointer flex items-center gap-1.5 ${
                           checked
-                            ? 'bg-red-50 border-red-400 text-red-900'
+                            ? 'bg-sky-50 border-[#163a5f] text-[#163a5f]'
                             : 'bg-slate-50 border-slate-200 text-slate-700'
                         }`}
                       >
@@ -1910,7 +1910,7 @@ export const AdminCommunityManager: React.FC = () => {
       {isProgramModalOpen && editingProgram && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto">
           <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-6 max-h-[90vh] flex flex-col">
-            <div className="flex items-center justify-between px-6 py-4 bg-[#be111a] text-white">
+            <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-[#152c44] to-[#1e4d7a] text-white">
               <h3 className="font-black text-base">
                 {currentWardCommunityPrograms.some((p) => p.id === editingProgram.id)
                   ? 'Chỉnh sửa Chương trình / Lớp học nghề'
@@ -2061,7 +2061,7 @@ export const AdminCommunityManager: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#be111a] hover:bg-[#9b0e15] text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>Lưu Chương trình</span>

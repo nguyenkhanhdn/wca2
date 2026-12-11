@@ -69,7 +69,7 @@ export const CitizenHome: React.FC = () => {
       id: 'all',
       label: 'Tất cả thủ tục',
       icon: Sparkles,
-      color: 'bg-red-700 text-white',
+      color: 'bg-[#163a5f] text-white',
       desc: 'Xem toàn bộ dịch vụ công của phường'
     },
     {
@@ -150,8 +150,8 @@ export const CitizenHome: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#f4f6f9] pb-20">
       
-      {/* Hero Welcome & Prominent Voice Search Bar (Màu đỏ cờ chuẩn Cổng TTĐT Chính phủ #be111a) */}
-      <section className="bg-gradient-to-r from-[#9b0e15] via-[#be111a] to-[#9b0e15] text-white pt-8 pb-12 px-4 sm:px-6 shadow-md border-b-4 border-[#ca8a04]">
+      {/* Hero Welcome & Prominent Voice Search Bar (Deep Civic Navy #163a5f + Warm Gold #ca8a04) */}
+      <section className="bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#152c44] text-white pt-8 pb-12 px-4 sm:px-6 shadow-md border-b-4 border-[#ca8a04]">
         <div className="max-w-6xl mx-auto">
           
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
@@ -242,7 +242,7 @@ export const CitizenHome: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => openAIAssistant(searchQuery.trim() || undefined)}
-                  className="flex-1 sm:flex-initial min-h-[48px] flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-red-600 via-[#be111a] to-amber-600 hover:from-red-700 hover:to-amber-700 text-white font-extrabold text-sm sm:text-base shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer ring-2 ring-amber-300/40 whitespace-nowrap"
+                  className="flex-1 sm:flex-initial min-h-[48px] flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#163a5f] via-[#1d4ed8] to-[#0f6b58] hover:from-[#122e4c] hover:to-[#0c5647] text-white font-extrabold text-sm sm:text-base shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer ring-2 ring-amber-300/40 whitespace-nowrap"
                   title="Bấm để nói chuyện với Trợ lý AI Một Cửa"
                 >
                   <AIAssistantIcon className="w-5 h-5 text-white" />
@@ -321,14 +321,14 @@ export const CitizenHome: React.FC = () => {
         <section>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
-              <Compass className="w-4 h-4 text-red-700" />
+              <Compass className="w-4 h-4 text-[#163a5f]" />
               Tìm hiểu trước theo tình huống gia đình
             </h2>
             {activeScenario && (
               <button
                 type="button"
                 onClick={() => setSelectedScenarioId(null)}
-                className="text-xs font-bold text-red-700 hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#163a5f] hover:underline cursor-pointer"
               >
                 Bỏ chọn tình huống
               </button>
@@ -353,7 +353,7 @@ export const CitizenHome: React.FC = () => {
                   }}
                   className={`p-4 rounded-2xl text-left border transition-all cursor-pointer flex flex-col justify-between gap-2 ${
                     isActive
-                      ? 'bg-red-800 text-white border-red-700 shadow-sm'
+                      ? 'bg-[#163a5f] text-white border-[#102c48] shadow-sm'
                       : 'bg-white hover:bg-slate-50 text-slate-900 border-slate-200'
                   }`}
                 >
@@ -361,11 +361,11 @@ export const CitizenHome: React.FC = () => {
                     <h3 className={`text-sm sm:text-base font-bold ${isActive ? 'text-white' : 'text-slate-900'}`}>
                       {sc.title}
                     </h3>
-                    <p className={`text-xs mt-1 leading-relaxed ${isActive ? 'text-red-100' : 'text-slate-600'}`}>
+                    <p className={`text-xs mt-1 leading-relaxed ${isActive ? 'text-sky-100' : 'text-slate-600'}`}>
                       {sc.subtitle}
                     </p>
                   </div>
-                  <div className={`text-xs font-bold tabular-nums ${isActive ? 'text-amber-300' : 'text-red-700'}`}>
+                  <div className={`text-xs font-bold tabular-nums ${isActive ? 'text-amber-300' : 'text-[#163a5f]'}`}>
                     {isActive ? 'Đang lọc hiển thị bên dưới' : `Xem ${sc.serviceIds.length} thủ tục liên quan`}
                   </div>
                 </button>
@@ -388,7 +388,7 @@ export const CitizenHome: React.FC = () => {
                   addMultipleToVisitPlan(matchedIds.length > 0 ? matchedIds : activeScenario.serviceIds);
                   setIsVisitPlanModalOpen(true);
                 }}
-                className="shrink-0 px-4 py-2 rounded-xl bg-[#be111a] hover:bg-red-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                className="shrink-0 px-4 py-2 rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
               >
                 Gộp nhóm này vào Kế hoạch đi nộp
               </button>
@@ -400,7 +400,7 @@ export const CitizenHome: React.FC = () => {
         <section>
           <div className="flex items-center justify-between mb-3 px-1">
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-red-600" />
+              <Sparkles className="w-4 h-4 text-[#163a5f]" />
               CHỌN NHÓM DỊCH VỤ CÔNG PHỔ BIẾN
             </h2>
             <span className="text-xs text-slate-500">
@@ -423,7 +423,7 @@ export const CitizenHome: React.FC = () => {
                   }}
                   className={`p-4 rounded-2xl text-left transition-all duration-200 flex flex-col justify-between border cursor-pointer ${
                     isSelected
-                      ? 'bg-red-800 text-white border-red-700 shadow-md ring-2 ring-red-400/50 scale-[1.02]'
+                      ? 'bg-[#163a5f] text-white border-[#102c48] shadow-md ring-2 ring-sky-300/60 scale-[1.02]'
                       : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-200 shadow-xs hover:border-slate-300'
                   }`}
                 >
@@ -479,8 +479,8 @@ export const CitizenHome: React.FC = () => {
                 }}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                   onlyNationalPortal
-                    ? 'bg-[#be111a] text-white border-[#be111a] shadow-xs'
-                    : 'bg-white hover:bg-red-50 text-red-800 border-red-200'
+                    ? 'bg-[#163a5f] text-white border-[#163a5f] shadow-xs'
+                    : 'bg-white hover:bg-sky-50 text-[#163a5f] border-sky-200'
                 }`}
               >
                 <Globe className="w-3.5 h-3.5 shrink-0" />
@@ -494,7 +494,7 @@ export const CitizenHome: React.FC = () => {
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="text-xs font-semibold text-red-700 hover:underline px-2 py-1"
+                  className="text-xs font-semibold text-[#163a5f] hover:underline px-2 py-1"
                 >
                   Xóa bộ lọc tìm kiếm
                 </button>
@@ -513,7 +513,7 @@ export const CitizenHome: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => openAIAssistant(searchQuery)}
-                  className="min-h-[48px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#be111a] hover:bg-red-700 text-white font-bold text-sm transition-colors shadow-sm cursor-pointer"
+                  className="min-h-[48px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white font-bold text-sm transition-colors shadow-sm cursor-pointer"
                 >
                   <MessageSquareText className="w-4 h-4" />
                   Hỏi Trợ lý AI câu hỏi này ngay
@@ -539,13 +539,13 @@ export const CitizenHome: React.FC = () => {
                   <div
                     key={service.id}
                     onClick={() => selectService(service)}
-                    className="p-5 sm:p-6 rounded-3xl bg-white hover:bg-red-50/30 border border-slate-200 hover:border-red-400 transition-all duration-200 shadow-xs hover:shadow-md cursor-pointer flex flex-col justify-between group"
+                    className="p-5 sm:p-6 rounded-3xl bg-white hover:bg-sky-50/40 border border-slate-200 hover:border-[#1d4ed8] transition-all duration-200 shadow-xs hover:shadow-md cursor-pointer flex flex-col justify-between group"
                   >
                     <div>
                       {/* Clean Inline Metadata Header */}
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs text-slate-500">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono font-bold text-red-800">
+                          <span className="font-mono font-bold text-[#163a5f]">
                             {service.code}
                           </span>
                           <span aria-hidden="true">·</span>
@@ -563,7 +563,7 @@ export const CitizenHome: React.FC = () => {
                       </div>
 
                       {/* Service Title */}
-                      <h3 className="text-base sm:text-lg font-bold text-slate-900 group-hover:text-red-700 transition-colors tracking-tight line-clamp-2 mb-2">
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900 group-hover:text-[#163a5f] transition-colors tracking-tight line-clamp-2 mb-2">
                         {service.name}
                       </h3>
 
@@ -581,7 +581,7 @@ export const CitizenHome: React.FC = () => {
                           <span>Thời hạn: <strong className="text-slate-800">{service.processingDuration}</strong></span>
                         </div>
                         <div className="text-xs text-slate-500 font-medium">
-                          <span>Lệ phí: <strong className="text-red-700">{service.fee}</strong></span>
+                          <span>Lệ phí: <strong className="text-[#163a5f]">{service.fee}</strong></span>
                         </div>
                       </div>
 
@@ -639,7 +639,7 @@ export const CitizenHome: React.FC = () => {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-[#9b0e15] border border-red-200 font-bold text-xs transition-colors whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#163a5f] border border-sky-200 font-bold text-xs transition-colors whitespace-nowrap"
                             title={service.nationalPortalUrl}
                           >
                             <span>DVC Quốc gia</span>
@@ -648,7 +648,7 @@ export const CitizenHome: React.FC = () => {
                         )}
 
                         {/* Touch View Guidance Button */}
-                        <span className="flex items-center gap-1 px-3.5 py-2 rounded-xl bg-red-600 group-hover:bg-red-700 text-white font-bold text-xs shadow-xs transition-colors whitespace-nowrap">
+                        <span className="flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#163a5f] group-hover:bg-[#1e4d7a] text-white font-bold text-xs shadow-xs transition-colors whitespace-nowrap">
                           Chi tiết
                           <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                         </span>

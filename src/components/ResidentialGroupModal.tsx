@@ -269,7 +269,7 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
               {/* Section 1: Basic Ward & Neighborhood Info */}
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                 <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-[#be111a]" />
+                  <MapPin className="w-4 h-4 text-[#163a5f]" />
                   <span>1. Thông tin Tổ dân phố / Khối phố &amp; Điểm sinh hoạt</span>
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -333,9 +333,9 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
               </div>
 
               {/* Section 2: Tổ trưởng & Tổ phó */}
-              <div className="p-4 rounded-2xl bg-red-50/50 border border-red-200 space-y-3">
-                <h4 className="font-black text-[#861419] text-sm flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#be111a]" />
+              <div className="p-4 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-3">
+                <h4 className="font-black text-[#152c44] text-sm flex items-center gap-2">
+                  <Users className="w-4 h-4 text-[#163a5f]" />
                   <span>2. Thông tin Tổ trưởng / Khối trưởng &amp; Người dự phòng</span>
                 </h4>
 
@@ -384,7 +384,7 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
                         });
                       }}
                       placeholder="0905xxxxxx"
-                      className="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-mono font-bold text-[#be111a]"
+                      className="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-mono font-bold text-[#163a5f]"
                     />
                   </div>
                 </div>

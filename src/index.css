@@ -5,10 +5,19 @@
   --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
   
-  --color-gov-red: #be111a;
-  --color-gov-red-hover: #a30e16;
-  --color-gov-red-dark: #870b12;
+  --color-gov-navy: #163a5f;
+  --color-gov-navy-hover: #102c48;
+  --color-gov-navy-dark: #0e243b;
+  --color-gov-navy-light: #eff6ff;
+
+  --color-gov-teal: #0f6b58;
+  --color-gov-teal-dark: #0a5243;
+
+  --color-gov-red: #9f2228;
+  --color-gov-red-hover: #851b20;
+  --color-gov-red-dark: #6b151a;
   --color-gov-red-light: #fef2f2;
+  --color-gov-alert: #dc2626;
   
   --color-gov-gold: #eab308;
   --color-gov-gold-dark: #ca8a04;

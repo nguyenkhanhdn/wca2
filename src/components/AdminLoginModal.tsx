@@ -42,7 +42,7 @@ export const AdminLoginModal: React.FC = () => {
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-5 bg-gradient-to-r from-[#9b0e15] via-[#be111a] to-[#9b0e15] text-white flex items-center justify-between border-b-2 border-amber-400">
+        <div className="px-6 py-5 bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#152c44] text-white flex items-center justify-between border-b-2 border-amber-400">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
               <Lock className="w-5 h-5 text-amber-300" />
@@ -92,7 +92,7 @@ export const AdminLoginModal: React.FC = () => {
                 value={username}
                 onChange={e => setUsername(e.target.value)}
                 required
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 bg-slate-50 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-red-600 focus:border-red-600"
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 bg-slate-50 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#163a5f] focus:border-[#163a5f]"
                 placeholder="Tên đăng nhập"
               />
             </div>
@@ -112,7 +112,7 @@ export const AdminLoginModal: React.FC = () => {
                 onChange={e => setPassword(e.target.value)}
                 required
                 autoFocus
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 bg-slate-50 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-red-600 focus:border-red-600"
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 bg-slate-50 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#163a5f] focus:border-[#163a5f]"
                 placeholder="Nhập mật khẩu (Mặc định: admin123)"
               />
             </div>
@@ -126,7 +126,7 @@ export const AdminLoginModal: React.FC = () => {
             <button
               type="button"
               onClick={() => setPassword('admin123')}
-              className="text-[10px] font-bold text-[#be111a] hover:underline"
+              className="text-[10px] font-bold text-[#163a5f] hover:underline"
             >
               Điền nhanh
             </button>
@@ -142,7 +142,7 @@ export const AdminLoginModal: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-xs font-bold rounded-xl bg-[#be111a] hover:bg-[#9b0e15] text-white shadow-sm flex items-center gap-1.5 transition-colors"
+              className="px-5 py-2 text-xs font-bold rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white shadow-sm flex items-center gap-1.5 transition-colors"
             >
               <span>Đăng nhập</span>
               <ArrowRight className="w-3.5 h-3.5" />

@@ -557,8 +557,8 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   if (isMinimized) {
     const latestTurn = turns[turns.length - 1];
     return (
-      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 max-w-[340px] w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border-2 border-[#be111a] overflow-hidden print:hidden">
-        <div className="px-3.5 py-2.5 bg-gradient-to-r from-[#990e15] to-[#be111a] text-white flex items-center justify-between gap-2">
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 max-w-[340px] w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border-2 border-[#163a5f] overflow-hidden print:hidden">
+        <div className="px-3.5 py-2.5 bg-gradient-to-r from-[#152c44] to-[#1c3d5e] text-white flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <AIAssistantIcon className="w-4 h-4 text-amber-300 shrink-0" />
             <span className="text-xs font-black tracking-tight truncate">
@@ -612,7 +612,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                 e.stopPropagation();
                 stopAllSpeech();
               }}
-              className="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
             >
               <VolumeX className="w-3.5 h-3.5" />
               <span>Dừng đọc</span>
@@ -647,7 +647,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
         onClick={e => e.stopPropagation()}
       >
         {/* Top Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-6 py-2.5 bg-gradient-to-r from-[#990e15] via-[#be111a] to-[#8f0d13] text-white shrink-0 border-b-2 border-amber-400">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-6 py-2.5 bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#152c44] text-white shrink-0 border-b-2 border-amber-400">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center border border-white/25 text-white shrink-0">
               <AIAssistantIcon className="w-5 h-5 text-amber-200" />
@@ -679,7 +679,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                 type="button"
                 onClick={() => setTextScale('large')}
                 className={`px-2.5 py-1.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
-                  accessibility.textScale === 'large' ? 'bg-white text-[#be111a]' : 'text-amber-100 hover:bg-white/10'
+                  accessibility.textScale === 'large' ? 'bg-white text-[#163a5f]' : 'text-amber-100 hover:bg-white/10'
                 }`}
                 title="Cỡ chữ to"
               >
@@ -793,7 +793,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                         className={`min-h-[56px] px-6 py-3 rounded-2xl font-black text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-md cursor-pointer transition-all ${
                           isListening
                             ? 'bg-red-600 text-white ring-4 ring-red-200'
-                            : 'bg-[#be111a] hover:bg-[#990e15] text-white'
+                            : 'bg-[#163a5f] hover:bg-[#102c48] text-white'
                         }`}
                       >
                         {isListening ? (
@@ -845,14 +845,14 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                               `Hướng dẫn chi tiết thủ tục ${srv.name}, cần giấy tờ mẫu tờ khai gì, nộp ở ô nào, thời gian và lệ phí bao nhiêu?`
                             )
                           }
-                          className="p-3 sm:p-3.5 rounded-2xl bg-white hover:bg-red-50/70 border border-slate-200 hover:border-[#be111a] text-left transition-all flex flex-col justify-between gap-1.5 shadow-xs hover:shadow-md cursor-pointer group"
+                          className="p-3 sm:p-3.5 rounded-2xl bg-white hover:bg-sky-50/70 border border-slate-200 hover:border-[#163a5f] text-left transition-all flex flex-col justify-between gap-1.5 shadow-xs hover:shadow-md cursor-pointer group"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-[#be111a] leading-snug">
-                              <span className="text-[#be111a] mr-1.5">{String(idx + 1).padStart(2, '0')}.</span>
+                            <span className="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-[#163a5f] leading-snug">
+                              <span className="text-[#163a5f] mr-1.5">{String(idx + 1).padStart(2, '0')}.</span>
                               {srv.name}
                             </span>
-                            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#be111a] shrink-0 mt-0.5" />
+                            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#163a5f] shrink-0 mt-0.5" />
                           </div>
                           <p className="text-xs text-slate-600 font-semibold leading-snug">
                             {srv.processingDuration} · {srv.fee}
@@ -892,7 +892,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                   <div key={turn.id} className="space-y-4">
                     {/* Citizen Question Bubble */}
                     <div className="flex justify-end">
-                      <div className="max-w-3xl bg-[#be111a] text-white px-5 py-3.5 rounded-2xl rounded-br-sm shadow-xs">
+                      <div className="max-w-3xl bg-[#163a5f] text-white px-5 py-3.5 rounded-2xl rounded-br-sm shadow-xs">
                         <span className="text-xs font-bold text-amber-200 block mb-0.5">
                           Câu hỏi của Bác:
                         </span>
@@ -910,7 +910,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                           <div className="space-y-0.5">
                             <span className={`inline-block text-xs font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded-lg mb-1 ${
                               turn.source === 'gemini'
-                                ? 'bg-red-50 text-[#be111a] border border-red-200'
+                                ? 'bg-sky-50 text-[#163a5f] border border-sky-200'
                                 : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                             }`}>
                               {turn.source === 'gemini'
@@ -935,7 +935,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                             }}
                             className={`min-h-[48px] px-4 py-2.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0 ${
                               isThisTurnSpeaking
-                                ? 'bg-red-600 text-white'
+                                ? 'bg-amber-600 text-white'
                                 : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
                             }`}
                           >
@@ -1011,13 +1011,13 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                           {data.requiredFormsAndDocs.length > 0 && (
                             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
                               <span className="text-xs sm:text-sm font-black text-slate-900 uppercase flex items-center gap-2">
-                                <FileText className="w-4 h-4 text-[#be111a]" />
+                                <FileText className="w-4 h-4 text-[#163a5f]" />
                                 Giấy tờ & Mẫu tờ khai (Form) quy định
                               </span>
                               <ul className="space-y-2 text-sm sm:text-base text-slate-800">
                                 {data.requiredFormsAndDocs.map((doc, i) => (
                                   <li key={i} className="flex items-start gap-2.5 leading-relaxed">
-                                    <span className="w-6 h-6 rounded-full bg-red-100 text-[#be111a] font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
+                                    <span className="w-6 h-6 rounded-full bg-sky-100 text-[#163a5f] font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
                                       {i + 1}
                                     </span>
                                     <span>{doc}</span>
@@ -1143,7 +1143,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                                     stopAllSpeech();
                                     openPrintableGuideModal(srv, turnChecks, true);
                                   }}
-                                  className="min-h-[54px] px-5 py-3 rounded-2xl bg-[#be111a] hover:bg-[#990e15] text-white font-black text-sm sm:text-base flex items-center gap-2 shadow-md cursor-pointer"
+                                  className="min-h-[54px] px-5 py-3 rounded-2xl bg-[#163a5f] hover:bg-[#102c48] text-white font-black text-sm sm:text-base flex items-center gap-2 shadow-md cursor-pointer"
                                 >
                                   <Printer className="w-5 h-5 text-amber-300" />
                                   <span>In Phiếu hướng dẫn chữ to</span>
@@ -1203,7 +1203,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                                   type="button"
                                   disabled={isLoading}
                                   onClick={() => submitQuestion(sug)}
-                                  className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-800 hover:text-[#be111a] border border-slate-200 hover:border-red-300 text-xs sm:text-sm font-bold transition-colors cursor-pointer text-left"
+                                  className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-sky-50 text-slate-800 hover:text-[#163a5f] border border-slate-200 hover:border-sky-300 text-xs sm:text-sm font-bold transition-colors cursor-pointer text-left"
                                 >
                                   {sug}
                                 </button>
@@ -1236,7 +1236,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               {/* Loading State */}
               {isLoading && (
                 <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#be111a] flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-sky-50 text-[#163a5f] flex items-center justify-center shrink-0">
                     <Loader2 className="w-7 h-7 animate-spin" />
                   </div>
                   <div>
@@ -1268,7 +1268,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                     <button
                       type="button"
                       onClick={() => submitQuestion(apiError.pendingQuestion)}
-                      className="min-h-[44px] px-4 py-2 rounded-xl bg-[#be111a] hover:bg-[#990e15] text-white font-bold text-sm cursor-pointer"
+                      className="min-h-[44px] px-4 py-2 rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white font-bold text-sm cursor-pointer"
                     >
                       Thử hỏi lại
                     </button>
@@ -1336,10 +1336,10 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                 type="button"
                 onClick={toggleListening}
                 disabled={isLoading}
-                className={`min-h-[54px] px-5 py-3 rounded-2xl font-black text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all cursor-pointer shrink-0 ${
+                  className={`min-h-[54px] px-5 py-3 rounded-2xl font-black text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all cursor-pointer shrink-0 ${
                   isListening
                     ? 'bg-red-600 text-white ring-4 ring-red-200'
-                    : 'bg-slate-900 hover:bg-[#be111a] text-white'
+                    : 'bg-slate-900 hover:bg-[#163a5f] text-white'
                 }`}
               >
                 {isListening ? (
@@ -1367,7 +1367,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                     resetInactivityTimer();
                   }}
                   placeholder="Gõ câu hỏi của Bác (ví dụ: Làm giấy khai sinh cần mẫu đơn gì?)"
-                  className="w-full min-h-[54px] pl-12 pr-4 py-3 text-base sm:text-lg bg-slate-50 border-2 border-slate-300 focus:border-[#be111a] focus:bg-white rounded-2xl text-slate-900 placeholder:text-slate-500 focus:outline-none"
+                  className="w-full min-h-[54px] pl-12 pr-4 py-3 text-base sm:text-lg bg-slate-50 border-2 border-slate-300 focus:border-[#163a5f] focus:bg-white rounded-2xl text-slate-900 placeholder:text-slate-500 focus:outline-none"
                 />
               </div>
 
@@ -1375,7 +1375,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               <button
                 type="submit"
                 disabled={!questionInput.trim() || isLoading}
-                className="min-h-[54px] px-6 py-3 rounded-2xl bg-[#be111a] hover:bg-[#990e15] disabled:opacity-45 text-white font-black text-base flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer shrink-0"
+                className="min-h-[54px] px-6 py-3 rounded-2xl bg-[#163a5f] hover:bg-[#102c48] disabled:opacity-45 text-white font-black text-base flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer shrink-0"
               >
                 <Send className="w-5 h-5" />
                 <span>Gửi câu hỏi</span>
@@ -1386,7 +1386,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-0.5">
               <div>
                 {isSpeakingState ? (
-                  <span className="font-bold text-[#be111a]">
+                  <span className="font-bold text-[#163a5f]">
                     Đang đọc to hướng dẫn cho Bác (Tạm dừng đếm ngược tự động)
                   </span>
                 ) : isLoading ? (
