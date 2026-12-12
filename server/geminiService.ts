@@ -455,13 +455,15 @@ export async function transcribeAndClassifyCivicReport(
 
     let transcribedText = transcriptHint;
 
-    // Bước 1: Chuyển âm thanh ghi âm thành văn bản bằng gemini-3.5-transcribe
+    const reportModel = process.env.GEMINI_REPORT_MODEL?.trim() || 'gemini-3.6-flash';
+    // MediaRecorder can include MIME parameters such as ;codecs=opus.
+    // Bước 1: Chuyển âm thanh ghi âm thành văn bản
     if (audioBase64) {
-      const cleanBase64 = audioBase64.replace(/^data:[^;]+;base64,/, '');
+      const cleanBase64 = audioBase64.replace(/^data:[^,]+;base64,/i, '');
       const transcriptionPrompt = `Hãy chép lại chính xác lời nói tiếng Việt của người dân trong đoạn ghi âm phản ánh sự cố khu dân cư này. Giữ nguyên nghĩa, hiểu chính xác giọng miền Trung (Đà Nẵng, Quảng Nam, Huế như kiệt, hẻm, chộ mô, mần răng, ống cống, đèn đường). Chỉ trả về nguyên văn đoạn văn bản tiếng Việt rõ ràng.`;
 
       const transcribeRes = await ai.models.generateContent({
-        model: 'gemini-3.5-transcribe',
+        model: reportModel,
         contents: [
           {
             role: 'user',
@@ -547,7 +549,7 @@ Nhiệm vụ:
     }
 
     const classifyRes = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+      model: reportModel,
       contents: [{ role: 'user', parts: classifyParts }],
       config: {
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },

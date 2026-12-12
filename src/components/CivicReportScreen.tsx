@@ -526,21 +526,33 @@ export const CivicReportScreen: React.FC = () => {
         })
       });
 
-      const payload = await response.json();
+      const payload = await response.json().catch(() => null);
       if (!response.ok) {
-        setApiError(
-          payload?.error ||
-            'Chưa kết nối được AI chép lời lúc này. Bác có thể bấm nút Phân loại nhanh tại chỗ ở dưới.'
-        );
+        const message = response.status === 413
+          ? 'Tệp đính kèm quá lớn. Bác hãy chọn ảnh nhỏ hơn hoặc ghi âm ngắn hơn.'
+          : response.status === 404
+            ? 'Máy chủ chưa có dịch vụ phân loại phản ánh. Bác có thể chọn phân loại tại chỗ.'
+            : response.status === 504
+              ? 'AI phản hồi quá lâu. Bác hãy thử lại hoặc chọn phân loại tại chỗ.'
+              : `Dịch vụ AI gặp lỗi (HTTP ${response.status}). Bác có thể chọn phân loại tại chỗ.`;
+        setApiError(typeof payload?.error === 'string' && payload.error.trim() ? payload.error : message);
+        return;
+      }
+
+      if (!['transcript', 'title', 'category', 'urgency', 'routeTarget', 'routingReason',
+            'suggestedAction', 'spokenSummary'].every(key => typeof payload?.[key] === 'string')) {
+        setApiError('Dịch vụ AI trả về dữ liệu không hợp lệ. Bác hãy chọn phân loại tại chỗ.');
         return;
       }
 
       setTranscriptText(payload.transcript);
-      saveReportObject(payload, 'gemini');
+      try {
+        saveReportObject(payload, 'gemini');
+      } catch {
+        setApiError('Đã nhận kết quả AI nhưng gặp lỗi khi lưu hoặc đọc phản ánh. Bác hãy kiểm tra danh sách trước khi gửi lại.');
+      }
     } catch {
-      setApiError(
-        'Mất kết nối mạng tới máy chủ AI. Bác hãy bấm nút Phân loại nhanh tại chỗ ở bên dưới để gửi ngay.'
-      );
+      setApiError('Không kết nối được máy chủ. Bác hãy kiểm tra mạng hoặc chọn phân loại tại chỗ.');
     } finally {
       setIsSubmitting(false);
     }
