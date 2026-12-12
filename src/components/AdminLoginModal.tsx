@@ -119,20 +119,6 @@ export const AdminLoginModal: React.FC = () => {
             </div>
           </div>
 
-          {!db && (
-          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-center justify-between">
-            <span>Tài khoản: <strong>admin</strong></span>
-            <span>·</span>
-            <span>Mật khẩu: <strong>admin123</strong></span>
-            <button
-              type="button"
-              onClick={() => setPassword('admin123')}
-              className="text-[10px] font-bold text-[#163a5f] hover:underline"
-            >
-              Điền nhanh
-            </button>
-          </div>)}
-
           <div className="pt-2 flex items-center justify-end gap-2">
             <button
               type="button"

@@ -845,13 +845,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setCurrentScreenState('admin');
       return true;
     }
-    const validPasswords = ['admin', 'admin123', 'sontra2026', 'sontra@2026'];
-    if (validPasswords.includes(password.trim())) {
-      setIsAdminLoggedIn(true);
-      setIsAdminLoginModalOpen(false);
-      setCurrentScreenState('admin');
-      return true;
-    }
     return false;
   };
 
@@ -1209,7 +1202,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const updateCivicReportStatus = async (id: string, status: CivicIssueStatus) => {
     if(db) {
-      const {error}=await db.from('wca_reports').update({status}).eq('id',id).select('id').single();
+      const {error}=await db.rpc('wca_change',{code:id,new_status:status});
       if(error) window.alert('Không thể cập nhật phản ánh. Vui lòng kiểm tra quyền và kết nối.');
       shared.reload();
       return;
@@ -1248,7 +1241,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const deleteCivicReport = async (id: string) => {
     if(db) {
-      const {error}=await db.from('wca_reports').delete().eq('id',id).select('id').single();
+      const {error}=await db.rpc('wca_change',{code:id,new_status:'delete'});
       if(error) window.alert('Không thể cập nhật phản ánh. Vui lòng kiểm tra quyền và kết nối.');
       shared.reload();
       return;

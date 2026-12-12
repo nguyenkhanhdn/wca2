@@ -51,9 +51,9 @@ export const AdminLogsTablesPanel: React.FC = () => {
   const [media,setMedia]=useState<{id:string;audioDataUrl?:string;photoDataUrls?:string[]} | null>(null);
   const loadMedia=async (id:string)=>{
     if(!db) return;
-    const {data,error}=await db.from('wca_reports').select('payload').eq('id',id).single();
-    if(error) return window.alert('Không tải được tệp đính kèm.');
-    setMedia({id,audioDataUrl:data.payload.audioDataUrl,photoDataUrls:data.payload.photoDataUrls});
+    const {data,error}=await db.rpc('wca_media',{code:id});
+    if(error || !data) return window.alert('Không tải được tệp đính kèm.');
+    setMedia({id,audioDataUrl:data.audioDataUrl,photoDataUrls:data.photoDataUrls});
   };
   // Table 1 state: Civic Reports
   const [hideDoneReports, setHideDoneReports] = useState<boolean>(true);

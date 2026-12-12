@@ -3,9 +3,11 @@ import { useEffect, useState } from 'react';
 import type { CivicIssueReport, CivicIssueStatus, ResidentialGroup } from '../types';
 import { INITIAL_RESIDENTIAL_GROUPS } from '../data/residentialData';
 
-const url = import.meta.env.VITE_WCA_SUPABASE_URL;
-const key = import.meta.env.VITE_WCA_SUPABASE_PUBLISHABLE_KEY;
-if(Boolean(url)!==Boolean(key) || (key && !key.startsWith('sb_publishable_'))) {
+// Public client configuration. Access is enforced by database roles and admin checks.
+const url = import.meta.env.VITE_WCA_SUPABASE_URL || 'https://knnkzcseqrwgkpxhmvcx.supabase.co';
+const key = import.meta.env.VITE_WCA_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_rWwZl6D9h1UtSQIus9Mtgw_RrD1YhP6';
+if(Boolean(import.meta.env.VITE_WCA_SUPABASE_URL)!==Boolean(import.meta.env.VITE_WCA_SUPABASE_PUBLISHABLE_KEY)
+   || !key.startsWith('sb_publishable_')) {
   throw new Error('WCA requires both a Supabase URL and a publishable key.');
 }
 export const db = url && key ? createClient(url, key, {
@@ -64,8 +66,7 @@ export function useWardSync(ward:string, admin:boolean) {
         if(admin) {
           const details:CivicIssueReport[]=[];
           for(let start=0;;start+=250){
-            const result=await client.from('wca_inbox').select('*').eq('ward',ward)
-              .order('created',{ascending:false}).order('id').range(start,start+249);
+            const result=await client.rpc('wca_inbox',{ward_id:ward,page_start:start});
             if(result.error) throw result.error;
             if(stopped) return;
             for(const r of result.data) details.push({...r.payload,id:r.id,wardId:r.ward,status:r.status,createdAt:r.created});

@@ -1,6 +1,6 @@
 # Đồng bộ danh bạ và phản ánh WCA2
 
-Dùng một dự án riêng. Chạy migration trong thư mục migrations một lần trên dự án đích. Tạo tài khoản cán bộ qua Supabase Auth, xác nhận email và thêm đúng UID vào danh sách quản trị bằng SQL Editor.
+Dự án geo3dsimulator dùng chung với WCA2. Bảng phản ánh nằm trong wca_private, tách khỏi dữ liệu hình học. Chạy migration trong thư mục migrations một lần trên dự án đích. Tạo tài khoản cán bộ qua Supabase Auth, xác nhận email và thêm đúng UID vào danh sách quản trị bằng SQL Editor.
 
 ```sql
 insert into public.wca_admins(uid)
@@ -8,7 +8,7 @@ select id from auth.users where email = 'EMAIL_CAN_BO' and email_confirmed_at is
 returning uid;
 ```
 
-Kiểm tra đúng một UID được trả về. Quyền này áp dụng cho toàn hệ thống. Bỏ UID khỏi wca_admins khi thu hồi quyền. Trên Vercel, đặt VITE_WCA_SUPABASE_URL và VITE_WCA_SUPABASE_PUBLISHABLE_KEY (sb_publishable_…) rồi build lại. Không đưa secret key vào Vite. Khi không có cả hai biến, ứng dụng vẫn chạy chế độ cục bộ cũ. Không dùng chế độ cục bộ để tiếp nhận dữ liệu thật.
+Kiểm tra đúng một UID được trả về. Quyền này áp dụng cho toàn hệ thống. Bỏ UID khỏi wca_admins khi thu hồi quyền. Để đổi dự án trên Vercel, đặt VITE_WCA_SUPABASE_URL và VITE_WCA_SUPABASE_PUBLISHABLE_KEY (sb_publishable_…) rồi build lại. Không đưa secret key vào Vite. Khi không có cả hai biến, ứng dụng dùng cấu hình công khai của geo3dsimulator.
 
 ## Chuyển đổi và kiểm tra
 
