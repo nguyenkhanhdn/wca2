@@ -4,6 +4,7 @@ import {
   Trash2,
   Clock,
   MapPin,
+  ExternalLink,
   Filter,
   ChevronLeft,
   ChevronRight,
@@ -202,6 +203,12 @@ export const AdminLogsTablesPanel: React.FC = () => {
               ) : (
                 pagedReports.map((row) => {
                   const rep=media?.id===row.id ? {...row,...media} : row;
+                  const { lat, lng } = rep;
+                  const hasCoordinates = typeof lat === 'number' && Math.abs(lat) <= 90 &&
+                    typeof lng === 'number' && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0);
+                  const mapQuery = hasCoordinates
+                    ? `${lat},${lng}`
+                    : [rep.locationLabel?.trim() || rep.groupName, selectedWard.name].filter(Boolean).join(', ');
                   const logs =
                     rep.statusLogs && rep.statusLogs.length > 0
                       ? rep.statusLogs
@@ -326,10 +333,22 @@ export const AdminLogsTablesPanel: React.FC = () => {
                             {rep.groupName}
                           </div>
                         )}
-                        {rep.lat !== undefined && rep.lng !== undefined && (
+                        {hasCoordinates && (
                           <div className="font-mono text-[11px] text-slate-500">
-                            ({rep.lat}, {rep.lng})
+                            ({lat}, {lng})
                           </div>
+                        )}
+                        {(hasCoordinates || rep.locationLabel?.trim() || rep.groupName) && (
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={hasCoordinates ? 'Xem tọa độ đã ghi nhận trên Google Maps' : 'Tìm khu vực gần đúng trên Google Maps'}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2 py-2 text-xs font-bold text-sky-900 hover:bg-sky-100 focus-visible:ring-2 focus-visible:ring-sky-600"
+                          >
+                            {hasCoordinates ? 'Mở Google Maps' : 'Tìm theo địa chỉ'}
+                            <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                          </a>
                         )}
                       </td>
 

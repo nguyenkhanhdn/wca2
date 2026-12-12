@@ -35,7 +35,10 @@ def rest(route):
   data=str(uuid.uuid4());report=r.post_data_json['report'];feed.append(dict(id=data,status='tdp_dang_xu_ly',ward=report['wardId']))
   reports.append(dict(**feed[0],created='2026-12-12T10:00:00Z',payload=report));notify('wca_feed')
  elif t=='wca_admins':data={'uid':'admin'}
- elif t=='wca_inbox':data=reports
+ elif t=='wca_inbox':
+  data=[{**r,'payload':{**r['payload'],'lat':16.08375,'lng':108.2338}} for r in reports]
+  if reports:
+   data.append({**reports[0],'id':'no-gps','payload':{**reports[0]['payload'],'lat':None,'lng':None,'locationLabel':'Ngõ 1 & 2'}})
  elif t=='token':data={'access_token':'test','refresh_token':'test','expires_in':3600,'user':{'id':'admin'}}
  route.fulfill(json=data,headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS,PATCH','access-control-allow-headers':r.headers.get('access-control-request-headers','*')})
 with sync_playwright() as p:
@@ -57,7 +60,14 @@ with sync_playwright() as p:
  print('public OK')
  admin.get_by_text('Phản ánh & Hỗ trợ TDP').first.click()
  admin.get_by_text('Phản ánh rác thử nghiệm 999',exact=True).first.wait_for()
- print('admin OK')
+ from urllib.parse import parse_qs,urlparse
+ link=admin.get_by_role('link',name='Mở Google Maps')
+ assert link.get_attribute('target')=='_blank'
+ assert link.get_attribute('href')=='https://www.google.com/maps/search/?api=1&query=16.08375%2C108.2338'
+ fallback=admin.get_by_role('link',name='Tìm theo địa chỉ').get_attribute('href')
+ assert parse_qs(urlparse(fallback).query)['query'][0].startswith('Ngõ 1 & 2, ')
+ assert not two.locator('section').filter(has_text="Bảng theo dõi phản ánh").locator('a[href*="google.com/maps"]').count()
+ print('admin map OK')
  phone=page()
  phone.get_by_text('GỌI TỔ TRƯỞNG TDP & TỔ CÔNG NGHỆ SỐ',exact=True).first.click()
  admin.get_by_text('Tổ trưởng & CNSCĐ').first.click()
