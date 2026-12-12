@@ -58,6 +58,7 @@ export type AdminTabType =
   | 'wards'
   | 'groups'
   | 'sos_alerts'
+  | 'support'
   | 'reports'
   | 'community'
   | 'backup';
@@ -125,6 +126,7 @@ interface AppContextType {
   closeSampleFormModal: () => void;
 
   // Admin Authentication & Tab Routing
+  supportOnly: boolean;
   isAdminLoggedIn: boolean;
   isAdminLoginModalOpen: boolean;
   setIsAdminLoginModalOpen: (open: boolean) => void;
@@ -657,7 +659,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const [currentScreen, setCurrentScreenState] = useState<ScreenType>('standby');
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
-  const shared = useWardSync(selectedWardId,isAdminLoggedIn && currentScreen==='admin');
+  const [supportOnly,setSupportOnly]=useState(false);
+  const shared = useWardSync(selectedWardId,isAdminLoggedIn && !supportOnly && currentScreen==='admin');
   const residentialGroups = db ? shared.groups : localGroups;
   const civicReports = db ? shared.reports : localReports;
   useEffect(()=> {
@@ -839,7 +842,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const {data,error}=await db.auth.signInWithPassword({email:username.trim(),password});
       if(error || !data.user) return false;
       const admin=await db.from('wca_admins').select('uid').eq('uid',data.user.id).maybeSingle();
-      if(!admin.data){await db.auth.signOut();return false;}
+      if(!admin.data){
+        const roles=await db.rpc('wca_support_roles');
+        if(!roles.data?.length){await db.auth.signOut();return false;}
+        setSelectedWardIdState(roles.data[0].ward);
+        setAdminActiveTab('support');
+      }
+      setSupportOnly(!admin.data);
       setIsAdminLoggedIn(true);
       setIsAdminLoginModalOpen(false);
       setCurrentScreenState('admin');
@@ -1600,6 +1609,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         sampleFormModalState,
         openSampleFormModal,
         closeSampleFormModal,
+        supportOnly,
         isAdminLoggedIn,
         isAdminLoginModalOpen,
         setIsAdminLoginModalOpen,

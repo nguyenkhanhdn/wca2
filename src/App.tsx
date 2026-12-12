@@ -1,3 +1,4 @@
+import { SupportDesk } from './components/SupportDesk';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -101,7 +102,7 @@ const AppContent: React.FC = () => {
           {currentScreen === 'civic_report' && <CivicReportScreen />}
           {currentScreen === 'sos_emergency' && <EmergencySosScreen />}
           {currentScreen === 'community_rise' && <CommunityRiseScreen />}
-          {currentScreen === 'admin' && <AdminPanel />}
+          {isAdminLoggedIn && <SupportDesk>{currentScreen === 'admin' && <AdminPanel />}</SupportDesk>}
         </main>
 
         {/* Global Citizen-Facing Government Footer */}

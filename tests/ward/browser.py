@@ -7,11 +7,11 @@ class H(SimpleHTTPRequestHandler):
  def __init__(self,*a,**kw): super().__init__(*a,directory="dist",**kw)
 s=ThreadingHTTPServer(('127.0.0.1',0),H)
 threading.Thread(target=s.serve_forever,daemon=True).start()
-feed=[];groups=[];sockets=[];reports=[]
+feed=[];groups=[];sockets=[];reports=[];support=[]
 def send(ws,m):ws.send(json.dumps([m.get(k) for k in ['join_ref','ref','topic','event','payload']]))
 def notify(t):
  for ws,topic in list(sockets):
-  try: send(ws,dict(topic=topic,event="postgres_changes",ref=None,payload={"ids":[1 if t=='wca_groups' else 2],"data":{"type":"INSERT","schema":"public","table":t,"record":{},"columns":[],"old_record":{}}}))
+  try: send(ws,dict(topic=topic,event="postgres_changes",ref=None,payload={"ids":[1 if t in ('wca_groups','wca_support_events') else 2],"data":{"type":"INSERT","schema":"public","table":t,"record":{},"columns":[],"old_record":{}}}))
   except:pass
 def socket(ws):
  def on(msg):
@@ -26,6 +26,16 @@ def rest(route):
  t=r.url.split('?')[0].split('/')[-1]
  data=[]
  if r.method=='OPTIONS':pass
+ elif t=='wca_support_send':
+  item=r.post_data_json;data=item['request_key']
+  support.append(dict(id=data,team=item['g'],ward=item['w'],details=item['body'],contact=item['contact_info'],unread=True,history=[],created='2026-12-12T10:00:00Z',stage='new',result=''))
+  notify('wca_support_events')
+ elif t=='wca_support_list':data=support
+ elif t=='wca_support_act':
+  action=r.post_data_json
+  support[0].update(stage=action['action'],unread=False,result=action['note'])
+  support[0]['history'].append(dict(stage=action['action'],role='ward',at='2026-12-12T10:10:00Z',note=action['note']))
+  notify('wca_support_events')
  elif t=='wca_feed':data=feed
  elif t=='wca_groups':
   if r.method=='POST':
@@ -78,3 +88,38 @@ with sync_playwright() as p:
  assert len(groups)==1
  phone.locator('a[href="tel:0900000001"]').first.wait_for(timeout=2000)
  print('phone OK')
+ phone.locator('#tdp-citizen-phone').fill('Người gửi thử 0900000002')
+ phone.get_by_text('Gửi yêu cầu trực tiếp lên hệ thống',exact=True).click()
+ phone.get_by_text('Mã yêu cầu ·',exact=False).wait_for()
+ assert len(support)==1 and support[0]['team']=='tdp-st-01'
+ admin.get_by_text('1 chưa đọc',exact=True).wait_for()
+ admin.get_by_text('1 chưa đọc',exact=True).click()
+ admin.get_by_text('Tiếp nhận',exact=True).click()
+ admin.get_by_placeholder('Nhập kết quả hỗ trợ để hoàn thành').fill('Đã hỗ trợ thành công')
+ admin.get_by_role('button',name='Hoàn thành',exact=True).click()
+ admin.get_by_text('Đã hỗ trợ thành công',exact=False).wait_for()
+ admin.get_by_text('Thử với dữ liệu demo').click()
+ admin.get_by_text('Gửi thử tới tổ đã chọn').click()
+ admin.get_by_text('Có yêu cầu mẫu mới',exact=False).wait_for()
+ assert len(support)==1 and support[0]['stage']=='done'
+ print('support OK')
+ admin.get_by_label('Vai trò demo').select_option('leader')
+ admin.get_by_text('Tiếp nhận',exact=True).first.click()
+ admin.get_by_label('Vai trò demo').select_option('digital')
+ assert admin.locator('article').first.get_by_text('Đánh dấu đã đọc').is_visible()
+ admin.locator('article').first.locator('textarea').fill('Đã hỗ trợ mô phỏng')
+ admin.locator('article').first.get_by_role('button',name='Hoàn thành').click()
+ admin.get_by_label('Vai trò demo').select_option('ward')
+ admin.get_by_text('Đã hỗ trợ mô phỏng',exact=False).wait_for()
+ assert len(support)==1 and support[0]['result']=='Đã hỗ trợ thành công'
+ staff=page()
+ staff.route('**/rest/v1/wca_admins*',lambda r:r.fulfill(json=[],headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'}))
+ staff.route('**/rpc/wca_support_roles',lambda r:r.fulfill(json=[{'ward':'ward-sontra','team':'tdp-st-01','duty':'digital'}],headers={'access-control-allow-origin':'*','access-control-allow-headers':r.request.headers.get('access-control-request-headers','*')}))
+ staff.locator('[title="Đăng nhập cán bộ quản trị"]').click()
+ staff.locator('input[placeholder="Email quản trị"]').fill('staff@example.org')
+ staff.locator('input[type=password]').fill('test')
+ staff.locator('button[type=submit]').last.click()
+ staff.get_by_text('Theo dõi hỗ trợ tổ dân phố').wait_for()
+ assert not staff.get_by_text('Phân công nhận thông báo',exact=False).count()
+ assert not staff.get_by_text('Về quản trị',exact=True).count()
+ print('role switch, staff restrictions and demo verified')

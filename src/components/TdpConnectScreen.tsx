@@ -1,3 +1,4 @@
+import { SupportSend } from './SupportDesk';
 import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
@@ -245,12 +246,13 @@ export const TdpConnectScreen: React.FC = () => {
                 KẾT NỐI NHANH TỔ TRƯỞNG TDP &amp; TỔ CÔNG NGHỆ SỐ CỘNG ĐỒNG
               </h1>
               <p className="text-xs sm:text-sm text-amber-100">
-                UBND {selectedWard.name} · Nhắn Zalo, SMS hoặc gọi điện 1 chạm để được hỗ trợ tận nhà khi không tự làm được
+                UBND {selectedWard.name} · Gửi yêu cầu trực tiếp, nhắn Zalo, SMS hoặc gọi điện để được hỗ trợ tận nhà khi không tự làm được
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={()=>openAdminTab('support')} className="rounded-xl bg-white px-3 py-3 text-xs text-slate-900 font-bold">Cán bộ · Yêu cầu hỗ trợ</button>
             <button
               type="button"
               onClick={() => openAdminTab('groups')}
@@ -266,7 +268,7 @@ export const TdpConnectScreen: React.FC = () => {
                 isSpeaking
                   ? stopAudio()
                   : readText(
-                      `Nếu Bác không tự làm được giấy tờ hoặc đi lại khó khăn, Bác hãy chọn Tổ dân phố của mình rồi bấm nút màu xanh để nhắn Zalo, nhắn tin SMS hoặc gọi trực tiếp cho Tổ trưởng hoặc Tổ công nghệ số cộng đồng đến hỗ trợ tận nhà.`
+                      `Nếu Bác không tự làm được giấy tờ hoặc đi lại khó khăn, Bác hãy chọn Tổ dân phố của mình rồi nhập số điện thoại và bấm Gửi yêu cầu trực tiếp lên hệ thống. Bác cũng có thể nhắn Zalo, SMS hoặc gọi trực tiếp cho Tổ trưởng hoặc Tổ công nghệ số cộng đồng đến hỗ trợ tận nhà.`
                     )
               }
               className={`min-h-[44px] px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 cursor-pointer ${
@@ -364,7 +366,7 @@ export const TdpConnectScreen: React.FC = () => {
                 <div className="pb-3 border-b border-slate-100">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-base sm:text-lg font-bold text-slate-900">
-                      2. Chọn người hỗ trợ &amp; Gửi tin nhắn 1 chạm
+                      2. Gửi yêu cầu hoặc liên hệ riêng
                     </h2>
                     {selectedGroup.updatedAt && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
@@ -534,11 +536,14 @@ export const TdpConnectScreen: React.FC = () => {
                   </div>
                 )}
 
+                <SupportSend key={selectedGroup.id} group={selectedGroup} contact={citizenNameOrPhone}
+                  body={[supportType,chosenService?.name,missingSummary && 'Giấy tờ cần kiểm tra: '+missingSummary,citizenAddressOrNote.trim()].filter(Boolean).join('\n')}
+                  clear={()=>{setCitizenNameOrPhone('');setCitizenAddressOrNote('');setActionToast(null)}} />
                 {/* Composed Message Preview */}
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold uppercase text-slate-500">
-                      Nội dung tin nhắn tự động soạn sẵn cho Bác:
+                      Tin nhắn riêng cho Zalo hoặc SMS:
                     </span>
                     <button
                       type="button"
@@ -601,7 +606,7 @@ export const TdpConnectScreen: React.FC = () => {
         {currentWardTdpRequests.length > 0 && (
           <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-3">
             <h2 className="text-base sm:text-lg font-black text-slate-900">
-              Lịch sử yêu cầu hỗ trợ đã gửi tới Tổ dân phố ({currentWardTdpRequests.length})
+              Lịch sử gọi, Zalo và SMS trên máy này ({currentWardTdpRequests.length})
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {currentWardTdpRequests.slice(0, 6).map((req) => (

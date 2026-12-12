@@ -21,3 +21,11 @@ Kiểm tra đúng một UID được trả về. Quyền này áp dụng cho to�
 
 - Chạy tests/ward/database.mjs bằng Node trong môi trường có @electric-sql/pglite, từ thư mục gốc. Bài thử dùng PostgreSQL tạm và không kết nối dữ liệu thật.
 - Build với VITE_WCA_SUPABASE_URL=https://mock.supabase.co và VITE_WCA_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test. Chạy python3 tests/ward/browser.py với Playwright và Chromium. Có thể đặt CHROMIUM trỏ tới trình duyệt. Bài thử mô phỏng Auth, PostgREST, WebSocket và AI. Không phát hành bản build mô phỏng.
+
+## Hỗ trợ trực tiếp theo tổ dân phố
+
+Sau migration 202612120002_support, vào **Yêu cầu hỗ trợ TDP** bằng tài khoản quản trị. Chọn phường, mở **Phân công nhận thông báo**. Dùng email đã xác nhận trong Authentication. Gán đúng tổ trưởng và các cán bộ công nghệ số theo tổ. Vai trò cán bộ phường xem và xử lý toàn phường đã gán. Quản trị viên WCA2 có quyền toàn hệ thống. Gỡ phân công cũ trước khi thay tổ trưởng. Cán bộ mới đăng nhập qua **Cán bộ · Yêu cầu hỗ trợ**. Kiểm tra danh sách sau khi tài khoản hoặc địa bàn thay đổi.
+
+Khi chưa gán tài khoản, hệ thống vẫn tiếp nhận và quản trị viên thấy yêu cầu. Không tạo tài khoản từ số điện thoại trong danh bạ. Phân công cho phép xem cả yêu cầu trước đây của địa bàn tương ứng. Thông báo trong ứng dụng và thông báo trình duyệt yêu cầu trang còn mở và tài khoản đang đăng nhập. Mỗi người có trạng thái đã đọc riêng. Kênh Realtime chỉ báo thay đổi theo địa bàn. Máy khách tải lại danh sách có kiểm tra quyền ở máy chủ.
+
+Nút **Thử với dữ liệu demo** tạo ba tình huống mỗi tổ trong bộ nhớ. Dùng nút gửi thử, đổi vai trò và ghi nhận kết quả. Thoát demo để xóa dữ liệu mô phỏng. Để kiểm thử độc lập, chạy tests/ward/support.mjs trong môi trường PGlite như bài kiểm thử database.mjs.
