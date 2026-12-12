@@ -1,3 +1,4 @@
+import { db, saveGroup, useWardSync, type Ticket } from './wardSync';
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { 
   Ward, 
@@ -127,7 +128,9 @@ interface AppContextType {
   isAdminLoggedIn: boolean;
   isAdminLoginModalOpen: boolean;
   setIsAdminLoginModalOpen: (open: boolean) => void;
-  loginAdmin: (password: string) => boolean;
+  loginAdmin: (password: string, username:string) => Promise<boolean>;
+  publicTickets: Ticket[];
+  syncMessage: string;
   logoutAdmin: () => void;
   adminActiveTab: AdminTabType;
   setAdminActiveTab: (tab: AdminTabType) => void;
@@ -164,13 +167,13 @@ interface AppContextType {
   residentialGroups: ResidentialGroup[];
   tdpRequests: TdpSupportRequest[];
   civicReports: CivicIssueReport[];
-  addResidentialGroup: (group: ResidentialGroup) => void;
-  updateResidentialGroup: (group: ResidentialGroup) => void;
-  deleteResidentialGroup: (id: string) => void;
+  addResidentialGroup: (group: ResidentialGroup) => Promise<boolean>;
+  updateResidentialGroup: (group: ResidentialGroup) => Promise<boolean>;
+  deleteResidentialGroup: (id: string) => Promise<boolean>;
   addTdpRequest: (req: TdpSupportRequest) => void;
   updateTdpRequestStatus: (id: string, status: TdpSupportRequest['status']) => void;
   deleteTdpRequest: (id: string) => void;
-  addCivicReport: (report: CivicIssueReport) => void;
+  addCivicReport: (report: CivicIssueReport) => Promise<string>;
   updateCivicReportStatus: (id: string, status: CivicIssueStatus) => void;
   deleteCivicReport: (id: string) => void;
 
@@ -509,7 +512,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   });
 
-  const [residentialGroups, setResidentialGroups] = useState<ResidentialGroup[]>(() => {
+  const [localGroups, setResidentialGroups] = useState<ResidentialGroup[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.GROUPS);
       if (saved) {
@@ -545,7 +548,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   });
 
-  const [civicReports, setCivicReports] = useState<CivicIssueReport[]>(() => {
+  const [localReports, setCivicReports] = useState<CivicIssueReport[]>(() => {
+    if(db) return [];
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.CIVIC_REPORTS);
       if (saved) {
@@ -653,6 +657,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const [currentScreen, setCurrentScreenState] = useState<ScreenType>('standby');
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
+  const shared = useWardSync(selectedWardId,isAdminLoggedIn && currentScreen==='admin');
+  const residentialGroups = db ? shared.groups : localGroups;
+  const civicReports = db ? shared.reports : localReports;
+  useEffect(()=> {
+    const sub=db?.auth.onAuthStateChange(event=>{
+      if(event==='SIGNED_OUT') {
+        setIsAdminLoggedIn(false);
+        setCurrentScreenState(old=>old==='admin'?'citizen_home':old);
+      }
+    });
+    return ()=>sub?.data.subscription.unsubscribe();
+  },[]);
   const [isAdminLoginModalOpen, setIsAdminLoginModalOpen] = useState<boolean>(false);
   const [adminActiveTab, setAdminActiveTab] = useState<AdminTabType>('services');
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState<boolean>(false);
@@ -818,7 +834,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     [isAdminLoggedIn]
   );
 
-  const loginAdmin = (password: string): boolean => {
+  const loginAdmin = async (password: string, username:string) => {
+    if(db) {
+      const {data,error}=await db.auth.signInWithPassword({email:username.trim(),password});
+      if(error || !data.user) return false;
+      const admin=await db.from('wca_admins').select('uid').eq('uid',data.user.id).maybeSingle();
+      if(!admin.data){await db.auth.signOut();return false;}
+      setIsAdminLoggedIn(true);
+      setIsAdminLoginModalOpen(false);
+      setCurrentScreenState('admin');
+      return true;
+    }
     const validPasswords = ['admin', 'admin123', 'sontra2026', 'sontra@2026'];
     if (validPasswords.includes(password.trim())) {
       setIsAdminLoggedIn(true);
@@ -830,6 +856,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const logoutAdmin = () => {
+    void db?.auth.signOut({scope:'local'});
     setIsAdminLoggedIn(false);
     setCurrentScreenState('citizen_home');
   };
@@ -844,9 +871,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       localStorage.setItem(STORAGE_KEYS.SELECTED_WARD, selectedWardId);
       localStorage.setItem(STORAGE_KEYS.ACCESSIBILITY, JSON.stringify(accessibility));
       localStorage.setItem(STORAGE_KEYS.VISIT_PLAN, JSON.stringify(visitPlanIds));
-      localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(residentialGroups));
+      if (!db) localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(residentialGroups));
       localStorage.setItem(STORAGE_KEYS.TDP_REQUESTS, JSON.stringify(tdpRequests));
-      localStorage.setItem(STORAGE_KEYS.CIVIC_REPORTS, JSON.stringify(civicReports));
+      if (!db) localStorage.setItem(STORAGE_KEYS.CIVIC_REPORTS, JSON.stringify(civicReports));
       localStorage.setItem(STORAGE_KEYS.SOS_ALERTS, JSON.stringify(sosAlerts));
       localStorage.setItem(STORAGE_KEYS.URGENT_NOTIFICATIONS, JSON.stringify(urgentNotifications));
       localStorage.setItem(STORAGE_KEYS.READ_NOTIFICATIONS, JSON.stringify(readNotificationIds));
@@ -1052,7 +1079,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   // Neighborhood Groups, TDP Support Requests & Civic Reports CRUD
-  const addResidentialGroup = (group: ResidentialGroup) => {
+  const addResidentialGroup = async (group: ResidentialGroup) => {
     const normalized: ResidentialGroup = {
       ...group,
       isActive: group.isActive !== false,
@@ -1060,10 +1087,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       digitalTeamZaloPhone: group.digitalTeamZaloPhone || group.digitalTeamPhone,
       updatedAt: new Date().toISOString()
     };
+    if(db) {
+      const ok=await saveGroup(normalized.id,normalized);
+      if(ok) shared.reload();
+      return ok;
+    }
     setResidentialGroups(prev => [...prev, normalized]);
+    return true;
   };
 
-  const updateResidentialGroup = (group: ResidentialGroup) => {
+  const updateResidentialGroup = async (group: ResidentialGroup) => {
     const normalized: ResidentialGroup = {
       ...group,
       isActive: group.isActive !== false,
@@ -1071,11 +1104,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       digitalTeamZaloPhone: group.digitalTeamZaloPhone || group.digitalTeamPhone,
       updatedAt: new Date().toISOString()
     };
+    if(db) {
+      const ok=await saveGroup(normalized.id,normalized);
+      if(ok) shared.reload();
+      return ok;
+    }
     setResidentialGroups(prev => prev.map(g => g.id === normalized.id ? normalized : g));
+    return true;
   };
 
-  const deleteResidentialGroup = (id: string) => {
+  const deleteResidentialGroup = async (id: string) => {
+    if(db) {
+      const ok=await saveGroup(id,null);
+      if(ok) shared.reload();
+      return ok;
+    }
     setResidentialGroups(prev => prev.filter(g => g.id !== id));
+    return true;
   };
 
   const addTdpRequest = (req: TdpSupportRequest) => {
@@ -1135,7 +1180,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setTdpRequests(prev => prev.filter(r => r.id !== id));
   };
 
-  const addCivicReport = (report: CivicIssueReport) => {
+  const addCivicReport = async (report: CivicIssueReport) => {
+    if(db){
+      const {data,error}=await db.rpc('wca_submit',{report});
+      if(error || !data) throw new Error('Chưa xác nhận được phản ánh. Hãy kiểm tra kết nối hoặc giảm dung lượng ảnh và ghi âm.');
+      shared.reload();
+      return String(data);
+    }
     const now = report.createdAt || new Date().toISOString();
     const withLog: CivicIssueReport = {
       ...report,
@@ -1153,9 +1204,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           ]
     };
     setCivicReports(prev => [withLog, ...prev]);
+    return report.id;
   };
 
-  const updateCivicReportStatus = (id: string, status: CivicIssueStatus) => {
+  const updateCivicReportStatus = async (id: string, status: CivicIssueStatus) => {
+    if(db) {
+      const {error}=await db.from('wca_reports').update({status}).eq('id',id).select('id').single();
+      if(error) window.alert('Không thể cập nhật phản ánh. Vui lòng kiểm tra quyền và kết nối.');
+      shared.reload();
+      return;
+    }
     const now = new Date().toISOString();
     setCivicReports(prev =>
       prev.map(r => {
@@ -1188,7 +1246,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
   };
 
-  const deleteCivicReport = (id: string) => {
+  const deleteCivicReport = async (id: string) => {
+    if(db) {
+      const {error}=await db.from('wca_reports').delete().eq('id',id).select('id').single();
+      if(error) window.alert('Không thể cập nhật phản ánh. Vui lòng kiểm tra quyền và kết nối.');
+      shared.reload();
+      return;
+    }
     setCivicReports(prev => prev.filter(r => r.id !== id));
   };
 
@@ -1546,6 +1610,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isAdminLoggedIn,
         isAdminLoginModalOpen,
         setIsAdminLoginModalOpen,
+        publicTickets:shared.tickets,
+        syncMessage:shared.message,
         loginAdmin,
         logoutAdmin,
         adminActiveTab,

@@ -1,3 +1,4 @@
+import { db } from '../context/wardSync';
 import React, { useState } from 'react';
 import { Lock, X, ShieldAlert, ArrowRight, User } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -10,22 +11,22 @@ export const AdminLoginModal: React.FC = () => {
     selectedWard 
   } = useApp();
 
-  const [username, setUsername] = useState('admin');
+  const [username, setUsername] = useState(db?'':'admin');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (!isAdminLoginModalOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
-    const success = loginAdmin(password);
+    const success = await loginAdmin(password,username);
     if (success) {
       setPassword('');
       setErrorMessage(null);
     } else {
-      setErrorMessage('Mật khẩu quản trị chưa đúng. Vui lòng thử lại (Gợi ý: admin123)');
+      setErrorMessage('Vui lòng kiểm tra tài khoản, mật khẩu và quyền quản trị.');
     }
   };
 
@@ -93,7 +94,7 @@ export const AdminLoginModal: React.FC = () => {
                 onChange={e => setUsername(e.target.value)}
                 required
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 bg-slate-50 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#163a5f] focus:border-[#163a5f]"
-                placeholder="Tên đăng nhập"
+                placeholder={db?'Email quản trị':'Tên đăng nhập'}
               />
             </div>
           </div>
@@ -113,12 +114,12 @@ export const AdminLoginModal: React.FC = () => {
                 required
                 autoFocus
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 bg-slate-50 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#163a5f] focus:border-[#163a5f]"
-                placeholder="Nhập mật khẩu (Mặc định: admin123)"
+                placeholder="Nhập mật khẩu"
               />
             </div>
           </div>
 
-          {/* Quick Credential Hint */}
+          {!db && (
           <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-center justify-between">
             <span>Tài khoản: <strong>admin</strong></span>
             <span>·</span>
@@ -130,7 +131,7 @@ export const AdminLoginModal: React.FC = () => {
             >
               Điền nhanh
             </button>
-          </div>
+          </div>)}
 
           <div className="pt-2 flex items-center justify-end gap-2">
             <button

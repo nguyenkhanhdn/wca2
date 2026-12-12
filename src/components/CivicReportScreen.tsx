@@ -1,3 +1,4 @@
+import { db,statusNames } from '../context/wardSync';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Mic,
@@ -85,6 +86,7 @@ export const CivicReportScreen: React.FC = () => {
   const {
     selectedWard,
     currentWardGroups,
+    publicTickets,
     currentWardCivicReports,
     addCivicReport,
     setCurrentScreen,
@@ -434,7 +436,7 @@ export const CivicReportScreen: React.FC = () => {
     setIsRecording(false);
   };
 
-  const saveReportObject = (
+  const saveReportObject = async (
     data: {
       transcript: string;
       title: string;
@@ -477,7 +479,13 @@ export const CivicReportScreen: React.FC = () => {
       createdAt: new Date().toISOString()
     };
 
-    addCivicReport(newReport);
+    try {
+      newReport.id=await addCivicReport(newReport);
+    } catch {
+      setApiError('Chưa xác nhận được phản ánh. Bác hãy kiểm tra mạng, giảm dung lượng tệp và thử lại.');
+      return;
+    }
+    setFilterRoute('all');
     setSubmittedReport(newReport);
     setFocusedReportId(newReport.id);
     readText(data.spokenSummary);
@@ -547,7 +555,7 @@ export const CivicReportScreen: React.FC = () => {
 
       setTranscriptText(payload.transcript);
       try {
-        saveReportObject(payload, 'gemini');
+        await saveReportObject(payload, 'gemini');
       } catch {
         setApiError('Đã nhận kết quả AI nhưng gặp lỗi khi lưu hoặc đọc phản ánh. Bác hãy kiểm tra danh sách trước khi gửi lại.');
       }
@@ -558,7 +566,7 @@ export const CivicReportScreen: React.FC = () => {
     }
   };
 
-  const handleLocalFallbackSubmit = () => {
+  const handleLocalFallbackSubmit = async () => {
     const raw =
       transcriptText.trim() ||
       (audioDataUrl
@@ -572,13 +580,14 @@ export const CivicReportScreen: React.FC = () => {
     }
     setApiError(null);
     const classified = classifyCivicIssueLocally(raw, nearestGroup);
-    saveReportObject(
+    setIsSubmitting(true);
+    try { await saveReportObject(
       {
         transcript: raw,
         ...classified
       },
       'local'
-    );
+    ); } finally {setIsSubmitting(false);}
   };
 
   const handleResetComposer = () => {
@@ -596,6 +605,20 @@ export const CivicReportScreen: React.FC = () => {
     setLocationMode('current_gps');
     acquireCurrentGpsPosition(true);
   };
+
+  // Do not leave a sender's photos, GPS or recording on an unattended kiosk.
+  useEffect(()=>{
+    if(!db || !submittedReport) return;
+    let timer:ReturnType<typeof setTimeout>;
+    const reset=()=>{
+      clearTimeout(timer);
+      timer=setTimeout(()=>{setPreviewPhotoUrl(null);handleResetComposer();},120000);
+    };
+    reset();
+    window.addEventListener('pointerdown',reset);
+    window.addEventListener('keydown',reset);
+    return ()=>{clearTimeout(timer);window.removeEventListener('pointerdown',reset);window.removeEventListener('keydown',reset);};
+  },[submittedReport]);
 
   const handleCopyForZalo = (rep: CivicIssueReport) => {
     const text = `[PHẢN ÁNH KHU DÂN CƯ - ${selectedWard.name}]\nVấn đề: ${rep.title}\nNội dung: ${rep.transcript}\nVị trí: ${rep.locationLabel}${
@@ -888,7 +911,7 @@ export const CivicReportScreen: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={handleLocalFallbackSubmit}
+                  disabled={isSubmitting} onClick={handleLocalFallbackSubmit}
                   className="min-h-[48px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer"
                 >
                   Phân loại nhanh tại chỗ &amp; Gửi ngay
@@ -902,9 +925,10 @@ export const CivicReportScreen: React.FC = () => {
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <span className="text-xs font-black uppercase tracking-wider text-emerald-800 block">
-                      Đã ghi nhận &amp; Gắn ghim lên bản đồ số
+                    <span className="text-xs font-black break-all tracking-wider text-emerald-800 block">
+                      {db ? 'Đã tiếp nhận · Mã '+submittedReport.id : 'Đã lưu trên máy này'}
                     </span>
+                    {db && <p className="text-sm">Bác hãy ghi lại mã phản ánh. Chi tiết sẽ ẩn sau 2 phút không thao tác.</p>}
                     <h3 className="text-base sm:text-lg font-black text-slate-900">
                       {submittedReport.title}
                     </h3>
@@ -1173,6 +1197,18 @@ export const CivicReportScreen: React.FC = () => {
         </div>
 
         {/* Bottom Feed: Community Reports & Route Triage */}
+        {db ? (
+          <section className="rounded-3xl bg-white border border-slate-200 p-5">
+            <h2 className="text-base sm:text-lg font-bold">Bảng theo dõi phản ánh tại {selectedWard.name} ({publicTickets.length})</h2>
+            <p className="text-sm text-slate-600">Hiển thị tối đa 500 phản ánh mới nhất. Bác hãy giữ mã để theo dõi.</p>
+            <ul aria-live="polite" className="divide-y divide-slate-100">
+              {publicTickets.map(ticket=><li key={ticket.id} className="py-3 flex flex-wrap gap-2 justify-between">
+                <code className="text-sm break-all">{ticket.id}</code>
+                <strong className="text-sm text-gov-navy">{statusNames[ticket.status]}</strong>
+              </li>)}
+            </ul>
+          </section>
+        ) : (
         <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div>
@@ -1320,7 +1356,8 @@ export const CivicReportScreen: React.FC = () => {
               );
             })}
           </div>
-        </section>
+        </section> )}
+
       </div>
 
       {/* Fullscreen Photo Preview Modal */}

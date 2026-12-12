@@ -1,3 +1,5 @@
+import {db} from '../context/wardSync';
+import {INITIAL_RESIDENTIAL_GROUPS} from '../data/residentialData';
 import React, { useState, useMemo } from 'react';
 import {
   Users,
@@ -23,9 +25,9 @@ interface ResidentialGroupManagerProps {
   wards: Ward[];
   currentWardGroups: ResidentialGroup[];
   allGroups: ResidentialGroup[];
-  onAddGroup: (group: ResidentialGroup) => void;
-  onUpdateGroup: (group: ResidentialGroup) => void;
-  onDeleteGroup: (id: string) => void;
+  onAddGroup: (group: ResidentialGroup) => Promise<boolean>;
+  onUpdateGroup: (group: ResidentialGroup) => Promise<boolean>;
+  onDeleteGroup: (id: string) => Promise<boolean>;
 }
 
 export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = ({
@@ -37,6 +39,14 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
   onUpdateGroup,
   onDeleteGroup
 }) => {
+  const legacy=useMemo<ResidentialGroup[]>(()=>{
+    if(!db) return [];
+    try {
+      const rows=JSON.parse(localStorage.getItem('dvc_sontra_tdp_groups_v1')||'[]');
+      return Array.isArray(rows)?rows.filter(g=>g?.leaderPhone && INITIAL_RESIDENTIAL_GROUPS.some(
+        initial=>initial.id===g.id && initial.leaderPhone!==g.leaderPhone)):[];
+    } catch {return [];}
+  },[]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [editingGroup, setEditingGroup] = useState<ResidentialGroup | null>(null);
@@ -114,22 +124,22 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
     setIsModalOpen(true);
   };
 
-  const handleSave = (savedGroup: ResidentialGroup) => {
+  const handleSave = async (savedGroup: ResidentialGroup) => {
     const exists = allGroups.some((g) => g.id === savedGroup.id);
     if (exists) {
-      onUpdateGroup(savedGroup);
+      if (!await onUpdateGroup(savedGroup)) return;
       showToast(`Đã cập nhật thông tin Tổ trưởng & Tổ CNSCĐ cho "${savedGroup.name}".`);
     } else {
-      onAddGroup(savedGroup);
+      if (!await onAddGroup(savedGroup)) return;
       showToast(`Đã thêm mới "${savedGroup.name}" vào danh bạ ${selectedWard.name}.`);
     }
     setIsModalOpen(false);
     setEditingGroup(null);
   };
 
-  const handleToggleActive = (group: ResidentialGroup) => {
+  const handleToggleActive = async (group: ResidentialGroup) => {
     const nextActive = group.isActive === false;
-    onUpdateGroup({ ...group, isActive: nextActive });
+    if (!await onUpdateGroup({ ...group, isActive: nextActive })) return;
     showToast(
       nextActive
         ? `Đã kích hoạt lại "${group.name}" trên màn hình công dân.`
@@ -332,6 +342,7 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
             const hasSeparateLeaderZalo =
               group.leaderZaloPhone &&
               group.leaderZaloPhone.replace(/\D/g, '') !== group.leaderPhone.replace(/\D/g, '');
+            const prior=legacy.find(g=>g.id===group.id && g.leaderPhone!==group.leaderPhone);
             const digitalZalo = group.digitalTeamZaloPhone || group.digitalTeamPhone;
             const hasSeparateDigitalZalo =
               digitalZalo.replace(/\D/g, '') !== group.digitalTeamPhone.replace(/\D/g, '');
@@ -343,6 +354,11 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
                   isGroupActive ? 'border-slate-200' : 'border-amber-300 bg-amber-50/20'
                 }`}
               >
+                {prior && <button type="button" className="text-sm text-amber-900 bg-amber-50 p-2 rounded-lg"
+                  onClick={()=>{setEditingGroup({...group,leaderPhone:prior.leaderPhone,
+                    leaderZaloPhone:prior.leaderZaloPhone||prior.leaderPhone});setIsModalOpen(true);}}>
+                  Kiểm tra số từng lưu trên máy này · {prior.leaderPhone}
+                </button>}
                 {/* Card Header */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="space-y-1">
@@ -391,8 +407,8 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          onClick={() => {
-                            onDeleteGroup(group.id);
+                          onClick={async () => {
+                            if (!await onDeleteGroup(group.id)) return;
                             setConfirmDeleteId(null);
                             showToast(`Đã xóa "${group.name}".`);
                           }}

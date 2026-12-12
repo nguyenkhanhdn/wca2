@@ -1,3 +1,4 @@
+import {db} from '../context/wardSync';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   Trash2,
@@ -47,6 +48,13 @@ export const AdminLogsTablesPanel: React.FC = () => {
     deleteTdpRequest
   } = useApp();
 
+  const [media,setMedia]=useState<{id:string;audioDataUrl?:string;photoDataUrls?:string[]} | null>(null);
+  const loadMedia=async (id:string)=>{
+    if(!db) return;
+    const {data,error}=await db.from('wca_reports').select('payload').eq('id',id).single();
+    if(error) return window.alert('Không tải được tệp đính kèm.');
+    setMedia({id,audioDataUrl:data.payload.audioDataUrl,photoDataUrls:data.payload.photoDataUrls});
+  };
   // Table 1 state: Civic Reports
   const [hideDoneReports, setHideDoneReports] = useState<boolean>(true);
   const [reportSearch, setReportSearch] = useState<string>('');
@@ -61,13 +69,15 @@ export const AdminLogsTablesPanel: React.FC = () => {
   const [expandedTdpLogsId, setExpandedTdpLogsId] = useState<string | null>(null);
 
   useEffect(() => {
+    setMedia(null);
+    setLightboxImage(null);
     setReportPage(1);
     setTdpPage(1);
   }, [selectedWard.id]);
 
   useEffect(() => {
     setReportPage(1);
-  }, [hideDoneReports, reportSearch]);
+  }, [hideDoneReports, reportSearch, currentWardCivicReports[0]?.id]);
 
   useEffect(() => {
     setTdpPage(1);
@@ -81,7 +91,7 @@ export const AdminLogsTablesPanel: React.FC = () => {
         if (hideDoneReports && rep.status === 'da_hoan_thanh') return false;
         if (!q) return true;
         return (
-          rep.title.toLowerCase().includes(q) ||
+          rep.id.includes(q) || rep.title.toLowerCase().includes(q) ||
           rep.transcript.toLowerCase().includes(q) ||
           rep.locationLabel.toLowerCase().includes(q) ||
           (rep.groupName || '').toLowerCase().includes(q)
@@ -190,7 +200,8 @@ export const AdminLogsTablesPanel: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                pagedReports.map((rep) => {
+                pagedReports.map((row) => {
+                  const rep=media?.id===row.id ? {...row,...media} : row;
                   const logs =
                     rep.statusLogs && rep.statusLogs.length > 0
                       ? rep.statusLogs
@@ -267,6 +278,8 @@ export const AdminLogsTablesPanel: React.FC = () => {
 
                       <td className="py-3 px-3.5 max-w-md space-y-1.5">
                         <div className="font-black text-slate-950">{rep.title}</div>
+                        <code className="text-xs break-all">{rep.id}</code>
+                        {rep.hasMedia && media?.id!==rep.id && <button type="button" className="block text-sky-800 underline" onClick={()=>loadMedia(rep.id)}>Xem ảnh và ghi âm</button>}
                         <p className="text-slate-700 leading-relaxed">{rep.transcript}</p>
                         {rep.suggestedAction && (
                           <p className="text-[11px] text-emerald-900 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200">

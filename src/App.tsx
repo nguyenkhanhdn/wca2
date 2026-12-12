@@ -28,6 +28,7 @@ import { Lock, ShieldCheck } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const {
+    syncMessage,
     currentScreen,
     setCurrentScreen,
     isAdminLoggedIn,
@@ -87,6 +88,8 @@ const AppContent: React.FC = () => {
         {/* Urgent TDP/Ward Notifications (Banner on inner pages, live toast & drawer across citizen screens) */}
         <UrgentNotificationCenter />
 
+        {syncMessage && ['admin','tdp_connect','civic_report'].includes(currentScreen) &&
+          <div role="status" className="bg-amber-50 text-amber-950 text-sm text-center p-2">{syncMessage}</div>}
         {/* Screen Router */}
         <main className="flex-1 min-w-0">
           {currentScreen === 'standby' && <StandbyScreen />}

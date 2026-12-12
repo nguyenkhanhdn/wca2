@@ -165,6 +165,7 @@ export type CivicIssueStatus =
 export type CivicIssueLocationMode = 'current_gps' | 'address_lookup' | 'map_pin';
 
 export interface CivicIssueReport {
+  hasMedia?: boolean;
   id: string;
   wardId: string;
   groupId?: string;
