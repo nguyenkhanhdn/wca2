@@ -246,7 +246,7 @@ export const AdminPanel: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#f4f6f9] pb-20">
+    <div className="admin-panel min-h-screen w-full max-w-full overflow-x-clip bg-[#f4f6f9] pb-20">
       
       {/* Top Header (Xanh hải quân hành chính #152c44 kết hợp nhấn vàng gold) */}
       <div className="bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#152c44] text-white border-b-2 border-[#ca8a04] shadow-sm">

@@ -215,10 +215,10 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs">
         <div>
           <h2 className="text-base sm:text-lg font-black text-slate-900">
-            Quản lý thông tin Tổ trưởng TDP &amp; Tổ Công nghệ số cộng đồng · {selectedWard.name}
+            Tổ dân phố và Tổ công nghệ số cộng đồng
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Cập nhật họ tên, SĐT gọi/SMS, số Zalo, thành viên Tổ Công nghệ số, lịch trực và ghim Nhà văn hóa trên bản đồ số
+            Quản lý liên hệ tổ trưởng, thành viên, lịch trực và vị trí nhà văn hóa.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -228,7 +228,7 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-300 cursor-pointer transition-colors"
           >
             <Download className="w-4 h-4 text-emerald-700" />
-            <span>Xuất danh bạ Excel (.CSV)</span>
+            <span>Xuất danh bạ CSV</span>
           </button>
           <button
             type="button"
@@ -236,7 +236,7 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs shadow-xs cursor-pointer transition-colors"
           >
             <Plus className="w-4 h-4" />
-            <span>Thêm Tổ dân phố / Tổ CNSCĐ</span>
+            <span>Thêm tổ dân phố</span>
           </button>
         </div>
       </div>
@@ -244,32 +244,32 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
       {/* KPI Summary Bar */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-white rounded-2xl p-3.5 border border-slate-200">
-          <span className="text-[11px] font-bold text-slate-500 uppercase block">
-            Tổng Tổ dân phố / Khối phố
+          <span className="text-xs font-medium text-slate-600 block">
+            Tổng số tổ
           </span>
           <span className="text-xl font-black text-slate-900 mt-0.5 block">
             {currentWardGroups.length} tổ
           </span>
         </div>
-        <div className="bg-white rounded-2xl p-3.5 border border-emerald-200">
-          <span className="text-[11px] font-bold text-emerald-700 uppercase block">
-            Đang sẵn sàng hỗ trợ
+        <div className="bg-white rounded-2xl p-3.5 border border-slate-200">
+          <span className="text-xs font-medium text-slate-600 block">
+            Sẵn sàng hỗ trợ
           </span>
           <span className="text-xl font-black text-emerald-800 mt-0.5 block">
             {activeCount} / {currentWardGroups.length} tổ
           </span>
         </div>
-        <div className="bg-white rounded-2xl p-3.5 border border-sky-200">
-          <span className="text-[11px] font-bold text-sky-700 uppercase block">
-            Nhân lực Tổ Công nghệ số
+        <div className="bg-white rounded-2xl p-3.5 border border-slate-200">
+          <span className="text-xs font-medium text-slate-600 block">
+            Tổ công nghệ số
           </span>
           <span className="text-xl font-black text-sky-900 mt-0.5 block">
             {totalDigitalStaff} thành viên
           </span>
         </div>
-        <div className="bg-white rounded-2xl p-3.5 border border-amber-200">
-          <span className="text-[11px] font-bold text-amber-800 uppercase block">
-            Đã rà soát xác minh
+        <div className="bg-white rounded-2xl p-3.5 border border-slate-200">
+          <span className="text-xs font-medium text-slate-600 block">
+            Đã xác minh
           </span>
           <span className="text-xl font-black text-amber-900 mt-0.5 block">
             {verifiedCount} / {currentWardGroups.length} tổ
@@ -285,7 +285,7 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm theo tên Tổ, khu vực, họ tên Tổ trưởng, Tổ CNSCĐ hoặc số điện thoại..."
+            placeholder="Tìm tổ, khu vực, cán bộ hoặc số điện thoại"
             className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-600"
           />
         </div>
@@ -350,7 +350,7 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
             return (
               <div
                 key={group.id}
-                className={`bg-white rounded-3xl p-5 border shadow-xs space-y-3 transition-all ${
+                className={`bg-white rounded-2xl p-4 border shadow-xs space-y-3 transition-all ${
                   isGroupActive ? 'border-slate-200' : 'border-amber-300 bg-amber-50/20'
                 }`}
               >
@@ -360,12 +360,12 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
                   Kiểm tra số từng lưu trên máy này · {prior.leaderPhone}
                 </button>}
                 {/* Card Header */}
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-col sm:flex-row items-start justify-between gap-2">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base font-black text-slate-900">{group.name}</h3>
                       <span
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                        className={`px-2 py-0.5 rounded-md text-[11px] font-medium ${
                           isGroupActive
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-amber-200 text-amber-950'
