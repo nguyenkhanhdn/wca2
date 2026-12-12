@@ -100,7 +100,7 @@ export const StandbyScreen: React.FC = () => {
             </div>
 
             <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl lg:text-[26px] font-black text-white tracking-tight uppercase leading-tight">
+              <h1 className="text-lg sm:text-xl lg:text-[1.375rem] font-extrabold text-white tracking-tight uppercase leading-tight">
                 TRUNG TÂM PHỤC VỤ HÀNH CHÍNH CÔNG
               </h1>
               <p className="text-xs sm:text-sm text-amber-100 mt-1 flex flex-wrap items-center justify-center md:justify-start gap-x-2 gap-y-0.5 leading-snug">
@@ -138,7 +138,7 @@ export const StandbyScreen: React.FC = () => {
       <main className="relative z-10 max-w-6xl mx-auto w-full px-4 sm:px-6 py-2.5 sm:py-3.5 flex-1 flex flex-col justify-center gap-3 sm:gap-4">
         {/* Compact Senior-Friendly Welcome Prompt */}
         <section className="text-center space-y-0.5 max-w-4xl mx-auto">
-          <h2 className="text-xl sm:text-2xl lg:text-[26px] font-black text-slate-950 tracking-tight leading-tight">
+          <h2 className="text-lg sm:text-xl lg:text-[1.375rem] font-bold text-slate-950 tracking-tight leading-tight">
             Kính chào Bác! Bác muốn làm gì hôm nay?
           </h2>
           <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-snug">
@@ -165,7 +165,7 @@ export const StandbyScreen: React.FC = () => {
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-200 block">
                   1 chạm · Nói tự nhiên tiếng địa phương
                 </span>
-                <span className="text-base sm:text-xl font-black tracking-tight block leading-tight">
+                <span className="text-base sm:text-lg font-bold tracking-tight block leading-tight">
                   HỎI TRỢ LÝ BẰNG GIỌNG NÓI
                 </span>
                 <span className="text-xs text-amber-50/95 block leading-snug">
@@ -193,7 +193,7 @@ export const StandbyScreen: React.FC = () => {
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 block">
                   1 chạm · Tránh đi lại nhiều lần
                 </span>
-                <span className="text-base sm:text-xl font-black tracking-tight block leading-tight text-slate-950">
+                <span className="text-base sm:text-lg font-bold tracking-tight block leading-tight text-slate-950">
                   KIỂM TRA GIẤY TỜ &amp; IN PHIẾU CHỮ TO
                 </span>
                 <span className="text-xs text-slate-700 block leading-snug">
@@ -221,7 +221,7 @@ export const StandbyScreen: React.FC = () => {
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0068ff] block">
                   1 chạm · Kết nối Zalo / SMS / Gọi ngay
                 </span>
-                <span className="text-base sm:text-xl font-black tracking-tight block leading-tight text-slate-950">
+                <span className="text-base sm:text-lg font-bold tracking-tight block leading-tight text-slate-950">
                   GỌI TỔ TRƯỞNG TDP &amp; TỔ CÔNG NGHỆ SỐ
                 </span>
                 <span className="text-xs text-slate-700 block leading-snug">
@@ -249,7 +249,7 @@ export const StandbyScreen: React.FC = () => {
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-200 block">
                   1 chạm · AI chép lời &amp; gắn bản đồ số
                 </span>
-                <span className="text-base sm:text-xl font-black tracking-tight block leading-tight">
+                <span className="text-base sm:text-lg font-bold tracking-tight block leading-tight">
                   GHI ÂM PHẢN ÁNH KHU DÂN CƯ
                 </span>
                 <span className="text-xs text-amber-50 block leading-snug">

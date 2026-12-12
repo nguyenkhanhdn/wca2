@@ -139,7 +139,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
               <Mic className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-bold tracking-tight">Tìm kiếm bằng giọng nói</h2>
+              <h2 className="text-lg font-bold tracking-tight">Tìm kiếm bằng giọng nói</h2>
               <p className="text-xs text-amber-100">Bác hãy nói thủ tục cần làm, hệ thống sẽ gợi ý ngay</p>
             </div>
           </div>

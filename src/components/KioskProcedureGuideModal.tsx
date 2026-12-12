@@ -331,7 +331,7 @@ export const KioskProcedureGuideModal: React.FC<KioskProcedureGuideModalProps> =
                     </span>
                   </div>
 
-                  <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                     {currentService.name}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">

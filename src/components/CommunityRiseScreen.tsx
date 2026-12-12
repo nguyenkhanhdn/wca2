@@ -160,7 +160,7 @@ export const CommunityRiseScreen: React.FC = () => {
               <span>Màn hình chờ</span>
             </button>
             <div>
-              <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
                 <HeartHandshake className="w-6 h-6 text-amber-300 shrink-0" />
                 <span>CHUNG TAY VƯƠN LÊN · KẾT NỐI CỘNG ĐỒNG</span>
               </h1>
@@ -212,7 +212,7 @@ export const CommunityRiseScreen: React.FC = () => {
             <span className="text-xs font-extrabold uppercase tracking-wider text-[#163a5f] block">
               Kết nối cộng đồng 1 chạm
             </span>
-            <h2 className="text-lg sm:text-xl font-black text-slate-950">
+            <h2 className="text-base sm:text-lg font-bold text-slate-950">
               Bác hoặc gia đình muốn tham gia nội dung nào?
             </h2>
           </div>

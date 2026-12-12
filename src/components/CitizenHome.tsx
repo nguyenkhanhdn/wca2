@@ -160,7 +160,7 @@ export const CitizenHome: React.FC = () => {
                 <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />
                 Cổng Dịch vụ công Quốc gia · Bộ phận Một cửa
               </span>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight">
+              <h1 className="text-xl sm:text-2xl lg:text-[1.625rem] font-extrabold text-white tracking-tight">
                 {dialectConfig.heroTitle}
               </h1>
               <p className="text-amber-100 text-sm sm:text-base mt-1">
@@ -457,7 +457,7 @@ export const CitizenHome: React.FC = () => {
         <section>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 px-1">
             <div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                 Danh sách thủ tục hành chính ({filteredServices.length})
               </h2>
               <p className="text-xs text-slate-500">

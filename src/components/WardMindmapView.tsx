@@ -212,7 +212,7 @@ export const WardMindmapView: React.FC = () => {
                     <span className="text-xs font-bold text-[#163a5f] uppercase tracking-wider block">
                       Danh sách dịch vụ công tiếp nhận tại:
                     </span>
-                    <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5">
+                    <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight mt-0.5">
                       {activeCounter.code} · {activeCounter.name}
                     </h2>
                     <p className="text-xs text-slate-500 mt-1">
@@ -293,7 +293,7 @@ export const WardMindmapView: React.FC = () => {
               <span className="text-xs font-bold uppercase tracking-widest text-blue-700 bg-blue-100 px-3 py-1 rounded-full">
                 Mặt Bằng Thực Tế Hội Trường
               </span>
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight mt-2">
+              <h2 className="text-xl font-bold text-slate-900 tracking-tight mt-2">
                 Sơ đồ vị trí các Ô làm việc tại UBND {selectedWard.name}
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
@@ -386,7 +386,7 @@ export const WardMindmapView: React.FC = () => {
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
                 Tệp sơ đồ gốc đính kèm
               </span>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-2">
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight mt-2">
                 Sơ đồ chuyên viên Trung tâm Phục vụ hành chính công phường Sơn Trà
               </h2>
               <p className="text-xs text-slate-500 mt-1">

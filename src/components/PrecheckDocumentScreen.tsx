@@ -172,7 +172,7 @@ export const PrecheckDocumentScreen: React.FC = () => {
               <span>Màn hình chờ</span>
             </button>
             <div>
-              <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white">
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
                 KIỂM TRA TRƯỚC GIẤY TỜ &amp; IN PHIẾU CHỮ TO
               </h1>
               <p className="text-xs sm:text-sm text-amber-100">
@@ -274,7 +274,7 @@ export const PrecheckDocumentScreen: React.FC = () => {
                 <span className="text-xs font-extrabold uppercase tracking-wider text-[#163a5f] block">
                   2. Chạm đánh dấu từng giấy tờ Bác đã có
                 </span>
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
                   {selectedService.name}
                 </h2>
                 <p className="text-sm text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">

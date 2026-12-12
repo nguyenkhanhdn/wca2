@@ -730,7 +730,7 @@ export const AdminCommunityManager: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <h3 className="text-lg sm:text-xl font-black text-slate-950 flex items-center gap-2">
+                      <h3 className="text-base sm:text-lg font-bold text-slate-950 flex items-center gap-2">
                         <Home className="w-5 h-5 text-[#163a5f] shrink-0" />
                         <span>{selectedHousehold.headOfHousehold}</span>
                       </h3>

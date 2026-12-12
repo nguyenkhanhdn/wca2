@@ -761,7 +761,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
                 <Check className="w-10 h-10" />
               </div>
-              <h3 className="text-2xl font-black text-slate-900">
+              <h3 className="text-xl font-bold text-slate-900">
                 Cảm ơn Bác đã sử dụng dịch vụ!
               </h3>
               <p className="text-base sm:text-lg text-slate-700 leading-relaxed">
@@ -779,7 +779,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                   {/* 1-Tap Voice Hero & Friendly Greeting Banner */}
                   <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
                     <div className="space-y-1.5 flex-1">
-                      <h3 className="text-lg sm:text-2xl font-black text-slate-900">
+                      <h3 className="text-lg sm:text-xl font-bold text-slate-900">
                         Kính chào Bác! Bác bấm 1 chạm để nói điều mình cần ạ
                       </h3>
                       <p className={`text-slate-700 leading-snug ${textSizeClass}`}>
@@ -918,7 +918,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                                 : 'Truy vấn từ dữ liệu hệ thống'}
                             </span>
                             {turn.matchedService && (
-                              <h3 className="text-lg sm:text-xl font-black text-slate-900">
+                              <h3 className="text-base sm:text-lg font-bold text-slate-900">
                                 {turn.matchedService.name}
                               </h3>
                             )}

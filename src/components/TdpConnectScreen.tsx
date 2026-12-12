@@ -241,7 +241,7 @@ export const TdpConnectScreen: React.FC = () => {
               <span>Màn hình chờ</span>
             </button>
             <div>
-              <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white">
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
                 KẾT NỐI NHANH TỔ TRƯỞNG TDP &amp; TỔ CÔNG NGHỆ SỐ CỘNG ĐỒNG
               </h1>
               <p className="text-xs sm:text-sm text-amber-100">
@@ -286,7 +286,7 @@ export const TdpConnectScreen: React.FC = () => {
           <section className="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <div>
-                <h2 className="text-lg sm:text-xl font-black text-slate-900">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900">
                   1. Chọn Tổ dân phố / Khối phố nơi Bác ở
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600">
@@ -363,7 +363,7 @@ export const TdpConnectScreen: React.FC = () => {
               <>
                 <div className="pb-3 border-b border-slate-100">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-lg sm:text-xl font-black text-slate-900">
+                    <h2 className="text-base sm:text-lg font-bold text-slate-900">
                       2. Chọn người hỗ trợ &amp; Gửi tin nhắn 1 chạm
                     </h2>
                     {selectedGroup.updatedAt && (

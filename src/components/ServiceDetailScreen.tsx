@@ -332,7 +332,7 @@ export const ServiceDetailScreen: React.FC = () => {
             )}
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-snug">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight leading-snug">
             {selectedService.name}
           </h1>
 
@@ -910,7 +910,7 @@ export const ServiceDetailScreen: React.FC = () => {
                 </div>
 
                 <div>
-                  <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                     Nộp hồ sơ trực tuyến qua Cổng Dịch vụ công Quốc gia
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed mt-1">

@@ -378,7 +378,7 @@ export const EmergencySosScreen: React.FC = () => {
               <span>Màn hình chờ</span>
             </button>
             <div>
-              <h1 className="text-lg sm:text-2xl font-black tracking-tight flex items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
                 <Siren className="w-6 h-6 text-amber-300 shrink-0" />
                 <span>SOS KHẨN CẤP &amp; THEO DÕI CỨU HỘ 24/7</span>
               </h1>
@@ -468,7 +468,7 @@ export const EmergencySosScreen: React.FC = () => {
                         <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300 block">
                           Đếm ngược an toàn · Chống bấm nhầm
                         </span>
-                        <h2 className="text-xl sm:text-2xl font-black text-white">
+                        <h2 className="text-lg sm:text-xl font-bold text-white">
                           Sắp gửi SOS: {SOS_INCIDENT_META[pendingIncident].shortLabel}
                         </h2>
                         <p className="text-xs sm:text-sm text-amber-100">
@@ -510,7 +510,7 @@ export const EmergencySosScreen: React.FC = () => {
                         <span className="text-xs font-black uppercase tracking-wider text-emerald-800 block">
                           Đã phát tín hiệu SOS thành công
                         </span>
-                        <h2 className="text-xl font-black text-slate-950">
+                        <h2 className="text-lg font-bold text-slate-950">
                           Mã tra cứu của Bác:{' '}
                           <span className="font-mono text-[#b91c1c] bg-white px-2.5 py-0.5 rounded-lg border border-emerald-300">
                             {justSentAlert.trackingCode}
@@ -641,7 +641,7 @@ export const EmergencySosScreen: React.FC = () => {
                   <span className="text-xs font-extrabold uppercase tracking-wider text-[#b91c1c] block">
                     Chạm chọn bằng hình ảnh · Có 5 giây hủy nếu bấm nhầm
                   </span>
-                  <h2 className="text-lg sm:text-xl font-black text-slate-950">
+                  <h2 className="text-base sm:text-lg font-bold text-slate-950">
                     Bấm vào loại sự cố khẩn cấp đang gặp phải
                   </h2>
                 </div>
@@ -684,7 +684,7 @@ export const EmergencySosScreen: React.FC = () => {
             /* TRACK SOS BY CODE VIEW */
             <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-5">
               <div className="space-y-3">
-                <h2 className="text-lg sm:text-xl font-black text-slate-950 flex items-center gap-2">
+                <h2 className="text-base sm:text-lg font-bold text-slate-950 flex items-center gap-2">
                   <Search className="w-5 h-5 text-[#b91c1c]" />
                   <span>Tra cứu tiến trình SOS &amp; Đội cứu hộ đang đến</span>
                 </h2>

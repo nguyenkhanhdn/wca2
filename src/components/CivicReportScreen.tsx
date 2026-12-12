@@ -637,7 +637,7 @@ export const CivicReportScreen: React.FC = () => {
               <span>Màn hình chờ</span>
             </button>
             <div>
-              <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white">
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
                 PHẢN ÁNH KHU DÂN CƯ · ẢNH CHỤP &amp; BẢN ĐỒ SỐ
               </h1>
               <p className="text-xs sm:text-sm text-amber-100">
@@ -672,7 +672,7 @@ export const CivicReportScreen: React.FC = () => {
           <section className="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-5">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <div>
-                <h2 className="text-lg sm:text-xl font-black text-slate-900">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900">
                   Bước 1: Ghi âm / Mô tả &amp; Tải ảnh hiện trường
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
@@ -980,7 +980,7 @@ export const CivicReportScreen: React.FC = () => {
           <section className="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
             <div className="pb-3 border-b border-slate-100 space-y-3">
               <div>
-                <h2 className="text-lg sm:text-xl font-black text-slate-900">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900">
                   Bước 2: Xác định vị trí phản ánh trên Bản đồ số {selectedWard.name}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
@@ -1176,7 +1176,7 @@ export const CivicReportScreen: React.FC = () => {
         <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div>
-              <h2 className="text-lg sm:text-xl font-black text-slate-900">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">
                 Bảng theo dõi phản ánh tại {selectedWard.name} ({visibleReports.length})
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">

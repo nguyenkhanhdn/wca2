@@ -271,7 +271,7 @@ export const AdminPanel: React.FC = () => {
                   {selectedWard.name} ({selectedWard.city})
                 </span>
               </div>
-              <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight truncate">
+              <h1 className="text-lg sm:text-xl font-extrabold text-white tracking-tight truncate">
                 Quản lý Danh mục Phường, Sơ đồ Ô &amp; Dịch vụ công
               </h1>
             </div>
