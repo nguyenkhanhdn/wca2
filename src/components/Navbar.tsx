@@ -132,11 +132,11 @@ export const Navbar: React.FC = () => {
                 setIsWardDropdownOpen(!isWardDropdownOpen);
                 setIsMobileMenuOpen(false);
               }}
-              className="flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors border border-slate-200 cursor-pointer max-w-[140px]"
+              className="flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors border border-slate-200 cursor-pointer max-w-[min(140px,100%)] max-sm:px-1"
               title="Đổi Phường/Xã"
             >
-              <MapPin className="w-3 h-3 text-[#163a5f] shrink-0" />
-              <span className="truncate">{currentWard.name}</span>
+              <MapPin className="hidden sm:block w-3 h-3 text-[#163a5f] shrink-0" />
+              <span className="truncate"><span className="sm:hidden">{currentWard.name.replace(/^(Phường|Xã) +/, "")}</span><span className="hidden sm:inline">{currentWard.name}</span></span>
               <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
             </button>
 

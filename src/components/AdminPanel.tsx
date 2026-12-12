@@ -73,8 +73,6 @@ export const AdminPanel: React.FC = () => {
     currentWardTdpRequests,
     currentWardCivicReports,
     currentWardSosAlerts,
-    currentWardHouseholds,
-    currentWardCommunitySubmissions,
     residentialGroups,
     addResidentialGroup,
     updateResidentialGroup,
@@ -251,7 +249,7 @@ export const AdminPanel: React.FC = () => {
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#f4f6f9] pb-20">
       
       {/* Top Header (Xanh hải quân hành chính #152c44 kết hợp nhấn vàng gold) */}
-      <div className="bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#152c44] text-white border-b-4 border-[#ca8a04] sticky top-12 z-30 shadow-md">
+      <div className="bg-gradient-to-r from-[#152c44] via-[#1c3d5e] to-[#152c44] text-white border-b-2 border-[#ca8a04] shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           
           <div className="flex items-center gap-3 min-w-0">
@@ -263,16 +261,8 @@ export const AdminPanel: React.FC = () => {
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                  Hệ Thống Quản Trị CMS Cổng DVC
-                </span>
-                <span className="text-xs text-amber-100">
-                  {selectedWard.name} ({selectedWard.city})
-                </span>
-              </div>
-              <h1 className="text-lg sm:text-xl font-extrabold text-white tracking-tight truncate">
-                Quản lý Danh mục Phường, Sơ đồ Ô &amp; Dịch vụ công
+              <h1 className="text-base font-semibold text-white">
+                Quản trị · {selectedWard.name}
               </h1>
             </div>
           </div>
@@ -300,106 +290,102 @@ export const AdminPanel: React.FC = () => {
         </div>
 
         {/* Tab Navigation (Wrapped cleanly across available width — no horizontal scrollbar) */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap gap-1.5 border-t border-slate-800/80 pt-2">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap gap-1 border-t border-slate-800/80 pt-2">
           <button
             onClick={() => setActiveTab('services')}
-            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'services'
                 ? 'bg-slate-100 text-slate-900'
                 : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
-            <FileText className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-            <span>Dịch vụ công ({currentWardServices.length})</span>
+            <FileText className="w-3.5 h-3.5 opacity-80 shrink-0" />
+            <span>Dịch vụ công</span>
           </button>
 
           <button
             onClick={() => setActiveTab('counters')}
-            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'counters'
                 ? 'bg-slate-100 text-slate-900'
                 : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
             <Layers className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-            <span>Sơ đồ Ô &amp; Cán bộ ({currentWardCounters.length})</span>
+            <span>Quầy &amp; cán bộ</span>
           </button>
 
           <button
             onClick={() => setActiveTab('wards')}
-            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'wards'
                 ? 'bg-slate-100 text-slate-900'
                 : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
             <Building2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-            <span>Phường / Xã ({wards.length})</span>
+            <span>Phường, xã</span>
           </button>
 
           <button
             onClick={() => setActiveTab('groups')}
-            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'groups'
                 ? 'bg-slate-100 text-slate-900'
                 : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
-            <Users className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-            <span>Tổ trưởng &amp; CNSCĐ ({currentWardGroups.length})</span>
+            <Users className="w-3.5 h-3.5 opacity-80 shrink-0" />
+            <span>Tổ dân phố</span>
           </button>
 
           <button
             onClick={() => setActiveTab('sos_alerts')}
-            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'sos_alerts'
                 ? 'bg-slate-100 text-slate-900'
                 : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
-            <Siren className="w-3.5 h-3.5 text-red-400 shrink-0" />
-            <span>
-              Điều phối SOS &amp; Cảnh báo ({currentWardSosAlerts.filter((a) => a.status !== 'da_xu_ly').length})
+            <Siren className="w-3.5 h-3.5 opacity-80 shrink-0" />
+            <span>SOS &amp; Cảnh báo ({currentWardSosAlerts.filter((a) => a.status !== 'da_xu_ly').length})
             </span>
           </button>
 
           <button
             onClick={() => setActiveTab('reports')}
-            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'reports'
                 ? 'bg-slate-100 text-slate-900'
                 : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
-            <Radio className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span>Phản ánh &amp; Hỗ trợ TDP ({currentWardCivicReports.length + currentWardTdpRequests.length})</span>
+            <Radio className="w-3.5 h-3.5 opacity-80 shrink-0" />
+            <span>Phản ánh &amp; hỗ trợ ({currentWardCivicReports.length + currentWardTdpRequests.length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('community')}
-            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'community'
                 ? 'bg-slate-100 text-slate-900'
                 : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
-            <HeartHandshake className="w-3.5 h-3.5 text-pink-300 shrink-0" />
-            <span>
-              Hộ dân theo Tổ, Chi hội &amp; MTTQ ({currentWardHouseholds.length} hộ ·{' '}
-              {currentWardCommunitySubmissions.filter((s) => s.status !== 'da_hoan_thanh').length} chờ)
-            </span>
+            <HeartHandshake className="w-3.5 h-3.5 opacity-80 shrink-0" />
+            <span>Hộ dân &amp; cộng đồng</span>
           </button>
 
           <button
             onClick={() => setActiveTab('backup')}
-            className={`px-3 py-2 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'backup'
                 ? 'bg-slate-100 text-slate-900'
                 : 'text-slate-200 hover:text-white hover:bg-black/20'
             }`}
           >
-            <Download className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span>Sao lưu dữ liệu</span>
+            <Download className="w-3.5 h-3.5 opacity-80 shrink-0" />
+            <span>Sao lưu</span>
           </button>
         </div>
       </div>

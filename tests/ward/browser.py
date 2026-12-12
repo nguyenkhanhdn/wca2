@@ -68,7 +68,7 @@ with sync_playwright() as p:
  two.get_by_text(feed[0]['id'],exact=True).wait_for(timeout=2000)
  assert 'thử nghiệm 999' not in two.locator('body').inner_text()
  print('public OK')
- admin.get_by_text('Phản ánh & Hỗ trợ TDP').first.click()
+ admin.get_by_text('Phản ánh & hỗ trợ').first.click()
  admin.get_by_text('Phản ánh rác thử nghiệm 999',exact=True).first.wait_for()
  from urllib.parse import parse_qs,urlparse
  link=admin.get_by_role('link',name='Mở Google Maps')
@@ -80,7 +80,7 @@ with sync_playwright() as p:
  print('admin map OK')
  phone=page()
  phone.get_by_text('GỌI TỔ TRƯỞNG TDP & TỔ CÔNG NGHỆ SỐ',exact=True).first.click()
- admin.get_by_text('Tổ trưởng & CNSCĐ').first.click()
+ admin.get_by_role('button',name='Tổ dân phố',exact=True).click()
  admin.get_by_text('Cập nhật',exact=True).first.click()
  admin.locator('input[type=tel]').first.fill('0900000001')
  admin.get_by_text('Lưu thông tin Tổ & CNSCĐ').click()

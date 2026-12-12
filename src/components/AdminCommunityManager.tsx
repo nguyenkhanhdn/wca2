@@ -23,7 +23,6 @@ import {
   BarChart3,
   Volume2,
   ExternalLink,
-  ShieldCheck
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -454,171 +453,71 @@ export const AdminCommunityManager: React.FC = () => {
 
   return (
     <div className="space-y-3.5">
-      {/* Sub-navigation Switcher (Protected Cadre Workspace - Compact 2-row layout) */}
-      <div className="bg-white rounded-2xl p-3 sm:px-4 sm:py-3 border border-slate-200 shadow-xs space-y-2.5">
-        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 pb-2 border-b border-slate-100">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[#163a5f] text-[11px] font-black uppercase w-fit shrink-0">
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-            <span>Phân hệ nội bộ: Tổ dân phố · Phường · Chi hội · MTTQ</span>
-          </div>
-
-          <h2 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-1.5 leading-snug xl:text-right">
-            <HeartHandshake className="w-4 h-4 text-[#163a5f] shrink-0" />
-            <span>
-              Dữ liệu Hộ gia đình theo Tổ, Chỉ đường thăm hỏi &amp; Chung tay vươn lên ({selectedWard.name})
-            </span>
-          </h2>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setSectionTab('routing')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
-              sectionTab === 'routing'
-                ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-            }`}
-          >
-            <Navigation className="w-3.5 h-3.5 text-amber-400" />
-            <span>Thống kê Tổ &amp; Chỉ đường hộ ({wardStats.total})</span>
+      <nav aria-label="Quản lý hộ dân" className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1 rounded-2xl bg-white p-1.5 border border-slate-200">
+        {([
+          ['routing', Navigation, 'Tra cứu & chỉ đường'],
+          ['submissions', HeartHandshake, pendingSubCount ? `Chung tay · ${pendingSubCount} chờ` : 'Chung tay'],
+          ['households', Home, 'Cập nhật hộ dân'],
+          ['programs', GraduationCap, 'Chi hội & MTTQ']
+        ] as const).map(([id, Icon, label]) => (
+          <button type="button" key={id} aria-pressed={sectionTab === id} onClick={() => setSectionTab(id)}
+            className="flex items-center justify-center gap-1.5 rounded-xl px-1 sm:px-3 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50 aria-pressed:bg-[#163a5f] aria-pressed:text-white">
+            <Icon className="hidden sm:block w-4 h-4 shrink-0" />{label}
           </button>
-
-          <button
-            type="button"
-            onClick={() => setSectionTab('submissions')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
-              sectionTab === 'submissions'
-                ? 'bg-[#163a5f] text-white border-[#163a5f]'
-                : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-            }`}
-          >
-            <HeartHandshake className="w-3.5 h-3.5" />
-            <span>Tiếp nhận Chung tay ({pendingSubCount} chờ)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSectionTab('households')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
-              sectionTab === 'households'
-                ? 'bg-sky-700 text-white border-sky-700'
-                : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-            }`}
-          >
-            <Home className="w-3.5 h-3.5" />
-            <span>Cập nhật Hộ dân ({currentWardHouseholds.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSectionTab('programs')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
-              sectionTab === 'programs'
-                ? 'bg-emerald-700 text-white border-emerald-700'
-                : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-            }`}
-          >
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>Chương trình Chi hội / MTTQ ({currentWardCommunityPrograms.length})</span>
-          </button>
-        </div>
-      </div>
+        ))}
+      </nav>
 
       {/* SECTION 1: CADRE ONLY - TỔ STATISTICS, HOUSEHOLD LOOKUP, ROUTE DIRECTIONS & VISIT LOGS */}
       {sectionTab === 'routing' && (
         <div className="space-y-4">
-          {/* Ward Summary Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-            <div className="bg-white px-3 py-2.5 rounded-2xl border border-slate-200 shadow-2xs flex items-center justify-between gap-2">
-              <div className="text-[11px] font-bold text-slate-500 leading-tight">Tổng hộ quản lý</div>
-              <div className="text-xl font-black text-slate-950">{wardStats.total}</div>
-            </div>
-            <div className="bg-rose-50/70 px-3 py-2.5 rounded-2xl border border-rose-200 shadow-2xs flex items-center justify-between gap-2">
-              <div className="text-[11px] font-bold text-rose-900 leading-tight">Gia đình chính sách</div>
-              <div className="text-xl font-black text-rose-950">{wardStats.chinhSach}</div>
-            </div>
-            <div className="bg-amber-50 px-3 py-2.5 rounded-2xl border border-amber-200 shadow-2xs flex items-center justify-between gap-2">
-              <div className="text-[11px] font-bold text-amber-800 leading-tight">Người có công</div>
-              <div className="text-xl font-black text-amber-950">{wardStats.coCong}</div>
-            </div>
-            <div className="bg-rose-50 px-3 py-2.5 rounded-2xl border border-rose-200 shadow-2xs flex items-center justify-between gap-2">
-              <div className="text-[11px] font-bold text-rose-800 leading-tight">Hộ nghèo / Cận nghèo</div>
-              <div className="text-xl font-black text-rose-900">{wardStats.ngheoCanNgheo}</div>
-            </div>
-            <div className="bg-pink-50 px-3 py-2.5 rounded-2xl border border-pink-200 shadow-2xs flex items-center justify-between gap-2">
-              <div className="text-[11px] font-bold text-pink-800 leading-tight">Phụ nữ / Hội viên</div>
-              <div className="text-xl font-black text-pink-900">{wardStats.phuNu}</div>
-            </div>
-            <div className="bg-indigo-50 px-3 py-2.5 rounded-2xl border border-indigo-200 shadow-2xs flex items-center justify-between gap-2">
-              <div className="text-[11px] font-bold text-indigo-800 leading-tight">NCT neo đơn</div>
-              <div className="text-xl font-black text-indigo-900">{wardStats.nctNeoDon}</div>
-            </div>
-          </div>
+          <dl aria-label="Thống kê hộ dân" className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-px bg-slate-200 border border-slate-200 rounded-2xl overflow-hidden">
+            {[
+              ['Tổng số hộ', wardStats.total],
+              ['Hộ chính sách', wardStats.chinhSach],
+              ['Người có công', wardStats.coCong],
+              ['Nghèo, cận nghèo', wardStats.ngheoCanNgheo],
+              ['Phụ nữ, hội viên', wardStats.phuNu],
+              ['Cao tuổi neo đơn', wardStats.nctNeoDon]
+            ].map(([label, count]) => (
+              <div key={label} className="bg-white px-3 py-2 flex items-center justify-between gap-2">
+                <dt className="text-xs text-slate-600">{label}</dt>
+                <dd className="text-base font-semibold tabular-nums text-[#163a5f]">{count}</dd>
+              </div>
+            ))}
+          </dl>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* LEFT: Step 1 Pick Tổ + Step 2 Pick Household */}
-            <div className="lg:col-span-5 space-y-4">
-              <section className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
-                <h3 className="text-sm sm:text-base font-black text-slate-950">
-                  1. Chọn Tổ dân phố ({currentWardGroups.length} tổ)
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
-                  {currentWardGroups.map((grp) => {
-                    const st = groupStatsMap[grp.id] || {
-                      total: 0,
-                      chinhSach: 0,
-                      hoNgheo: 0,
-                      hoCanNgheo: 0,
-                      phuNuKhoKhan: 0
-                    };
-                    const isSel = selectedRouteGroup?.id === grp.id;
-                    return (
-                      <button
-                        key={grp.id}
-                        type="button"
-                        onClick={() => setRouteGroupId(grp.id)}
-                        className={`p-3 rounded-2xl border-2 text-left transition-all cursor-pointer space-y-1 ${
-                          isSel
-                            ? 'bg-sky-50 border-[#163a5f] shadow-xs'
-                            : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-black text-xs sm:text-sm text-slate-950">{grp.name}</span>
-                          <span className="px-2 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-black text-slate-800">
-                            {st.total} hộ
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-slate-600">
-                          {grp.leaderRole || 'Tổ trưởng'}: <strong>{grp.leaderName}</strong> · {grp.leaderPhone}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5 pt-0.5 text-[10px] font-bold">
-                          <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-900 border border-rose-200">
-                            Chính sách: {st.chinhSach}
-                          </span>
-                          <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-900">
-                            Nghèo/CN: {st.hoNgheo + st.hoCanNgheo}
-                          </span>
-                          <span className="px-1.5 py-0.5 rounded bg-pink-100 text-pink-900">
-                            Phụ nữ: {st.phuNuKhoKhan}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
+            <div className="lg:col-span-4 space-y-4">
+              <section className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+                <h3 className="text-sm font-semibold text-slate-900">Tổ dân phố <span className="font-normal text-slate-500">({currentWardGroups.length})</span></h3>
+                <div className="space-y-1">
+                  {currentWardGroups.map((grp) => (
+                    <button key={grp.id} type="button" onClick={() => setRouteGroupId(grp.id)}
+                      aria-pressed={selectedRouteGroup?.id === grp.id}
+                      className="flex items-center justify-between gap-2 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 aria-pressed:bg-sky-50 aria-pressed:text-[#163a5f] aria-pressed:font-semibold aria-pressed:shadow-[inset_3px_0_0_#163a5f]">
+                      <span>{grp.name}</span>
+                      <span className="shrink-0 font-normal tabular-nums">{groupStatsMap[grp.id]?.total ?? 0} hộ</span>
+                    </button>
+                  ))}
                 </div>
+                {selectedRouteGroup && (
+                  <div className="flex flex-wrap justify-between gap-1 text-xs text-slate-600 border-t border-slate-100 pt-3">
+                    <span>{selectedRouteGroup.leaderRole || 'Tổ trưởng'} · {selectedRouteGroup.leaderName}</span>
+                    <a className="text-[#163a5f] underline underline-offset-2" href={`tel:${selectedRouteGroup.leaderPhone.replace(/\D/g, '')}`}>{selectedRouteGroup.leaderPhone}</a>
+                  </div>
+                )}
               </section>
 
-              <section className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+              <section className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm sm:text-base font-black text-slate-950">
-                    2. Chọn Hộ gia đình trong {selectedRouteGroup?.name}
+                  <h3 className="text-sm font-semibold text-slate-950">
+                    Hộ gia đình
                   </h3>
                   <button
                     type="button"
                     onClick={handleOpenAddHousehold}
-                    className="px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-[11px] font-medium flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Thêm hộ</span>
@@ -650,7 +549,7 @@ export const AdminCommunityManager: React.FC = () => {
                       key={flt.id}
                       type="button"
                       onClick={() => setRoutePolicyFilter(flt.id as HouseholdPolicyCategory | 'all')}
-                      className={`px-2 py-1 rounded-lg font-bold border cursor-pointer ${
+                      className={`px-2 py-1 rounded-lg font-medium border cursor-pointer ${
                         routePolicyFilter === flt.id
                           ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
@@ -674,31 +573,21 @@ export const AdminCommunityManager: React.FC = () => {
                           key={hh.id}
                           type="button"
                           onClick={() => setSelectedHouseholdId(hh.id)}
-                          className={`w-full p-3 rounded-2xl border-2 text-left transition-all cursor-pointer space-y-1 ${
+                          className={`w-full p-3 rounded-2xl border text-left transition-all cursor-pointer space-y-1 ${
                             isSel
                               ? 'bg-sky-50 border-[#163a5f] shadow-xs'
                               : 'bg-white border-slate-200 hover:bg-slate-50'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-black text-xs sm:text-sm text-slate-950">
+                            <span className="font-semibold text-xs sm:text-sm text-slate-950">
                               {hh.headOfHousehold}
                             </span>
-                            <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                            <span className="font-mono text-[10px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700">
                               {hh.houseCode}
                             </span>
                           </div>
                           <p className="text-xs text-slate-600">{hh.address}</p>
-                          <div className="flex flex-wrap gap-1 pt-0.5">
-                            {hh.policyCategories.map((cat) => (
-                              <span
-                                key={cat}
-                                className={`px-2 py-0.5 rounded border text-[10px] font-bold ${POLICY_CATEGORY_META[cat].badgeClass}`}
-                              >
-                                {POLICY_CATEGORY_META[cat].shortLabel}
-                              </span>
-                            ))}
-                          </div>
                         </button>
                       );
                     })
@@ -708,33 +597,24 @@ export const AdminCommunityManager: React.FC = () => {
             </div>
 
             {/* RIGHT: Step 3 Household Details, Map Route & Visit Logs */}
-            <div className="lg:col-span-7 space-y-4">
+            <div className="lg:col-span-8 space-y-4">
               {!selectedHousehold ? (
-                <div className="bg-white rounded-3xl p-8 border border-slate-200 text-center text-slate-500 text-sm">
+                <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center text-slate-500 text-sm">
                   Chọn một Tổ dân phố và Hộ gia đình bên trái để xem chi tiết &amp; chỉ đường thăm hỏi.
                 </div>
               ) : (
-                <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-5">
+                <section className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-5">
                   <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
                     <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-lg bg-[#163a5f] text-white font-mono text-xs font-black">
-                          {selectedHousehold.houseCode}
-                        </span>
-                        <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">
-                          {selectedHousehold.groupName}
-                        </span>
-                        {selectedHousehold.womenAssociationMember && (
-                          <span className="text-xs font-bold text-pink-900 bg-pink-100 px-2.5 py-0.5 rounded-lg">
-                            Hội viên Chi hội Phụ nữ
-                          </span>
-                        )}
+                      <div className="text-xs text-slate-500 flex flex-wrap gap-x-2">
+                        <span className="font-mono">{selectedHousehold.houseCode}</span>
+                        <span>· {selectedHousehold.groupName}</span>
                       </div>
-                      <h3 className="text-base sm:text-lg font-bold text-slate-950 flex items-center gap-2">
+                      <h3 className="text-base font-semibold text-slate-950 flex items-center gap-2">
                         <Home className="w-5 h-5 text-[#163a5f] shrink-0" />
                         <span>{selectedHousehold.headOfHousehold}</span>
                       </h3>
-                      <p className="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                      <p className="text-xs font-normal text-slate-700 flex items-center gap-1.5">
                         <MapPin className="w-4 h-4 text-[#163a5f] shrink-0" />
                         <span>{selectedHousehold.address}</span>
                       </p>
@@ -744,7 +624,7 @@ export const AdminCommunityManager: React.FC = () => {
                       {selectedHousehold.phone && (
                         <a
                           href={`tel:${selectedHousehold.phone.replace(/\D/g, '')}`}
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1.5"
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-medium text-xs flex items-center gap-1.5"
                         >
                           <Phone className="w-3.5 h-3.5" />
                           <span>Gọi: {selectedHousehold.phone}</span>
@@ -757,15 +637,15 @@ export const AdminCommunityManager: React.FC = () => {
                             `Thông tin hộ ${selectedHousehold.headOfHousehold}, tại ${selectedHousehold.address}. Chỉ đường đi: ${selectedHousehold.directionsHint}`
                           )
                         }
-                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium text-xs flex items-center gap-1.5 cursor-pointer"
                       >
-                        <Volume2 className="w-3.5 h-3.5 text-amber-300" />
+                        <Volume2 className="w-3.5 h-3.5 text-[#163a5f]" />
                         <span>Nghe chỉ đường</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleOpenEditHousehold(selectedHousehold)}
-                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center gap-1 cursor-pointer"
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium text-xs flex items-center gap-1 cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>Sửa hộ</span>
@@ -773,64 +653,39 @@ export const AdminCommunityManager: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                      <span className="font-black text-slate-800 block uppercase text-[11px]">
-                        Diện quản lý / Chính sách
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {selectedHousehold.policyCategories.map((cat) => (
-                          <span
-                            key={cat}
-                            className={`px-2.5 py-1 rounded-lg border font-bold ${POLICY_CATEGORY_META[cat].badgeClass}`}
-                          >
-                            {POLICY_CATEGORY_META[cat].label}
-                          </span>
-                        ))}
-                      </div>
-                      <div className="text-slate-700 pt-1">
-                        Nhân khẩu: <strong>{selectedHousehold.memberCount} người</strong> (Nữ:{' '}
-                        {selectedHousehold.femaleCount} · Người cao tuổi: {selectedHousehold.elderlyCount})
-                      </div>
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs leading-relaxed text-slate-700">
+                    <div className="space-y-1">
+                      <dt className="font-semibold text-[#163a5f]">Diện chính sách</dt>
+                      <dd>{selectedHousehold.policyCategories.map(cat => POLICY_CATEGORY_META[cat].label).join(' · ') || 'Chưa phân loại'}</dd>
+                      {selectedHousehold.womenAssociationMember && <dd>Hội viên Chi hội Phụ nữ</dd>}
+                      <dd className="text-slate-600">{selectedHousehold.memberCount} nhân khẩu · {selectedHousehold.femaleCount} nữ · {selectedHousehold.elderlyCount} người cao tuổi</dd>
                     </div>
-
-                    <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
-                      <span className="font-black text-amber-950 block uppercase text-[11px]">
-                        Nhu cầu quan tâm &amp; Hỗ trợ
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {selectedHousehold.needsSupportTags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="px-2 py-0.5 rounded bg-white border border-amber-300 font-bold text-amber-950"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                      <p className="text-slate-700 leading-snug">{selectedHousehold.notes}</p>
+                    <div className="space-y-1">
+                      <dt className="font-semibold text-[#163a5f]">Nhu cầu hỗ trợ</dt>
+                      <dd>{selectedHousehold.needsSupportTags.join(' · ') || 'Chưa ghi nhận'}</dd>
+                      {selectedHousehold.notes && <dd className="text-slate-600">{selectedHousehold.notes}</dd>}
                     </div>
-                  </div>
+                  </dl>
 
-                  <div className="space-y-3 p-4 rounded-2xl bg-sky-50/60 border border-sky-200">
+                  <div className="space-y-3 p-4 rounded-2xl bg-slate-50">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="text-sm font-black text-sky-950 flex items-center gap-1.5">
+                      <h4 className="text-sm font-semibold text-sky-950 flex items-center gap-1.5">
                         <Navigation className="w-4 h-4 text-sky-700" />
-                        <span>Chỉ đường từ {selectedRouteGroup?.name || 'Nhà văn hóa Tổ'} đến nhà hộ dân</span>
+                        <span>Đường đến hộ dân</span>
                       </h4>
                       <a
                         href={`https://www.google.com/maps/dir/?api=1&destination=${selectedHousehold.lat},${selectedHousehold.lng}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-black text-xs inline-flex items-center gap-1.5 shadow-2xs"
+                        className="px-3.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-semibold text-xs inline-flex items-center gap-1.5 shadow-2xs"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Mở chỉ đường Google Maps</span>
+                        <span>Mở Google Maps</span>
                       </a>
                     </div>
 
-                    <p className="text-xs sm:text-sm font-semibold text-slate-900 bg-white p-3 rounded-xl border border-sky-200">
-                      <strong>Lộ trình chi tiết:</strong> {selectedHousehold.directionsHint}
+                    <p className="text-xs font-normal text-slate-900 leading-relaxed">
+                      {selectedHousehold.directionsHint}
                     </p>
 
                     <WardDigitalMap
@@ -968,7 +823,7 @@ export const AdminCommunityManager: React.FC = () => {
             <div>
               <h3 className="text-base font-black text-slate-950 flex items-center gap-2">
                 <BarChart3 className="w-5 h-5 text-[#163a5f]" />
-                <span>Bảng Thống kê Dân cư Chính sách &amp; Hỗ trợ theo Tổ tại {selectedWard.name}</span>
+                <span>Thống kê theo tổ · {selectedWard.name}</span>
               </h3>
               <p className="text-xs text-slate-600">
                 Tổng hợp theo từng Tổ để Tổ dân phố, UBND Phường, Chi hội Phụ nữ và Mặt trận Tổ quốc lên kế hoạch thăm hỏi, mở lớp dạy nghề
