@@ -681,7 +681,7 @@ export const AdminPanel: React.FC = () => {
 
         {/* TAB 5: SOS DISPATCH & URGENT NOTIFICATIONS */}
         {activeTab === 'sos_alerts' && <><Assign key={selectedWardId} ward={selectedWardId} groups={currentWardGroups}/><SosDesk /></>}
-        {activeTab === 'alerts' && <AdminSosAndAlertsManager />}
+        {activeTab === 'alerts' && <AdminSosAndAlertsManager key={selectedWardId} />}
 
         {/* TAB 6: CIVIC REPORTS & TDP DISPATCH LOG TABLES */}
         {activeTab === 'reports' && <AdminLogsTablesPanel />}

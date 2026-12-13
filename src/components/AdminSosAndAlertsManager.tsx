@@ -1,30 +1,9 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import {
-  Siren,
-  BellRing,
-  Send,
-  Trash2,
-  Edit3,
-  Clock,
-  MapPin,
-  PhoneCall,
-  CheckCircle2,
-  Filter,
-  ChevronLeft,
-  ChevronRight,
-  Power,
-  X,
-  Truck
-} from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { BellRing, Send, Trash2, ChevronLeft, ChevronRight, Power, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import {
+import type { UrgentNoticeSeverity, UrgentNotification } from '../types';
 
-  UrgentNoticeSeverity,
-  UrgentNotification
-} from '../types';
-
-
-
+const PAGE_SIZE = 10;
 
 function formatLogTime(iso?: string): string {
   if (!iso) return '—';
@@ -47,14 +26,21 @@ export const AdminSosAndAlertsManager: React.FC = () => {
     currentWardGroups,
 
     currentWardUrgentNotifications,
-
-
     addUrgentNotification,
     toggleUrgentNotification,
     deleteUrgentNotification
   } = useApp();
 
-  // Urgent Notification broadcast form
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [page, setPage] = useState(1);
+  const ordered = [...currentWardUrgentNotifications].sort(
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
+  );
+  const pages = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const start = (current - 1) * PAGE_SIZE;
+  const visible = ordered.slice(start, start + PAGE_SIZE);
+
   const [noticeGroupId, setNoticeGroupId] = useState<string>('all');
   const [noticeSeverity, setNoticeSeverity] = useState<UrgentNoticeSeverity>('khan_cap');
   const [noticeSender, setNoticeSender] = useState<string>(
@@ -91,24 +77,28 @@ export const AdminSosAndAlertsManager: React.FC = () => {
     setNoticeTitle('');
     setNoticeMessage('');
     setNoticeInstruction('');
-    setBroadcastFeedback(`Đã phát cảnh báo "${newNotice.title}" lên toàn bộ màn hình công dân!`);
-    setTimeout(() => setBroadcastFeedback(null), 5000);
+    setPage(1);
+    dialog.current?.close();
+    setBroadcastFeedback('Đã phát cảnh báo “' + newNotice.title + '”.');
   };
 
   return (
-    <div className="space-y-6">
-      {/* SECTION 2: BROADCAST URGENT NOTIFICATIONS FROM TDP / WARD */}
-      <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-5">
-        <div>
-          <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-            <BellRing className="w-5 h-5 text-amber-600" />
-            <span>Phát Thông báo khẩn từ Tổ dân phố / Phường tới Người dân ({selectedWard.name})</span>
-          </h2>
-          <p className="text-xs text-slate-500">
-            Thông báo phát đi sẽ bật cảnh báo nổi (Notification + âm thanh báo hiệu) và hiển thị ngay trên màn hình công dân
-          </p>
+    <section className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold text-gov-navy">Danh sách cảnh báo · {selectedWard.name}</h2>
+          <button type="button" aria-haspopup="dialog" aria-label="Tạo cảnh báo"
+            onClick={() => { setBroadcastFeedback(null); dialog.current?.showModal(); }}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gov-navy text-white text-sm font-medium">
+            <BellRing size={16} className="text-amber-300"/> Cảnh báo
+          </button>
         </div>
-
+        {broadcastFeedback && <p role="status" className="text-sm text-emerald-800">{broadcastFeedback}</p>}
+        <dialog ref={dialog} aria-labelledby="notice-heading"
+          className="m-auto w-[94vw] max-w-4xl max-h-[90dvh] rounded-2xl p-4 sm:p-6 backdrop:bg-slate-950/50">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <h2 id="notice-heading" className="font-semibold text-gov-navy">Phát cảnh báo · {selectedWard.name}</h2>
+            <button type="button" aria-label="Đóng biểu mẫu" className="p-2" onClick={() => dialog.current?.close()}><X size={18}/></button>
+          </div>
         <form onSubmit={handleBroadcastNotice} className="p-4 rounded-2xl bg-amber-50/70 border border-amber-300 space-y-3 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
@@ -200,16 +190,7 @@ export const AdminSosAndAlertsManager: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            {broadcastFeedback ? (
-              <span className="text-emerald-800 font-bold flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" />
-                {broadcastFeedback}
-              </span>
-            ) : (
-              <span className="text-slate-600">
-                Thông báo sẽ xuất hiện ngay ở chuông cảnh báo &amp; dải thông báo màn hình chờ.
-              </span>
-            )}
+            <button type="button" className="px-4 py-2 rounded-xl bg-white border border-slate-200" onClick={() => dialog.current?.close()}>Đóng</button>
             <button
               type="submit"
               className="px-5 py-2.5 rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white font-black text-xs flex items-center gap-2 shadow-sm cursor-pointer"
@@ -219,10 +200,11 @@ export const AdminSosAndAlertsManager: React.FC = () => {
             </button>
           </div>
         </form>
+        </dialog>
 
         {/* Existing Notifications List */}
         <div className="overflow-x-auto rounded-2xl border border-slate-200">
-          <table className="w-full text-left border-collapse text-xs">
+          <table aria-label="Danh sách cảnh báo" className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 text-[11px] font-black uppercase tracking-wider text-slate-600 border-b border-slate-200">
                 <th className="py-3 px-3.5">Ngày giờ phát</th>
@@ -240,7 +222,7 @@ export const AdminSosAndAlertsManager: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                currentWardUrgentNotifications.map((n) => (
+                visible.map((n) => (
                   <tr key={n.id} className="hover:bg-slate-50/80 align-top">
                     <td className="py-3 px-3.5 whitespace-nowrap font-mono text-[11px] text-slate-600">
                       {formatLogTime(n.createdAt)}
@@ -311,8 +293,22 @@ export const AdminSosAndAlertsManager: React.FC = () => {
             </tbody>
           </table>
         </div>
-      </section>
-
-    </div>
+        {ordered.length > 0 && (
+          <nav aria-label="Phân trang cảnh báo" className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+            <span aria-live="polite">{start + 1}–{start + visible.length} / {ordered.length} cảnh báo</span>
+            <div className="flex items-center gap-3">
+              <button type="button" disabled={current === 1} onClick={() => setPage(current - 1)}
+                className="flex items-center gap-1 border rounded-lg px-3 py-2 disabled:opacity-40">
+                <ChevronLeft size={15}/> Trước
+              </button>
+              <span>Trang {current} / {pages}</span>
+              <button type="button" disabled={current === pages} onClick={() => setPage(current + 1)}
+                className="flex items-center gap-1 border rounded-lg px-3 py-2 disabled:opacity-40">
+                Sau <ChevronRight size={15}/>
+              </button>
+            </div>
+          </nav>
+        )}
+    </section>
   );
 };
