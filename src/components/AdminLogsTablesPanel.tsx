@@ -1,3 +1,4 @@
+import {ReportPerformance,timing} from './ReportPerformance';
 import {db} from '../context/wardSync';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
@@ -26,6 +27,7 @@ function formatTimestamp(iso?: string): string {
   if (!iso) return '—';
   try {
     return new Date(iso).toLocaleString('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
@@ -136,6 +138,7 @@ export const AdminLogsTablesPanel: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <ReportPerformance key={selectedWard.id} reports={currentWardCivicReports} ward={selectedWard.name}/>
       {/* TABLE 1: CIVIC ISSUE REPORTS WITH TIMESTAMP LOGS & PAGINATION */}
       <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
@@ -144,7 +147,7 @@ export const AdminLogsTablesPanel: React.FC = () => {
               Bảng Nhật ký Phản ánh khu dân cư (Ghi âm &amp; Bản đồ số) tại {selectedWard.name}
             </h2>
             <p className="text-xs text-slate-500">
-              {pendingReportsCount} phản ánh chưa hoàn thành / {currentWardCivicReports.length} tổng số · Mặc định ẩn mục đã xử lý và phân trang 10 dòng
+              {pendingReportsCount} phản ánh chưa hoàn thành / {currentWardCivicReports.length} tổng số · Chọn “Nhận xử lý” trước khi cập nhật trạng thái.
             </p>
           </div>
 
@@ -204,6 +207,7 @@ export const AdminLogsTablesPanel: React.FC = () => {
                 pagedReports.map((row) => {
                   const rep=media?.id===row.id ? {...row,...media} : row;
                   const { lat, lng } = rep;
+                  const {start,contact,done}=timing(rep);
                   const hasCoordinates = typeof lat === 'number' && Math.abs(lat) <= 90 &&
                     typeof lng === 'number' && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0);
                   const mapQuery = hasCoordinates
@@ -230,8 +234,16 @@ export const AdminLogsTablesPanel: React.FC = () => {
                           <span>{formatTimestamp(rep.createdAt)}</span>
                         </div>
                         <div className="text-[11px] text-slate-500 font-mono">
-                          Cập nhật: {formatTimestamp(rep.updatedAt || rep.createdAt)}
+                          Nhận xử lý · {formatTimestamp(start?.timestamp)}
+                          <br/>Liên hệ · {formatTimestamp(contact?.timestamp)}
+                          <br/>Hoàn thành · {formatTimestamp(done?.timestamp)}
                         </div>
+                        {rep.status!=='da_hoan_thanh' && !contact && <button type="button"
+                            className="bg-gov-navy text-white rounded-lg px-3 py-2 text-xs"
+                            onClick={()=>{
+                              if(!start) updateCivicReportStatus(rep.id,'start');
+                              else if(window.confirm('Xác nhận đã liên hệ với người dân về phản ánh này?')) updateCivicReportStatus(rep.id,'contact');
+                            }}>{start?'Đã liên hệ người dân':'Nhận xử lý'}</button>}
                         <button
                           type="button"
                           onClick={() =>
@@ -249,7 +261,7 @@ export const AdminLogsTablesPanel: React.FC = () => {
                                 <span className="font-mono text-slate-500 block">
                                   {formatTimestamp(entry.timestamp)}
                                 </span>
-                                <strong>{entry.label}</strong>
+                                <strong>{entry.label}</strong> {entry.actor}
                                 {entry.note ? ` · ${entry.note}` : ''}
                               </div>
                             ))}
@@ -355,6 +367,8 @@ export const AdminLogsTablesPanel: React.FC = () => {
                       <td className="py-3 px-3.5 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
                           <select
+                            aria-label="Trạng thái phản ánh"
+                            disabled={!start && rep.status!=='da_hoan_thanh'}
                             value={rep.status}
                             onChange={(e) =>
                               updateCivicReportStatus(
@@ -364,9 +378,9 @@ export const AdminLogsTablesPanel: React.FC = () => {
                             }
                             className="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900"
                           >
-                            <option value="moi_tiep_nhan">Mới tiếp nhận</option>
+                            <option disabled value="moi_tiep_nhan">Mới tiếp nhận</option>
                             <option value="tdp_dang_xu_ly">Tổ dân phố đang xử lý</option>
-                            <option value="da_chuyen_phuong">UBND Phường đã tiếp nhận</option>
+                            <option value="da_chuyen_phuong">Đã chuyển phường</option>
                             <option value="da_hoan_thanh">Đã hoàn thành</option>
                           </select>
                           <button

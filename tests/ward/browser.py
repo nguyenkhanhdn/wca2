@@ -42,8 +42,14 @@ def rest(route):
    data=r.post_data_json;groups[:]=[data];notify(t)
   else:data=groups
  elif t=='wca_submit':
-  data=str(uuid.uuid4());report=r.post_data_json['report'];feed.append(dict(id=data,status='tdp_dang_xu_ly',ward=report['wardId']))
+  data=str(uuid.uuid4());report=r.post_data_json['report'];feed.append(dict(id=data,status='moi_tiep_nhan',ward=report['wardId']))
   reports.append(dict(**feed[0],created='2026-12-12T10:00:00Z',payload=report));notify('wca_feed')
+ elif t=='wca_change':
+  action=r.post_data_json['new_status']
+  row=reports[0]
+  row['status']='tdp_dang_xu_ly' if action in ('start','contact') else action
+  row['payload'].setdefault('statusLogs',[]).append(dict(action=action,actor='Tester',actorId='abc123',status=row['status'],timestamp='2026-12-12T10:10:00Z'))
+  notify('wca_feed')
  elif t=='wca_admins':data={'uid':'admin'}
  elif t=='wca_inbox':
   data=[{**r,'payload':{**r['payload'],'lat':16.08375,'lng':108.2338}} for r in reports]
@@ -78,6 +84,19 @@ with sync_playwright() as p:
  assert parse_qs(urlparse(fallback).query)['query'][0].startswith('Ngõ 1 & 2, ')
  assert not two.locator('section').filter(has_text="Bảng theo dõi phản ánh").locator('a[href*="google.com/maps"]').count()
  print('admin map OK')
+ admin.get_by_text('Hiệu quả xử lý phản ánh',exact=False).first.click()
+ admin.get_by_role('button',name='Nhận xử lý',exact=True).first.click()
+ admin.get_by_text('Tester · abc123',exact=True).wait_for()
+ admin.once('dialog',lambda dialog:dialog.accept())
+ admin.get_by_role('button',name='Đã liên hệ người dân').first.click()
+ admin.get_by_role('button',name='Đã liên hệ người dân').first.wait_for(state='hidden')
+ admin.get_by_label('Trạng thái phản ánh').first.select_option('da_hoan_thanh')
+ admin.get_by_text('Phản ánh rác thử nghiệm 999',exact=True).first.wait_for(state='hidden')
+ with admin.expect_download() as dl:
+  admin.get_by_text('Xuất báo cáo CSV').click()
+ csv=dl.value.path().read_text()
+ assert 'Tester · abc123' in csv and '10 phút' in csv and '999' not in csv
+ print('report performance OK')
  phone=page()
  phone.get_by_text('GỌI TỔ TRƯỞNG TDP & TỔ CÔNG NGHỆ SỐ',exact=True).first.click()
  admin.get_by_role('button',name='Tổ dân phố',exact=True).click()

@@ -176,7 +176,7 @@ interface AppContextType {
   updateTdpRequestStatus: (id: string, status: TdpSupportRequest['status']) => void;
   deleteTdpRequest: (id: string) => void;
   addCivicReport: (report: CivicIssueReport) => Promise<string>;
-  updateCivicReportStatus: (id: string, status: CivicIssueStatus) => void;
+  updateCivicReportStatus: (id: string, status: CivicIssueStatus | 'start' | 'contact') => void;
   deleteCivicReport: (id: string) => void;
 
   // SOS Emergency & Tracking + Urgent Notifications
@@ -1211,13 +1211,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return report.id;
   };
 
-  const updateCivicReportStatus = async (id: string, status: CivicIssueStatus) => {
+  const updateCivicReportStatus = async (id: string, status: CivicIssueStatus | 'start' | 'contact') => {
     if(db) {
       const {error}=await db.rpc('wca_change',{code:id,new_status:status});
       if(error) window.alert('Không thể cập nhật phản ánh. Vui lòng kiểm tra quyền và kết nối.');
       shared.reload();
       return;
     }
+    if(status==='start'||status==='contact') return;
     const now = new Date().toISOString();
     setCivicReports(prev =>
       prev.map(r => {

@@ -126,6 +126,8 @@ export interface ResidentialGroup {
 }
 
 export interface StatusLogEntry {
+  actorId?: string;
+  action?: string;
   status: string;
   label: string;
   timestamp: string;
