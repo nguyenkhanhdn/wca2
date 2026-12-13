@@ -99,6 +99,7 @@ export interface AccessibilityConfig {
 }
 
 export interface ResidentialGroup {
+  hasPin?: boolean;
   id: string;
   wardId: string;
   name: string; // e.g., "Tổ dân phố 12", "Khối phố An Hà", "Tổ dân phố Phú Hội"

@@ -96,7 +96,7 @@ export const CivicReportScreen: React.FC = () => {
   } = useApp();
 
   const activeGroups = currentWardGroups.filter((g) => g.isActive !== false);
-  const wardGroups = activeGroups.length > 0 ? activeGroups : currentWardGroups;
+  const wardGroups = activeGroups.filter(g=>g.hasPin!==false);
   const wardMapConfig = getWardMapConfig(selectedWard.id);
 
   const defaultPin = wardGroups[0]

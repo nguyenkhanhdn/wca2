@@ -54,6 +54,7 @@ type Case = {
   finished?: string;
   history: Event[];
   info: {
+    basis?: string;
     lat: number;
     lng: number;
     accuracy: number;
@@ -209,7 +210,7 @@ export function SosTracker({
   );
 }
 
-function Zone() {
+export function Zone() {
   const { selectedWard, currentWardGroups } = useApp();
   const [group, choose] = useState('');
   async function save(ring: unknown) {
@@ -233,9 +234,9 @@ function Zone() {
         Thiết lập địa bàn SOS · {selectedWard.name}
       </summary>
       <p>
-        Phân công trực phường và tổ trưởng trong mục Phân công nhận thông báo
-        của Yêu cầu hỗ trợ TDP. Chỉ tải ranh giới đã xác minh (GeoJSON Polygon,
-        một vòng khép kín, kinh độ trước vĩ độ). Khi chưa có ranh giới, cán bộ
+        Phân công trực phường và tổ trưởng ở mục Phân công nhận thông báo
+        phía trên. Chỉ tải ranh giới đã xác minh (GeoJSON Polygon,
+        một vòng khép kín, kinh độ trước vĩ độ). Khi chưa rõ tổ cư trú và thiếu ranh giới, cán bộ
         phường xác minh và điều chuyển.
       </p>
       <select
@@ -332,6 +333,7 @@ function Ticket({ c }: { c: Case }) {
       </div>
       <p>
         {loc(c.ward, c.team)}{' '}
+        {!c.history.some(h=>h.op==='transfer') && (p.basis==='declared'?' · Tổ cư trú do người gửi chọn':p.basis==='gps'?' · Theo GPS sự cố':'')}
         {c.team && !c.leader && ' · Chưa có tổ trưởng trực'}
       </p>
       <p>
@@ -514,7 +516,7 @@ export function SosDesk() {
         Trực ban SOS · Các địa bàn được phân công
       </h2>
       {error && <p role="alert">{error}</p>}
-      {!supportOnly && <Zone key={selectedWard.id} />}
+      {!supportOnly && <p>Phân công người trực và cập nhật ranh giới tại mục Tổ dân phố.</p>}
       <div className="bg-white p-4 rounded-xl space-y-3">
         <div className="flex gap-3 flex-wrap">
           <label>

@@ -208,6 +208,7 @@ export const TdpConnectScreen: React.FC = () => {
           );
           readText(`Tổ gần Bác nhất là ${nearest.name}, Tổ trưởng là ${nearest.leaderName}.`);
         }
+        if(!nearest)setGpsStatus('Chưa có điểm được xác minh. Bác vui lòng chọn tổ cư trú trong danh sách.');
         setIsLocating(false);
       },
       () => {
@@ -316,7 +317,10 @@ export const TdpConnectScreen: React.FC = () => {
               </p>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <select className="w-full border rounded-xl p-3" aria-label="Chọn nhanh tổ cư trú" value={selectedGroupId} onChange={e=>setSelectedGroupId(e.target.value)}>
+              {selectableGroups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}
+            </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-96 overflow-y-auto">
               {selectableGroups.map((group) => {
                 const isSelected = group.id === selectedGroup?.id;
                 return (
@@ -338,11 +342,11 @@ export const TdpConnectScreen: React.FC = () => {
                     </div>
                     <p className="text-xs text-slate-600 leading-snug">{group.areaDescription}</p>
                     <p className="text-xs font-bold text-slate-800 pt-1">
-                      {group.leaderRole || 'Tổ trưởng'}: {group.leaderName} ·{' '}
+                      {group.leaderRole || 'Tổ trưởng'}: {group.leaderName||'Chưa xác minh'} ·{' '}
                       <span className="font-mono">{group.leaderPhone}</span>
                     </p>
                     <p className="text-xs font-semibold text-emerald-800">
-                      Tổ CNSCĐ: {group.digitalTeamLeader} ·{' '}
+                      Tổ CNSCĐ: {group.digitalTeamLeader||'Chưa xác minh'} ·{' '}
                       <span className="font-mono">{group.digitalTeamPhone}</span>
                     </p>
                   </button>
@@ -402,7 +406,7 @@ export const TdpConnectScreen: React.FC = () => {
                         {selectedGroup.leaderRole || 'Tổ trưởng Tổ dân phố'}
                       </span>
                       <span className="text-base font-black text-slate-900 block">
-                        {selectedGroup.leaderName}
+                        {selectedGroup.leaderName || 'Chưa xác minh'}
                       </span>
                       <span className="text-sm font-mono font-bold text-[#163a5f] block">
                         {selectedGroup.leaderPhone}
@@ -431,7 +435,7 @@ export const TdpConnectScreen: React.FC = () => {
                         {selectedGroup.digitalTeamName}
                       </span>
                       <span className="text-base font-black text-slate-900 block">
-                        {selectedGroup.digitalTeamLeader}
+                        {selectedGroup.digitalTeamLeader || 'Chưa xác minh'}
                       </span>
                       <span className="text-sm font-mono font-bold text-emerald-800 block">
                         {selectedGroup.digitalTeamPhone}
@@ -559,7 +563,7 @@ export const TdpConnectScreen: React.FC = () => {
                   </p>
                 </div>
 
-                {/* Primary 1-Tap Channels: ZALO, SMS, CALL */}
+                {!cleanCallDigits ? <p>Chưa có số liên hệ được xác minh.</p> : (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <a
                     href={zaloHref}
@@ -591,6 +595,7 @@ export const TdpConnectScreen: React.FC = () => {
                   </a>
                 </div>
 
+                )}
                 {actionToast && (
                   <div className="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-400 text-sm font-bold text-emerald-950 flex items-start gap-2">
                     <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />

@@ -704,6 +704,7 @@ export function findNearestGroup(
   mapX: number,
   mapY: number
 ): ResidentialGroup | undefined {
+  groups=groups.filter(g=>g.hasPin!==false);
   if (!groups.length) return undefined;
   let best = groups[0];
   let bestDist = Infinity;

@@ -1,4 +1,4 @@
-import {Assign} from './SupportDesk';
+
 import {SosDesk} from './SosDesk';
 import React, { useState } from 'react';
 import { 
@@ -668,7 +668,7 @@ export const AdminPanel: React.FC = () => {
 
         {/* TAB 4: RESIDENTIAL GROUPS (TDP & CNSCĐ) */}
         {activeTab === 'groups' && (
-          <ResidentialGroupManager
+          <ResidentialGroupManager key={selectedWardId}
             selectedWard={selectedWard}
             wards={wards}
             currentWardGroups={currentWardGroups}
@@ -680,7 +680,7 @@ export const AdminPanel: React.FC = () => {
         )}
 
         {/* TAB 5: SOS DISPATCH & URGENT NOTIFICATIONS */}
-        {activeTab === 'sos_alerts' && <><Assign key={selectedWardId} ward={selectedWardId} groups={currentWardGroups}/><SosDesk /></>}
+        {activeTab === 'sos_alerts' && <SosDesk />}
         {activeTab === 'alerts' && <AdminSosAndAlertsManager key={selectedWardId} />}
 
         {/* TAB 6: CIVIC REPORTS & TDP DISPATCH LOG TABLES */}

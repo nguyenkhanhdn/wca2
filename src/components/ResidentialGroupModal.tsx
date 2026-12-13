@@ -138,11 +138,11 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
       setValidationError('Số điện thoại Tổ phó / người thay thế chưa hợp lệ.');
       return;
     }
-    if (!form.digitalTeamLeader.trim()) {
+    if (form.digitalTeamPhone.trim() && !form.digitalTeamLeader.trim()) {
       setValidationError('Vui lòng nhập tên đầu mối / Tổ trưởng Tổ Công nghệ số cộng đồng.');
       return;
     }
-    if (!isValidPhone(form.digitalTeamPhone)) {
+    if (form.digitalTeamLeader.trim() && !isValidPhone(form.digitalTeamPhone)) {
       setValidationError(
         'Số điện thoại Tổ Công nghệ số cộng đồng chưa hợp lệ (cần bắt đầu bằng số 0, gồm 10–11 số).'
       );
@@ -151,7 +151,7 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
     const finalDigitalZalo = digitalZaloSame
       ? form.digitalTeamPhone
       : form.digitalTeamZaloPhone || form.digitalTeamPhone;
-    if (!isValidPhone(finalDigitalZalo)) {
+    if (finalDigitalZalo && !isValidPhone(finalDigitalZalo)) {
       setValidationError('Số Zalo Tổ Công nghệ số cộng đồng chưa hợp lệ.');
       return;
     }
@@ -173,8 +173,8 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
       digitalTeamZaloPhone: finalDigitalZalo.trim(),
       digitalTeamMembers: form.digitalTeamMembers || [],
       supportSchedule:
-        form.supportSchedule.trim() || 'Hỗ trợ người cao tuổi từ 08h00 - 17h00 hằng ngày',
-      verifiedBy: form.verifiedBy?.trim() || `UBND ${targetWard?.name || 'Phường'}`,
+        form.supportSchedule.trim(),
+      verifiedBy: form.verifiedBy?.trim() || '',
       isActive: form.isActive !== false
     });
   };
@@ -309,7 +309,7 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
                     </label>
                     <input
                       type="text"
-                      required
+
                       value={form.areaDescription}
                       onChange={(e) => setForm({ ...form, areaDescription: e.target.value })}
                       placeholder="Ví dụ: Đường Nguyễn Phan Vinh, kiệt 08 và kiệt 14"
@@ -322,7 +322,7 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
                     </label>
                     <input
                       type="text"
-                      required
+
                       value={form.meetingPoint}
                       onChange={(e) => setForm({ ...form, meetingPoint: e.target.value })}
                       placeholder="Ví dụ: Nhà văn hóa Tổ 12 (Kiệt 14 Nguyễn Phan Vinh)"
@@ -456,11 +456,11 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">
-                      Tên Tổ Công nghệ số <span className="text-red-600">*</span>:
+                      Tên Tổ Công nghệ số:
                     </label>
                     <input
                       type="text"
-                      required
+
                       value={form.digitalTeamName}
                       onChange={(e) => setForm({ ...form, digitalTeamName: e.target.value })}
                       placeholder="Ví dụ: Tổ Công nghệ số cộng đồng số 04"
@@ -469,11 +469,11 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
                   </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">
-                      Tổ trưởng / Đầu mối CNSCĐ <span className="text-red-600">*</span>:
+                      Tổ trưởng / Đầu mối CNSCĐ:
                     </label>
                     <input
                       type="text"
-                      required
+
                       value={form.digitalTeamLeader}
                       onChange={(e) => setForm({ ...form, digitalTeamLeader: e.target.value })}
                       placeholder="Ví dụ: Chị Trần Thị Mỹ Linh"
@@ -482,11 +482,11 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
                   </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">
-                      SĐT Gọi &amp; SMS CNSCĐ <span className="text-red-600">*</span>:
+                      SĐT Gọi &amp; SMS CNSCĐ:
                     </label>
                     <input
                       type="tel"
-                      required
+
                       value={form.digitalTeamPhone}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -523,7 +523,7 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
                   {!digitalZaloSame && (
                     <input
                       type="tel"
-                      required
+
                       value={form.digitalTeamZaloPhone || ''}
                       onChange={(e) =>
                         setForm({ ...form, digitalTeamZaloPhone: e.target.value })
@@ -592,7 +592,7 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
                   </label>
                   <input
                     type="text"
-                    required
+
                     value={form.supportSchedule}
                     onChange={(e) => setForm({ ...form, supportSchedule: e.target.value })}
                     className="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-medium"
@@ -645,10 +645,10 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
                 <WardDigitalMap
                   ward={targetWard}
                   groups={existingWardGroups.filter((g) => g.id !== form.id)}
-                  selectedPin={{ x: form.mapX, y: form.mapY }}
+                  selectedPin={form.hasPin===false?undefined:{ x: form.mapX, y: form.mapY }}
                   interactivePinMode={true}
                   onSelectMapPoint={(x, y, lat, lng) =>
-                    setForm({ ...form, mapX: x, mapY: y, lat, lng })
+                    setForm({ ...form, hasPin:true, mapX: x, mapY: y, lat, lng })
                   }
                   heightClass="h-[320px]"
                 />
@@ -662,7 +662,7 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
                     min={5}
                     max={95}
                     step={0.1}
-                    value={form.mapX}
+                    value={form.mapX ?? ''}
                     onChange={(e) => setForm({ ...form, mapX: Number(e.target.value) })}
                     className="w-full p-2 rounded-xl border border-slate-300 bg-white font-mono"
                   />
@@ -674,7 +674,7 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
                     min={5}
                     max={95}
                     step={0.1}
-                    value={form.mapY}
+                    value={form.mapY ?? ''}
                     onChange={(e) => setForm({ ...form, mapY: Number(e.target.value) })}
                     className="w-full p-2 rounded-xl border border-slate-300 bg-white font-mono"
                   />
@@ -684,7 +684,7 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
                   <input
                     type="number"
                     step={0.0001}
-                    value={form.lat}
+                    value={form.lat ?? ''}
                     onChange={(e) => setForm({ ...form, lat: Number(e.target.value) })}
                     className="w-full p-2 rounded-xl border border-slate-300 bg-white font-mono"
                   />
@@ -694,7 +694,7 @@ export const ResidentialGroupModal: React.FC<ResidentialGroupModalProps> = ({
                   <input
                     type="number"
                     step={0.0001}
-                    value={form.lng}
+                    value={form.lng ?? ''}
                     onChange={(e) => setForm({ ...form, lng: Number(e.target.value) })}
                     className="w-full p-2 rounded-xl border border-slate-300 bg-white font-mono"
                   />

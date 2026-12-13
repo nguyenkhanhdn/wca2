@@ -106,9 +106,10 @@ export function SupportSend({
   );
 }
 
-export function Assign({ ward, groups }: { ward: string; groups: ResidentialGroup[] }) {
+export function Assign({ ward, groups, focus, onRoster }: { ward: string; groups: ResidentialGroup[]; focus:{id:string}|null; onRoster:(leaders:string[],wardReady:boolean)=>void }) {
   const [staff, setStaff] = useState<Staff[]>([]);
   const [team, setTeam] = useState(groups[0]?.id || '');
+  useEffect(()=>{if(!groups.some(g=>g.id===team))setTeam(groups[0]?.id||'')},[groups,team]);
   const [duty, setDuty] = useState<Duty>('leader');
   const [email, setEmail] = useState('');
   const [msg, setMsg] = useState('');
@@ -125,9 +126,25 @@ export function Assign({ ward, groups }: { ward: string; groups: ResidentialGrou
       active = false;
     };
   }, [ward, version]);
+  useEffect(()=>{
+    if (!focus) return;
+    setTeam(focus.id);
+    setDuty('leader');
+    setEmail('');
+    setMsg('');
+    const panel=document.getElementById('assign-panel') as HTMLDetailsElement;
+    panel.open=true;
+    panel.scrollIntoView({block:'center'});
+    document.getElementById('support-email')?.focus();
+  },[focus]);
+  useEffect(()=>{onRoster(staff.filter(s=>s.duty==='leader').map(s=>s.team),staff.some(s=>s.duty==='ward'))},[staff,onRoster]);
   async function change(remove?: Staff) {
     if (!db || busy) return;
     const g = remove?.team ?? (duty === 'ward' ? '*' : team);
+    if(!remove && duty==='leader' && !groups.some(x=>x.id===g && x.leaderName.trim() && x.leaderPhone.trim())){
+      setMsg('Cần cập nhật họ tên và điện thoại tổ trưởng trong hồ sơ tổ trước khi phân công.');
+      return;
+    }
     const label = g === '*' ? 'toàn phường' : groups.find((x) => x.id === g)?.name || g;
     if (
       !window.confirm(
@@ -167,7 +184,7 @@ export function Assign({ ward, groups }: { ward: string; groups: ResidentialGrou
     }))
     .filter((g) => g.missing.length);
   return (
-    <details className="rounded-2xl p-4 border bg-white border-slate-200 text-sm">
+    <details id="assign-panel" className="rounded-2xl p-4 border bg-white border-slate-200 text-sm">
       <summary className="font-bold cursor-pointer">
         Phân công nhận thông báo · {gaps.length} tổ chưa đủ người nhận hỗ trợ · {staff.filter(x=>x.duty==='ward').length} cán bộ trực phường
       </summary>
@@ -175,6 +192,7 @@ export function Assign({ ward, groups }: { ward: string; groups: ResidentialGrou
         Dùng email đã xác nhận trong Supabase Auth. Mỗi tổ có một tổ trưởng và có thể có nhiều cán bộ công
         nghệ số. Chỉ tổ trưởng và cán bộ phường được phân công nhận SOS. Cần ít nhất một cán bộ trực phường để tiếp nhận.
       </p>
+      <div className="max-h-60 overflow-y-auto">
       {gaps.map((g) => (
         <div key={g.id} className="flex flex-wrap items-center gap-2 py-2 border-b border-slate-100">
           <strong>{g.name}</strong>
@@ -196,6 +214,7 @@ export function Assign({ ward, groups }: { ward: string; groups: ResidentialGrou
           ))}
         </div>
       ))}
+      </div>
       <form
         className="flex flex-wrap gap-2 my-4"
         onSubmit={(e) => {
@@ -243,6 +262,7 @@ export function Assign({ ward, groups }: { ward: string; groups: ResidentialGrou
           Phân công
         </button>
       </form>
+      {duty!=='ward' && <p className="text-xs">Liên hệ trong hồ sơ tổ: {groups.find(g=>g.id===team)?.leaderName || 'Chưa xác minh'} · {groups.find(g=>g.id===team)?.leaderPhone || 'Chưa có số'}</p>}
       <p role="status">{msg}</p>
       {staff.map((s) => (
         <div
@@ -574,12 +594,7 @@ function Desk({ children }: { children: React.ReactNode }) {
                   ))}
                 </select>
               </div>
-              {!supportOnly &&
-                (ward ? (
-                  <Assign key={ward} ward={ward} groups={groups} />
-                ) : (
-                  <p className="text-sm">Chọn phường để phân công người nhận thông báo.</p>
-                ))}
+              {!supportOnly && <button className={field} onClick={()=>setAdminActiveTab('groups')}>Phân công trong Tổ dân phố</button>}
               <div className="grid grid-cols-3 gap-2">
                 {Object.entries(stages).map(([v, label]) => (
                   <div key={v} className="p-3 rounded-xl bg-white text-sm">
@@ -611,6 +626,7 @@ function Desk({ children }: { children: React.ReactNode }) {
 
 function Demo({ groups }: { groups: ResidentialGroup[] }) {
   const [team, setTeam] = useState(groups[0]?.id || '');
+  useEffect(()=>{if(!groups.some(g=>g.id===team))setTeam(groups[0]?.id||'')},[groups,team]);
   const [duty, setDuty] = useState<Duty>('ward');
   const [notice, setNotice] = useState('');
   const [tickets, setTickets] = useState<Ticket[]>(() =>

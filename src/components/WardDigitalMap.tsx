@@ -87,6 +87,7 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
   onSelectHousehold,
   heightClass = 'h-[360px] sm:h-[420px]'
 }) => {
+  groups = groups.filter(g=>g.hasPin!==false);
   const activeHousehold = households.find((h) => h.id === selectedHouseholdId);
   const activeGroup = groups.find((g) => g.id === selectedGroupId);
   const focusedReport = reports.find((r) => r.id === focusedReportId);

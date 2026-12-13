@@ -113,7 +113,7 @@ export const EmergencySosScreen: React.FC = () => {
   );
 
   // GPS & location state
-  const [selectedGroupId, setSelectedGroupId] = useState<string>(currentWardGroups[0]?.id || '');
+  const [selectedGroupId, setSelectedGroupId] = useState<string>('');
   const [coords,setCoords]=useState<{lat:number;lng:number;accuracy:number}|null>(null);
   const [ready,setReady]=useState<boolean|null>(null);
   useEffect(()=>{
@@ -149,7 +149,7 @@ export const EmergencySosScreen: React.FC = () => {
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
 
   const selectedGroup =
-    currentWardGroups.find((g) => g.id === selectedGroupId) || currentWardGroups[0];
+    currentWardGroups.find((g) => g.id === selectedGroupId && g.isActive!==false);
 
   // Auto sync tracking code from global focus trigger
   useEffect(() => {
@@ -201,9 +201,10 @@ export const EmergencySosScreen: React.FC = () => {
       if(!db)throw Error();
       const gps=gpsState==='ready'&&coords?{lat:coords.lat,lng:coords.lng,accuracy:coords.accuracy}:{};
       const {data,error}=await db.rpc('wca_sos_send',{w:selectedWard.id,k:incidentType,details:{
-        ...gps,location:locationLabel.trim(),name:reporterName.trim(),phone:reporterPhone.trim(),note:note.trim()
+        ...gps,homeTeam:selectedGroup?.id,location:locationLabel.trim(),name:reporterName.trim(),phone:reporterPhone.trim(),note:note.trim()
       }}).abortSignal(AbortSignal.timeout(10000));
       if(error||!data)throw Error();
+      setSelectedGroupId('');
       setJustSentAlert({trackingCode:data});
       setSearchCode(data);
       readText('Hệ thống đã lưu tín hiệu. Chưa có xác nhận của cán bộ. Nếu nguy cấp, hãy gọi ngay đường dây khẩn cấp.');
@@ -477,7 +478,7 @@ export const EmergencySosScreen: React.FC = () => {
                   </div>
                   <div>
                     <label htmlFor="sos-tdp-select" className="font-bold text-slate-700 block mb-1">
-                      Chọn tổ để gọi điện (không thay đổi GPS):
+                      Tổ cư trú nhận SOS (nếu biết):
                     </label>
                     <select
                       id="sos-tdp-select"
@@ -487,12 +488,14 @@ export const EmergencySosScreen: React.FC = () => {
                       }}
                       className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 bg-white"
                     >
-                      {currentWardGroups.map((g) => (
+                      <option value="">Tự xác định theo GPS hoặc chuyển phường</option>
+                      {currentWardGroups.filter(g=>g.isActive!==false).map((g) => (
                         <option key={g.id} value={g.id}>
-                          {g.name} ({g.leaderName})
+                          {g.name} {g.leaderName||''}
                         </option>
                       ))}
                     </select>
+                    <p className="mt-1 text-slate-600">Tổ đã chọn được ưu tiên nhận SOS cùng cán bộ phường. GPS vẫn là vị trí xảy ra sự cố.</p>
                   </div>
                 </div>
 
@@ -645,7 +648,7 @@ export const EmergencySosScreen: React.FC = () => {
                 </span>
               </div>
 
-              {selectedGroup ? (
+              {selectedGroup?.leaderPhone ? (
                 <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 space-y-2.5">
                   <div>
                     <div className="text-xs font-bold text-emerald-800">{selectedGroup.name}</div>

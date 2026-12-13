@@ -1,5 +1,7 @@
 import {db} from '../context/wardSync';
 import {INITIAL_RESIDENTIAL_GROUPS} from '../data/residentialData';
+import {Assign} from './SupportDesk';
+import {Zone} from './SosDesk';
 import React, { useState, useMemo } from 'react';
 import {
   Users,
@@ -39,6 +41,10 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
   onUpdateGroup,
   onDeleteGroup
 }) => {
+  const [focus,selectTeam]=useState<{id:string}|null>(null);
+  const [leaders,setLeaders]=useState<string[]>([]);
+  const [wardReady,setWardReady]=useState(false);
+  const onRoster=React.useCallback((ids:string[],ready:boolean)=>{setLeaders(ids);setWardReady(ready)},[]);
   const legacy=useMemo<ResidentialGroup[]>(()=>{
     if(!db) return [];
     try {
@@ -89,10 +95,10 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
 
   const activeCount = currentWardGroups.filter((g) => g.isActive !== false).length;
   const totalDigitalStaff = currentWardGroups.reduce(
-    (sum, g) => sum + 1 + (g.digitalTeamMembers?.length || 0),
+    (sum, g) => sum + Number(Boolean(g.digitalTeamLeader)) + (g.digitalTeamMembers?.length || 0),
     0
   );
-  const verifiedCount = currentWardGroups.filter((g) => Boolean(g.verifiedBy || g.updatedAt)).length;
+  const verifiedCount = currentWardGroups.filter((g) => Boolean(g.verifiedBy)).length;
 
   const handleOpenAdd = () => {
     const mapCfg = getWardMapConfig(selectedWard.id);
@@ -241,6 +247,8 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
         </div>
       </div>
 
+      <Assign ward={selectedWard.id} groups={currentWardGroups} focus={focus} onRoster={onRoster}/>
+      <Zone/>
       {/* KPI Summary Bar */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-white rounded-2xl p-3.5 border border-slate-200">
@@ -253,10 +261,10 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
         </div>
         <div className="bg-white rounded-2xl p-3.5 border border-slate-200">
           <span className="text-xs font-medium text-slate-600 block">
-            Sẵn sàng hỗ trợ
+            Tổ có trực SOS
           </span>
           <span className="text-xl font-black text-emerald-800 mt-0.5 block">
-            {activeCount} / {currentWardGroups.length} tổ
+            {wardReady ? currentWardGroups.filter(g=>g.isActive!==false && leaders.includes(g.id)).length : 0} / {currentWardGroups.length} tổ
           </span>
         </div>
         <div className="bg-white rounded-2xl p-3.5 border border-slate-200">
@@ -292,7 +300,7 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
         <div className="flex items-center gap-1.5 shrink-0">
           {[
             { id: 'all', label: `Tất cả (${currentWardGroups.length})` },
-            { id: 'active', label: `Đang trực (${activeCount})` },
+            { id: 'active', label: `Đang hoạt động (${activeCount})` },
             { id: 'inactive', label: `Tạm ngưng (${currentWardGroups.length - activeCount})` }
           ].map((tab) => (
             <button
@@ -437,6 +445,10 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
                   </div>
                 </div>
 
+                <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
+                  <span>{!isGroupActive?'Tạm ngưng':!leaders.includes(group.id)?'Chưa gán tài khoản tổ trưởng':wardReady?'Đã phân công nhận SOS':'Chưa phân công trực phường'}</span>
+                  <button className="text-sky-800 underline" onClick={()=>selectTeam({id:group.id})}>Phân công nhận SOS</button>
+                </div>
                 {/* Two-Column Personnel Blocks */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   {/* Tổ trưởng TDP */}
@@ -445,12 +457,12 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
                       <Users className="w-3.5 h-3.5 text-[#163a5f]" />
                       <span>{group.leaderRole || 'Tổ trưởng TDP'}</span>
                     </div>
-                    <p className="font-black text-slate-900 text-sm">{group.leaderName}</p>
+                    <p className="font-black text-slate-900 text-sm">{group.leaderName||'Chưa xác minh'}</p>
                     <p className="font-mono font-bold text-[#163a5f]">
                       ĐT/SMS: {group.leaderPhone}
                     </p>
                     <p className="font-mono font-semibold text-[#0068ff] text-[11px]">
-                      Zalo: {hasSeparateLeaderZalo ? group.leaderZaloPhone : `${group.leaderPhone} (cùng số)`}
+                      Zalo: {!group.leaderPhone?'—':hasSeparateLeaderZalo ? group.leaderZaloPhone : `${group.leaderPhone} (cùng số)`}
                     </p>
                     {group.deputyLeaderName && (
                       <p className="text-[11px] text-slate-600 pt-1 border-t border-sky-200/70">
@@ -466,12 +478,12 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
                       <Smartphone className="w-3.5 h-3.5 text-emerald-700" />
                       <span className="truncate">{group.digitalTeamName}</span>
                     </div>
-                    <p className="font-black text-slate-900 text-sm">{group.digitalTeamLeader}</p>
+                    <p className="font-black text-slate-900 text-sm">{group.digitalTeamLeader||'Chưa xác minh'}</p>
                     <p className="font-mono font-bold text-emerald-800">
                       ĐT/SMS: {group.digitalTeamPhone}
                     </p>
                     <p className="font-mono font-semibold text-[#0068ff] text-[11px]">
-                      Zalo: {hasSeparateDigitalZalo ? digitalZalo : `${group.digitalTeamPhone} (cùng số)`}
+                      Zalo: {!group.digitalTeamPhone?'—':hasSeparateDigitalZalo ? digitalZalo : `${group.digitalTeamPhone} (cùng số)`}
                     </p>
                     {(group.digitalTeamMembers || []).length > 0 && (
                       <p className="text-[11px] text-slate-700 pt-1 border-t border-emerald-200/70 leading-snug">
@@ -486,7 +498,7 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
                   <p className="flex items-start gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-[#163a5f] shrink-0 mt-0.5" />
                     <span>
-                      <strong>Điểm tiếp dân:</strong> {group.meetingPoint} ({group.mapX}%, {group.mapY}%)
+                      <strong>Điểm tiếp dân:</strong> {group.meetingPoint || 'Chưa xác minh'}
                     </span>
                   </p>
                   <p className="flex items-start gap-1.5">
@@ -498,7 +510,7 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 text-[11px] text-slate-500 border-t border-slate-100">
                     <span className="inline-flex items-center gap-1">
                       <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-                      Xác nhận: {group.verifiedBy || `UBND ${selectedWard.name}`}
+                      Xác nhận: {group.verifiedBy || 'Chưa xác minh'}
                     </span>
                     {group.updatedAt && (
                       <span>

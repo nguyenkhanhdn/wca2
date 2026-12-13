@@ -30,7 +30,7 @@ export async function saveGroup(id:string, payload:ResidentialGroup|null) {
 }
 
 export function useWardSync(ward:string, admin:boolean) {
-  const [groups,setGroups] = useState<ResidentialGroup[]>(INITIAL_RESIDENTIAL_GROUPS);
+  const [groups,setGroups] = useState<ResidentialGroup[]>(()=>INITIAL_RESIDENTIAL_GROUPS.filter(g=>g.wardId!=='ward-sontra'));
   const [tickets,setTickets] = useState<Ticket[]>([]);
   const [reports,setReports] = useState<CivicIssueReport[]>([]);
   const [message,setMessage] = useState(db?'Đang kết nối…':'Chưa cấu hình đồng bộ. Dữ liệu chỉ có trên máy này.');
@@ -57,7 +57,9 @@ export function useWardSync(ward:string, admin:boolean) {
           if(data.length<500) break;
         }
         if(stopped) return;
-        setGroups([...directory.values()]);
+        const current = [...directory.values()];
+        const hasNewDirectory=current.some(g=>g.id.startsWith('st26-'));
+        setGroups(current.filter(g=>!hasNewDirectory || !/^tdp-st-0[1-4]$/.test(g.id)));
         const {data,error}=await client.from('wca_feed').select('id,status,ward,created,summary')
           .eq('ward',ward).order('created',{ascending:false}).order('id').limit(500);
         if(error) throw error;
