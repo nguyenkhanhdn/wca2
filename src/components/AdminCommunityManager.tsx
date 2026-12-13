@@ -103,6 +103,7 @@ export const AdminCommunityManager: React.FC = () => {
   const [routeGroupId, setRouteGroupId] = useState<string>(currentWardGroups[0]?.id || '');
   const [routePolicyFilter, setRoutePolicyFilter] = useState<HouseholdPolicyCategory | 'all'>('all');
   const [groupSearch, setGroupSearch] = useState('');
+  const statsDialog = React.useRef<HTMLDialogElement>(null);
   const groupList = React.useRef<HTMLDivElement>(null);
   const detailPanel = React.useRef<HTMLDivElement>(null);
   const [routeSearch, setRouteSearch] = useState<string>('');
@@ -498,7 +499,154 @@ export const AdminCommunityManager: React.FC = () => {
             <Icon className="hidden sm:block w-4 h-4 shrink-0" />{label}
           </button>
         ))}
+        <button type="button" aria-haspopup="dialog" onClick={() => statsDialog.current?.showModal()}
+          className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+          <BarChart3 className="w-4 h-4 shrink-0"/>Thống kê theo tổ
+        </button>
       </nav>
+
+      <dialog ref={statsDialog} aria-labelledby="group-stats-title"
+        className="m-auto w-[96vw] max-w-7xl max-h-[90dvh] rounded-2xl bg-white px-4 sm:px-6 pb-5 space-y-3 overscroll-contain backdrop:bg-slate-950/50">
+            <div className="sticky top-0 z-10 bg-white py-3 pr-10">
+              <button type="button" aria-label="Đóng thống kê" onClick={() => statsDialog.current?.close()}
+                className="absolute right-0 top-2 rounded-lg p-2 text-slate-600 hover:bg-slate-100">
+                <X size={20}/>
+              </button>
+              <h3 id="group-stats-title" className="text-base font-semibold text-slate-950 flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-[#163a5f]" />
+                <span>Thống kê theo tổ</span>
+              </h3>
+              <p className="text-xs text-slate-600">
+                Tổng hợp theo từng Tổ để Tổ dân phố, UBND Phường, Chi hội Phụ nữ và Mặt trận Tổ quốc lên kế hoạch thăm hỏi, mở lớp dạy nghề
+              </p>
+            </div>
+
+            <div className="overflow-auto max-h-[44dvh] overscroll-contain rounded-2xl border border-slate-200">
+              <table className="w-full min-w-[1024px] text-left border-collapse text-xs">
+                <thead className="sticky top-0">
+                  <tr className="bg-slate-50 text-[11px] font-black uppercase tracking-wider text-slate-600 border-b border-slate-200">
+                    <th className="py-3 px-3.5">Tổ dân phố / Khối phố</th>
+                    <th className="py-3 px-3 text-center">Tổng hộ</th>
+                    <th className="py-3 px-3 text-center">Chính sách</th>
+                    <th className="py-3 px-3 text-center">Người có công</th>
+                    <th className="py-3 px-3 text-center">Hộ nghèo</th>
+                    <th className="py-3 px-3 text-center">Cận nghèo</th>
+                    <th className="py-3 px-3 text-center">Phụ nữ khó khăn</th>
+                    <th className="py-3 px-3 text-center">NCT neo đơn</th>
+                    <th className="py-3 px-3 text-center">Lượt thăm</th>
+                    <th className="py-3 px-3.5 text-right">Xem hộ</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {currentWardGroups.map((grp) => {
+                    const st = groupStatsMap[grp.id] || {
+                      total: 0,
+                      chinhSach: 0,
+                      coCong: 0,
+                      hoNgheo: 0,
+                      hoCanNgheo: 0,
+                      phuNuKhoKhan: 0,
+                      nctNeoDon: 0,
+                      visits: 0
+                    };
+                    return (
+                      <tr key={grp.id} className="hover:bg-slate-50/80">
+                        <td className="py-3 px-3.5">
+                          <div className="font-black text-slate-950">{grp.name}</div>
+                          <div className="text-[11px] text-slate-500">
+                            {grp.leaderRole || 'Tổ trưởng'}: {grp.leaderName}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-center font-black text-slate-900">{st.total}</td>
+                        <td className="py-3 px-3 text-center font-bold text-rose-800">{st.chinhSach}</td>
+                        <td className="py-3 px-3 text-center font-bold text-amber-800">{st.coCong}</td>
+                        <td className="py-3 px-3 text-center font-bold text-rose-800">{st.hoNgheo}</td>
+                        <td className="py-3 px-3 text-center font-bold text-orange-800">{st.hoCanNgheo}</td>
+                        <td className="py-3 px-3 text-center font-bold text-pink-800">{st.phuNuKhoKhan}</td>
+                        <td className="py-3 px-3 text-center font-bold text-indigo-800">{st.nctNeoDon}</td>
+                        <td className="py-3 px-3 text-center font-bold text-emerald-800">{st.visits}</td>
+                        <td className="py-3 px-3.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              chooseGroup(grp.id);
+                              statsDialog.current?.close();
+                              requestAnimationFrame(() => groupList.current?.scrollIntoView({block:'center'}));
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white font-bold text-[11px] cursor-pointer"
+                          >
+                            Chọn tổ này
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Matching candidate households for Chi hội Phụ nữ / MTTQ programs */}
+            <div className="pt-2 space-y-3">
+              <h4 className="text-sm font-black text-slate-950 flex items-center gap-2">
+                <GraduationCap className="w-4 h-4 text-pink-700" />
+                <span>Đối chiếu Hộ phù hợp theo Tổ cho Lớp Dạy nghề Chi hội Phụ nữ &amp; Chương trình MTTQ</span>
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {activePrograms.map((prog) => {
+                  const candidateHouseholds = currentWardHouseholds.filter((hh) => {
+                    if (prog.groupId && hh.groupId !== prog.groupId) return false;
+                    if (prog.category === 'day_nghe_phu_nu' || prog.category === 'ho_tro_sinh_ke') {
+                      return (
+                        hh.policyCategories.includes('phu_nu_kho_khan') ||
+                        hh.policyCategories.includes('ho_ngheo') ||
+                        hh.policyCategories.includes('ho_can_ngheo')
+                      );
+                    }
+                    if (prog.category === 'tham_hoi_chinh_sach') {
+                      return (
+                        hh.policyCategories.includes('gia_dinh_chinh_sach') ||
+                        hh.policyCategories.includes('nguoi_co_cong') ||
+                        hh.policyCategories.includes('nguoi_cao_tuoi_neo_don')
+                      );
+                    }
+                    return true;
+                  });
+
+                  return (
+                    <div
+                      key={prog.id}
+                      className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                        <span className="px-2 py-0.5 rounded bg-pink-100 text-pink-900">{prog.organizer}</span>
+                        <span className="text-slate-600">{prog.groupName || `Toàn ${selectedWard.name}`}</span>
+                      </div>
+                      <div className="font-black text-sm text-slate-950">{prog.title}</div>
+                      <div>
+                        <strong>Hộ phù hợp cần mời / thăm hỏi ({candidateHouseholds.length} hộ):</strong>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {candidateHouseholds.map((hh) => (
+                            <button
+                              key={hh.id}
+                              type="button"
+                              onClick={() => {
+                                chooseGroup(hh.groupId, hh.id);
+                                statsDialog.current?.close();
+                                requestAnimationFrame(() => detailPanel.current?.scrollIntoView({block:'start'}));
+                              }}
+                              className="px-2.5 py-1 rounded-xl bg-white hover:bg-amber-50 border border-slate-300 text-slate-900 font-bold text-[11px] cursor-pointer"
+                            >
+                              {hh.headOfHousehold} ({hh.groupName.split(' - ')[0]}) →
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+      </dialog>
 
       {/* SECTION 1: CADRE ONLY - TỔ STATISTICS, HOUSEHOLD LOOKUP, ROUTE DIRECTIONS & VISIT LOGS */}
       {sectionTab === 'routing' && (
@@ -848,143 +996,6 @@ export const AdminCommunityManager: React.FC = () => {
               )}
             </div>
           </div>
-
-          {/* Per-Tổ Statistics Table & Program Matching for Cadres, Chi hội & MTTQ */}
-          <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
-            <div>
-              <h3 className="text-base font-black text-slate-950 flex items-center gap-2">
-                <BarChart3 className="w-5 h-5 text-[#163a5f]" />
-                <span>Thống kê theo tổ · {selectedWard.name}</span>
-              </h3>
-              <p className="text-xs text-slate-600">
-                Tổng hợp theo từng Tổ để Tổ dân phố, UBND Phường, Chi hội Phụ nữ và Mặt trận Tổ quốc lên kế hoạch thăm hỏi, mở lớp dạy nghề
-              </p>
-            </div>
-
-            <div className="overflow-auto max-h-80 rounded-2xl border border-slate-200">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="sticky top-0">
-                  <tr className="bg-slate-50 text-[11px] font-black uppercase tracking-wider text-slate-600 border-b border-slate-200">
-                    <th className="py-3 px-3.5">Tổ dân phố / Khối phố</th>
-                    <th className="py-3 px-3 text-center">Tổng hộ</th>
-                    <th className="py-3 px-3 text-center">Chính sách</th>
-                    <th className="py-3 px-3 text-center">Người có công</th>
-                    <th className="py-3 px-3 text-center">Hộ nghèo</th>
-                    <th className="py-3 px-3 text-center">Cận nghèo</th>
-                    <th className="py-3 px-3 text-center">Phụ nữ khó khăn</th>
-                    <th className="py-3 px-3 text-center">NCT neo đơn</th>
-                    <th className="py-3 px-3 text-center">Lượt thăm</th>
-                    <th className="py-3 px-3.5 text-right">Xem hộ</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {currentWardGroups.map((grp) => {
-                    const st = groupStatsMap[grp.id] || {
-                      total: 0,
-                      chinhSach: 0,
-                      coCong: 0,
-                      hoNgheo: 0,
-                      hoCanNgheo: 0,
-                      phuNuKhoKhan: 0,
-                      nctNeoDon: 0,
-                      visits: 0
-                    };
-                    return (
-                      <tr key={grp.id} className="hover:bg-slate-50/80">
-                        <td className="py-3 px-3.5">
-                          <div className="font-black text-slate-950">{grp.name}</div>
-                          <div className="text-[11px] text-slate-500">
-                            {grp.leaderRole || 'Tổ trưởng'}: {grp.leaderName}
-                          </div>
-                        </td>
-                        <td className="py-3 px-3 text-center font-black text-slate-900">{st.total}</td>
-                        <td className="py-3 px-3 text-center font-bold text-rose-800">{st.chinhSach}</td>
-                        <td className="py-3 px-3 text-center font-bold text-amber-800">{st.coCong}</td>
-                        <td className="py-3 px-3 text-center font-bold text-rose-800">{st.hoNgheo}</td>
-                        <td className="py-3 px-3 text-center font-bold text-orange-800">{st.hoCanNgheo}</td>
-                        <td className="py-3 px-3 text-center font-bold text-pink-800">{st.phuNuKhoKhan}</td>
-                        <td className="py-3 px-3 text-center font-bold text-indigo-800">{st.nctNeoDon}</td>
-                        <td className="py-3 px-3 text-center font-bold text-emerald-800">{st.visits}</td>
-                        <td className="py-3 px-3.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              chooseGroup(grp.id);
-                              groupList.current?.scrollIntoView({block:'center'});
-                            }}
-                            className="px-3 py-1.5 rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white font-bold text-[11px] cursor-pointer"
-                          >
-                            Chọn tổ này
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Matching candidate households for Chi hội Phụ nữ / MTTQ programs */}
-            <div className="pt-2 space-y-3">
-              <h4 className="text-sm font-black text-slate-950 flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-pink-700" />
-                <span>Đối chiếu Hộ phù hợp theo Tổ cho Lớp Dạy nghề Chi hội Phụ nữ &amp; Chương trình MTTQ</span>
-              </h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {activePrograms.map((prog) => {
-                  const candidateHouseholds = currentWardHouseholds.filter((hh) => {
-                    if (prog.groupId && hh.groupId !== prog.groupId) return false;
-                    if (prog.category === 'day_nghe_phu_nu' || prog.category === 'ho_tro_sinh_ke') {
-                      return (
-                        hh.policyCategories.includes('phu_nu_kho_khan') ||
-                        hh.policyCategories.includes('ho_ngheo') ||
-                        hh.policyCategories.includes('ho_can_ngheo')
-                      );
-                    }
-                    if (prog.category === 'tham_hoi_chinh_sach') {
-                      return (
-                        hh.policyCategories.includes('gia_dinh_chinh_sach') ||
-                        hh.policyCategories.includes('nguoi_co_cong') ||
-                        hh.policyCategories.includes('nguoi_cao_tuoi_neo_don')
-                      );
-                    }
-                    return true;
-                  });
-
-                  return (
-                    <div
-                      key={prog.id}
-                      className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-                        <span className="px-2 py-0.5 rounded bg-pink-100 text-pink-900">{prog.organizer}</span>
-                        <span className="text-slate-600">{prog.groupName || `Toàn ${selectedWard.name}`}</span>
-                      </div>
-                      <div className="font-black text-sm text-slate-950">{prog.title}</div>
-                      <div>
-                        <strong>Hộ phù hợp cần mời / thăm hỏi ({candidateHouseholds.length} hộ):</strong>
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          {candidateHouseholds.map((hh) => (
-                            <button
-                              key={hh.id}
-                              type="button"
-                              onClick={() => {
-                                chooseGroup(hh.groupId, hh.id);
-                                detailPanel.current?.scrollIntoView({block:'start'});
-                              }}
-                              className="px-2.5 py-1 rounded-xl bg-white hover:bg-amber-50 border border-slate-300 text-slate-900 font-bold text-[11px] cursor-pointer"
-                            >
-                              {hh.headOfHousehold} ({hh.groupName.split(' - ')[0]}) →
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
         </div>
       )}
 
