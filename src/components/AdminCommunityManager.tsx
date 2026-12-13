@@ -42,6 +42,8 @@ import { getWardMapConfig } from '../data/residentialData';
 import { WardDigitalMap } from './WardDigitalMap';
 
 const PAGE_SIZE = 10;
+const lookupKey = (text: string) =>
+  text.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 
 const POLICY_KEYS: HouseholdPolicyCategory[] = [
   'gia_dinh_chinh_sach',
@@ -100,6 +102,9 @@ export const AdminCommunityManager: React.FC = () => {
   // --- SECTION 1 (CADRE ONLY): INTERACTIVE TỔ STATS, HOUSEHOLD LOOKUP & ROUTE DIRECTIONS ---
   const [routeGroupId, setRouteGroupId] = useState<string>(currentWardGroups[0]?.id || '');
   const [routePolicyFilter, setRoutePolicyFilter] = useState<HouseholdPolicyCategory | 'all'>('all');
+  const [groupSearch, setGroupSearch] = useState('');
+  const groupList = React.useRef<HTMLDivElement>(null);
+  const detailPanel = React.useRef<HTMLDivElement>(null);
   const [routeSearch, setRouteSearch] = useState<string>('');
   const [selectedHouseholdId, setSelectedHouseholdId] = useState<string>('');
   const [showInlineVisitForm, setShowInlineVisitForm] = useState<boolean>(false);
@@ -147,6 +152,7 @@ export const AdminCommunityManager: React.FC = () => {
     setHhSearch('');
     setRoutePolicyFilter('all');
     setRouteSearch('');
+    setGroupSearch('');
   }, [selectedWard.id]);
 
   useEffect(() => {
@@ -218,18 +224,15 @@ export const AdminCommunityManager: React.FC = () => {
   const selectedRouteGroup =
     currentWardGroups.find((g) => g.id === routeGroupId) || currentWardGroups[0];
 
+  const matchingGroups = currentWardGroups.filter(g => lookupKey(g.name).includes(lookupKey(groupSearch)));
   const routeGroupHouseholds = useMemo(() => {
-    const q = routeSearch.trim().toLowerCase();
+    const q = lookupKey(routeSearch);
     return currentWardHouseholds.filter((hh) => {
       if (selectedRouteGroup && hh.groupId !== selectedRouteGroup.id) return false;
       if (routePolicyFilter !== 'all' && !hh.policyCategories.includes(routePolicyFilter)) return false;
       if (!q) return true;
-      return (
-        hh.headOfHousehold.toLowerCase().includes(q) ||
-        hh.address.toLowerCase().includes(q) ||
-        hh.houseCode.toLowerCase().includes(q) ||
-        hh.notes.toLowerCase().includes(q)
-      );
+      return [hh.headOfHousehold, hh.address, hh.houseCode, hh.phone, hh.notes]
+        .some(value => lookupKey(value || '').includes(q));
     });
   }, [currentWardHouseholds, selectedRouteGroup, routePolicyFilter, routeSearch]);
 
@@ -246,6 +249,36 @@ export const AdminCommunityManager: React.FC = () => {
 
   const selectedHousehold: HouseholdRecord | undefined =
     routeGroupHouseholds.find((h) => h.id === selectedHouseholdId) || routeGroupHouseholds[0];
+
+  function resetFilters() {
+    setRouteSearch('');
+    setRoutePolicyFilter('all');
+  }
+
+  function chooseGroup(id: string, householdId = '') {
+    setRouteGroupId(id);
+    setSelectedHouseholdId(householdId);
+    setGroupSearch('');
+    resetFilters();
+    setSectionTab('routing');
+  }
+
+  useEffect(() => {
+    if (sectionTab !== 'routing' || !groupList.current || groupSearch) return;
+    const list = groupList.current;
+    const selected = list.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (selected && (selected.offsetTop < list.scrollTop ||
+        selected.offsetTop + selected.offsetHeight > list.scrollTop + list.clientHeight)) {
+      list.scrollTop = selected.offsetTop - list.clientHeight / 2;
+    }
+  }, [routeGroupId, groupSearch, sectionTab]);
+
+  useEffect(() => {
+    setShowInlineVisitForm(false);
+    setInlineVisitNote('');
+    setInlineVisitSupport('');
+    setVisitSavedBanner(null);
+  }, [selectedHousehold?.id]);
 
   // Filtered submissions
   const filteredSubmissions = useMemo(() => {
@@ -312,7 +345,7 @@ export const AdminCommunityManager: React.FC = () => {
   };
 
   const handleOpenAddHousehold = () => {
-    const defaultGroup = currentWardGroups[0];
+    const defaultGroup = sectionTab === 'routing' ? selectedRouteGroup : currentWardGroups[0];
     const mapCfg = getWardMapConfig(selectedWard.id);
     setEditingHousehold({
       id: `hh-${Date.now()}`,
@@ -488,32 +521,40 @@ export const AdminCommunityManager: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* LEFT: Step 1 Pick Tổ + Step 2 Pick Household */}
-            <div className="lg:col-span-4 space-y-4">
-              <section className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
-                <h3 className="text-sm font-semibold text-slate-900">Tổ dân phố <span className="font-normal text-slate-500">({currentWardGroups.length})</span></h3>
-                <div className="space-y-1">
-                  {currentWardGroups.map((grp) => (
-                    <button key={grp.id} type="button" onClick={() => setRouteGroupId(grp.id)}
+            <div className="lg:col-span-4 min-w-0 space-y-3">
+              <section className="bg-white rounded-2xl p-3 border border-slate-200 space-y-2">
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Tổ dân phố <span className="font-normal text-slate-500">({currentWardGroups.length})</span>
+                </h3>
+                <input type="search" aria-label="Tìm tổ dân phố" placeholder="Tìm tổ dân phố…"
+                  value={groupSearch} onChange={e=>setGroupSearch(e.target.value)}
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs"/>
+                <div ref={groupList} role="region" aria-label="Danh sách tổ dân phố"
+                  className="relative max-h-[clamp(8rem,21dvh,13rem)] overflow-y-scroll overscroll-contain pr-1 [scrollbar-gutter:stable]">
+                  {matchingGroups.map(grp => (
+                    <button key={grp.id} type="button" onClick={() => chooseGroup(grp.id)}
                       aria-pressed={selectedRouteGroup?.id === grp.id}
-                      className="flex items-center justify-between gap-2 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 aria-pressed:bg-sky-50 aria-pressed:text-[#163a5f] aria-pressed:font-semibold aria-pressed:shadow-[inset_3px_0_0_#163a5f]">
+                      className="flex items-center justify-between gap-2 w-full rounded-lg px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 aria-pressed:bg-sky-50 aria-pressed:text-gov-navy aria-pressed:font-semibold aria-pressed:shadow-[inset_3px_0_0_#163a5f]">
                       <span>{grp.name}</span>
                       <span className="shrink-0 font-normal tabular-nums">{groupStatsMap[grp.id]?.total ?? 0} hộ</span>
                     </button>
                   ))}
+                  {!matchingGroups.length && <p className="p-2 text-xs text-slate-500">Không tìm thấy tổ.</p>}
                 </div>
-                {selectedRouteGroup && (
-                  <div className="flex flex-wrap justify-between gap-1 text-xs text-slate-600 border-t border-slate-100 pt-3">
+                {selectedRouteGroup?.leaderPhone && (
+                  <div className="flex flex-wrap justify-between gap-1 text-xs text-slate-600 border-t pt-2">
                     <span>{selectedRouteGroup.leaderRole || 'Tổ trưởng'} · {selectedRouteGroup.leaderName}</span>
-                    <a className="text-[#163a5f] underline underline-offset-2" href={`tel:${selectedRouteGroup.leaderPhone.replace(/\D/g, '')}`}>{selectedRouteGroup.leaderPhone}</a>
+                    <a className="text-gov-navy underline" href={`tel:${selectedRouteGroup.leaderPhone.replace(/\D/g, '')}`}>{selectedRouteGroup.leaderPhone}</a>
                   </div>
                 )}
               </section>
 
-              <section className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+              <section className="bg-white rounded-2xl p-3 border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-slate-950">
-                    Hộ gia đình
-                  </h3>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-950">Hộ gia đình ({routeGroupHouseholds.length})</h3>
+                    <p className="text-xs text-slate-500">{selectedRouteGroup?.name}</p>
+                  </div>
                   <button
                     type="button"
                     onClick={handleOpenAddHousehold}
@@ -527,40 +568,26 @@ export const AdminCommunityManager: React.FC = () => {
                 <div className="relative">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
-                    type="text"
+                    type="search" aria-label="Tìm hộ gia đình"
                     value={routeSearch}
                     onChange={(e) => setRouteSearch(e.target.value)}
-                    placeholder="Tìm tên chủ hộ, số nhà, mã hộ..."
+                    placeholder="Tên, địa chỉ, mã hộ, điện thoại…"
                     className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900"
                   />
                 </div>
 
-                <div className="flex flex-wrap gap-1.5 text-[11px]">
-                  {[
-                    { id: 'all', label: 'Tất cả' },
-                    { id: 'gia_dinh_chinh_sach', label: 'Chính sách' },
-                    { id: 'nguoi_co_cong', label: 'Người có công' },
-                    { id: 'ho_ngheo', label: 'Hộ nghèo' },
-                    { id: 'ho_can_ngheo', label: 'Cận nghèo' },
-                    { id: 'phu_nu_kho_khan', label: 'Phụ nữ cần hỗ trợ' },
-                    { id: 'nguoi_cao_tuoi_neo_don', label: 'NCT neo đơn' }
-                  ].map((flt) => (
-                    <button
-                      key={flt.id}
-                      type="button"
-                      onClick={() => setRoutePolicyFilter(flt.id as HouseholdPolicyCategory | 'all')}
-                      className={`px-2 py-1 rounded-lg font-medium border cursor-pointer ${
-                        routePolicyFilter === flt.id
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-                      }`}
-                    >
-                      {flt.label}
-                    </button>
-                  ))}
+                <div className="flex items-center gap-2 text-xs">
+                  <select aria-label="Lọc diện chính sách" className="flex-1 min-w-0 rounded-lg border border-slate-300 p-2 bg-white"
+                    value={routePolicyFilter} onChange={e=>setRoutePolicyFilter(e.target.value as HouseholdPolicyCategory | 'all')}>
+                    <option value="all">Tất cả diện chính sách</option>
+                    {POLICY_KEYS.map(key => (
+                      <option key={key} value={key}>{POLICY_CATEGORY_META[key].label}</option>
+                    ))}
+                  </select>
+                  <button type="button" onClick={resetFilters} className="p-2 text-gov-navy underline">Xóa lọc</button>
                 </div>
-
-                <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                <div key={routeGroupId} role="region" aria-label="Danh sách hộ gia đình"
+                  className="space-y-1 max-h-[clamp(10rem,30dvh,21rem)] overflow-y-auto overscroll-contain pr-1">
                   {routeGroupHouseholds.length === 0 ? (
                     <p className="text-xs text-slate-500 py-4 text-center">
                       Không có hộ gia đình nào khớp điều kiện lọc trong tổ này.
@@ -572,8 +599,12 @@ export const AdminCommunityManager: React.FC = () => {
                         <button
                           key={hh.id}
                           type="button"
-                          onClick={() => setSelectedHouseholdId(hh.id)}
-                          className={`w-full p-3 rounded-2xl border text-left transition-all cursor-pointer space-y-1 ${
+                          aria-pressed={isSel}
+                          onClick={() => {
+                            setSelectedHouseholdId(hh.id);
+                            if (window.innerWidth < 1024) detailPanel.current?.scrollIntoView({block:'start'});
+                          }}
+                          className={`w-full p-2 rounded-xl border text-left transition-colors cursor-pointer space-y-1 ${
                             isSel
                               ? 'bg-sky-50 border-[#163a5f] shadow-xs'
                               : 'bg-white border-slate-200 hover:bg-slate-50'
@@ -597,10 +628,10 @@ export const AdminCommunityManager: React.FC = () => {
             </div>
 
             {/* RIGHT: Step 3 Household Details, Map Route & Visit Logs */}
-            <div className="lg:col-span-8 space-y-4">
+            <div ref={detailPanel} role="region" aria-label="Chi tiết hộ gia đình" className="lg:col-span-8 min-w-0 space-y-4 scroll-mt-4">
               {!selectedHousehold ? (
                 <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center text-slate-500 text-sm">
-                  Chọn một Tổ dân phố và Hộ gia đình bên trái để xem chi tiết &amp; chỉ đường thăm hỏi.
+                  {routeSearch || routePolicyFilter !== 'all' ? 'Không có hộ phù hợp. Hãy thử xóa bộ lọc.' : 'Tổ này chưa có hộ gia đình. Chọn Thêm hộ để cập nhật.'}
                 </div>
               ) : (
                 <section className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-5">
@@ -696,7 +727,7 @@ export const AdminCommunityManager: React.FC = () => {
                       selectedHouseholdId={selectedHousehold.id}
                       onSelectHousehold={(hh) => setSelectedHouseholdId(hh.id)}
                       routeFromPoint={
-                        selectedRouteGroup
+                        selectedRouteGroup && selectedRouteGroup.hasPin !== false
                           ? {
                               x: selectedRouteGroup.mapX,
                               y: selectedRouteGroup.mapY,
@@ -830,9 +861,9 @@ export const AdminCommunityManager: React.FC = () => {
               </p>
             </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-slate-200">
+            <div className="overflow-auto max-h-80 rounded-2xl border border-slate-200">
               <table className="w-full text-left border-collapse text-xs">
-                <thead>
+                <thead className="sticky top-0">
                   <tr className="bg-slate-50 text-[11px] font-black uppercase tracking-wider text-slate-600 border-b border-slate-200">
                     <th className="py-3 px-3.5">Tổ dân phố / Khối phố</th>
                     <th className="py-3 px-3 text-center">Tổng hộ</th>
@@ -877,7 +908,10 @@ export const AdminCommunityManager: React.FC = () => {
                         <td className="py-3 px-3.5 text-right">
                           <button
                             type="button"
-                            onClick={() => setRouteGroupId(grp.id)}
+                            onClick={() => {
+                              chooseGroup(grp.id);
+                              groupList.current?.scrollIntoView({block:'center'});
+                            }}
                             className="px-3 py-1.5 rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white font-bold text-[11px] cursor-pointer"
                           >
                             Chọn tổ này
@@ -935,8 +969,8 @@ export const AdminCommunityManager: React.FC = () => {
                               key={hh.id}
                               type="button"
                               onClick={() => {
-                                setRouteGroupId(hh.groupId);
-                                setSelectedHouseholdId(hh.id);
+                                chooseGroup(hh.groupId, hh.id);
+                                detailPanel.current?.scrollIntoView({block:'start'});
                               }}
                               className="px-2.5 py-1 rounded-xl bg-white hover:bg-amber-50 border border-slate-300 text-slate-900 font-bold text-[11px] cursor-pointer"
                             >
@@ -1301,9 +1335,7 @@ export const AdminCommunityManager: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        setRouteGroupId(hh.groupId);
-                        setSelectedHouseholdId(hh.id);
-                        setSectionTab('routing');
+                        chooseGroup(hh.groupId, hh.id);
                       }}
                       className="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
                     >
