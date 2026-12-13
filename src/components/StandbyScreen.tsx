@@ -1,3 +1,4 @@
+import {KioskNews} from './KioskNews';
 import React, { useState, useEffect } from 'react';
 import {
   Volume2,
@@ -140,15 +141,7 @@ export const StandbyScreen: React.FC = () => {
 
       {/* Main 1-Tap Citizen Hub */}
       <main className="relative z-10 max-w-6xl mx-auto w-full px-4 sm:px-6 py-2.5 sm:py-3.5 flex-1 flex flex-col justify-center gap-3 sm:gap-4">
-        {/* Compact Senior-Friendly Welcome Prompt */}
-        <section className="text-center space-y-0.5 max-w-4xl mx-auto">
-          <h2 className="text-lg sm:text-xl lg:text-[1.375rem] font-bold text-gov-navy tracking-tight leading-tight">
-            Kính chào Bác! Bác muốn làm gì hôm nay?
-          </h2>
-          <p className="text-xs sm:text-sm font-medium text-slate-600 leading-snug">
-            Bác hãy chạm vào một trong bốn ô dưới đây để bắt đầu.
-          </p>
-        </section>
+        <KioskNews key={selectedWardId}/>
 
         {/* 4 Direct 1-Tap Action Cards */}
         <section

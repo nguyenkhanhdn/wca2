@@ -142,3 +142,18 @@ with sync_playwright() as p:
  assert not staff.get_by_text('Phân công nhận thông báo',exact=False).count()
  assert not staff.get_by_text('Về quản trị',exact=True).count()
  print('role switch, staff restrictions and demo verified')
+ feed[:]=[dict(id=str(i),status='moi_tiep_nhan',ward='ward-sontra',summary=f'Tin số {i}',created=f'2026-12-{28-i:02d}T18:00:00Z') for i in range(25)]
+ kiosk=page()
+ news=kiosk.get_by_role('button',name='Xem thêm phản ánh của người dân')
+ news.wait_for()
+ assert 'Tin số 9' in news.inner_text() and 'Tin số 10' not in news.inner_text()
+ kiosk.get_by_role('button',name='Tạm dừng',exact=True).click()
+ for w in [1440,375]:
+  kiosk.set_viewport_size({'width':w,'height':900})
+  assert news.bounding_box()['width']<=w
+  news.click()
+  assert kiosk.locator('dialog[open] li').count()==20
+  kiosk.locator('dialog[open] button').last.click()
+  assert kiosk.locator('dialog[open] li').count()==25
+  kiosk.keyboard.press('Escape')
+ print('kiosk news OK')

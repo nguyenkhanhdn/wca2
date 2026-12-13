@@ -140,3 +140,14 @@ body {
   --text-2xl: 1.25rem;
   --text-3xl: 1.375rem;
 }
+
+@keyframes kiosk-news {
+  to { transform: translateX(-50%); }
+}
+.news-track { animation: kiosk-news linear infinite; }
+@media (hover: hover) {
+  .news-window:hover .news-track { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .news-track { animation: none; }
+}

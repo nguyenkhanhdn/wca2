@@ -42,7 +42,7 @@ function formatTimestamp(iso?: string): string {
 
 export const AdminLogsTablesPanel: React.FC = () => {
   const {
-    selectedWard,
+    selectedWard, publicTickets,
     currentWardCivicReports,
     currentWardTdpRequests,
     updateCivicReportStatus,
@@ -254,6 +254,15 @@ export const AdminLogsTablesPanel: React.FC = () => {
                           <History className="w-3 h-3" />
                           <span>{isExpanded ? 'Ẩn nhật ký' : `Xem nhật ký (${logs.length})`}</span>
                         </button>
+                        <button className="block text-xs text-gov-navy underline" onClick={async()=>{
+                          if(!db) return;
+                          const body=window.prompt('Tóm tắt công khai trên Kiosk (tối đa 160 ký tự). Bỏ tên, địa chỉ, số điện thoại và thông tin riêng tư. Để trống để dùng mô tả tự động.',publicTickets.find(t=>t.id===rep.id)?.summary || '');
+                          if(body===null) return;
+                          if(body.trim().length>160) return window.alert('Vui lòng rút gọn còn 160 ký tự.');
+                          if(body.trim() && !window.confirm('Xác nhận nội dung đã loại bỏ thông tin cá nhân và có thể công khai?')) return;
+                          const {error}=await db.rpc('wca_publish_summary',{code:rep.id,body});
+                          window.alert(error?'Không thể lưu. Kiểm tra nội dung và quyền quản trị.':'Đã cập nhật bản tin công khai.');
+                        }}>Sửa tin công khai</button>
                         {isExpanded && (
                           <div className="mt-1.5 p-2 rounded-xl bg-slate-100 border border-slate-200 space-y-1 max-w-[230px] whitespace-normal">
                             {logs.map((entry, idx) => (

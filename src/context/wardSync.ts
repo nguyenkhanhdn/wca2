@@ -13,7 +13,7 @@ if(Boolean(import.meta.env.VITE_WCA_SUPABASE_URL)!==Boolean(import.meta.env.VITE
 export const db = url && key ? createClient(url, key, {
   auth: { persistSession: false, detectSessionInUrl: false }
 }) : null;
-export type Ticket = {id:string; status:CivicIssueStatus; ward:string};
+export type Ticket = {id:string; status:CivicIssueStatus; ward:string; created:string; summary:string};
 export const statusNames:Record<CivicIssueStatus,string> = {
   moi_tiep_nhan:'Mới tiếp nhận', tdp_dang_xu_ly:'Tổ dân phố đang xử lý',
   da_chuyen_phuong:'Đã chuyển phường', da_hoan_thanh:'Đã hoàn thành'
@@ -58,8 +58,8 @@ export function useWardSync(ward:string, admin:boolean) {
         }
         if(stopped) return;
         setGroups([...directory.values()]);
-        const {data,error}=await client.from('wca_feed').select('id,status,ward,created')
-          .eq('ward',ward).order('created',{ascending:false}).limit(500);
+        const {data,error}=await client.from('wca_feed').select('id,status,ward,created,summary')
+          .eq('ward',ward).order('created',{ascending:false}).order('id').limit(500);
         if(error) throw error;
         if(stopped) return;
         setTickets(data);
