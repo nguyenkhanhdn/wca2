@@ -10,8 +10,6 @@ import {
   TdpSupportRequest,
   CivicIssueReport,
   CivicIssueStatus,
-  SosAlert,
-  SosStatus,
   UrgentNotification,
   HouseholdRecord,
   HouseholdVisitLog,
@@ -28,9 +26,7 @@ import {
 import {
   INITIAL_RESIDENTIAL_GROUPS,
   INITIAL_CIVIC_REPORTS,
-  INITIAL_SOS_ALERTS,
   INITIAL_URGENT_NOTIFICATIONS,
-  SOS_STATUS_LABELS
 } from '../data/residentialData';
 import {
   INITIAL_HOUSEHOLDS,
@@ -61,7 +57,7 @@ export type AdminTabType =
   | 'support'
   | 'reports'
   | 'community'
-  | 'backup';
+  | 'alerts';
 
 interface AppContextType {
   wards: Ward[];
@@ -180,7 +176,6 @@ interface AppContextType {
   deleteCivicReport: (id: string) => void;
 
   // SOS Emergency & Tracking + Urgent Notifications
-  sosAlerts: SosAlert[];
   urgentNotifications: UrgentNotification[];
   readNotificationIds: string[];
   isNotificationDrawerOpen: boolean;
@@ -190,19 +185,6 @@ interface AppContextType {
   sosFocusTrackingCode: string | null;
   openSosScreen: (trackingCode?: string) => void;
   clearSosFocusTrackingCode: () => void;
-  addSosAlert: (alert: SosAlert) => void;
-  updateSosAlert: (
-    id: string,
-    patch: {
-      status?: SosStatus;
-      assignedTeam?: string;
-      teamContactPhone?: string;
-      etaMinutes?: number;
-      timelineNote?: string;
-      actor?: string;
-    }
-  ) => void;
-  deleteSosAlert: (id: string) => void;
   addUrgentNotification: (notice: UrgentNotification) => void;
   toggleUrgentNotification: (id: string) => void;
   deleteUrgentNotification: (id: string) => void;
@@ -238,7 +220,6 @@ interface AppContextType {
   currentWardGroups: ResidentialGroup[];
   currentWardTdpRequests: TdpSupportRequest[];
   currentWardCivicReports: CivicIssueReport[];
-  currentWardSosAlerts: SosAlert[];
   currentWardUrgentNotifications: UrgentNotification[];
   activeWardUrgentNotifications: UrgentNotification[];
   unreadWardNotificationCount: number;
@@ -260,7 +241,6 @@ const STORAGE_KEYS = {
   GROUPS: 'dvc_sontra_tdp_groups_v1',
   TDP_REQUESTS: 'dvc_sontra_tdp_requests_v1',
   CIVIC_REPORTS: 'dvc_sontra_civic_reports_v1',
-  SOS_ALERTS: 'dvc_sontra_sos_alerts_v1',
   URGENT_NOTIFICATIONS: 'dvc_sontra_urgent_notifications_v1',
   READ_NOTIFICATIONS: 'dvc_sontra_read_notifications_v1',
   HOUSEHOLDS: 'dvc_sontra_households_v1',
@@ -566,21 +546,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   });
 
-  const [sosAlerts, setSosAlerts] = useState<SosAlert[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.SOS_ALERTS);
-      if (saved) {
-        const parsed: SosAlert[] = JSON.parse(saved);
-        const existingIds = new Set(parsed.map(a => a.id));
-        const missing = INITIAL_SOS_ALERTS.filter(a => !existingIds.has(a.id));
-        return [...parsed, ...missing];
-      }
-      return INITIAL_SOS_ALERTS;
-    } catch {
-      return INITIAL_SOS_ALERTS;
-    }
-  });
-
   const [urgentNotifications, setUrgentNotifications] = useState<UrgentNotification[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.URGENT_NOTIFICATIONS);
@@ -878,7 +843,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (!db) localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(residentialGroups));
       localStorage.setItem(STORAGE_KEYS.TDP_REQUESTS, JSON.stringify(tdpRequests));
       if (!db) localStorage.setItem(STORAGE_KEYS.CIVIC_REPORTS, JSON.stringify(civicReports));
-      localStorage.setItem(STORAGE_KEYS.SOS_ALERTS, JSON.stringify(sosAlerts));
       localStorage.setItem(STORAGE_KEYS.URGENT_NOTIFICATIONS, JSON.stringify(urgentNotifications));
       localStorage.setItem(STORAGE_KEYS.READ_NOTIFICATIONS, JSON.stringify(readNotificationIds));
       localStorage.setItem(STORAGE_KEYS.HOUSEHOLDS, JSON.stringify(households));
@@ -898,7 +862,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     residentialGroups,
     tdpRequests,
     civicReports,
-    sosAlerts,
     urgentNotifications,
     readNotificationIds,
     households,
@@ -1261,63 +1224,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setCivicReports(prev => prev.filter(r => r.id !== id));
   };
 
-  // SOS Alerts CRUD
-  const addSosAlert = (alert: SosAlert) => {
-    setSosAlerts(prev => [alert, ...prev]);
-  };
-
-  const updateSosAlert = (
-    id: string,
-    patch: {
-      status?: SosStatus;
-      assignedTeam?: string;
-      teamContactPhone?: string;
-      etaMinutes?: number;
-      timelineNote?: string;
-      actor?: string;
-    }
-  ) => {
-    const now = new Date().toISOString();
-    setSosAlerts(prev =>
-      prev.map(item => {
-        if (item.id !== id) return item;
-        const nextStatus = patch.status ?? item.status;
-        const nextTeam = patch.assignedTeam ?? item.assignedTeam;
-        const statusChanged = nextStatus !== item.status;
-        const teamChanged = nextTeam !== item.assignedTeam;
-        const logLabel =
-          patch.timelineNote?.trim() ||
-          (statusChanged
-            ? `${SOS_STATUS_LABELS[nextStatus]} · Đội phụ trách: ${nextTeam}`
-            : teamChanged
-            ? `Cập nhật đội điều phối: ${nextTeam}`
-            : 'Cập nhật thông tin điều phối SOS');
-
-        return {
-          ...item,
-          status: nextStatus,
-          assignedTeam: nextTeam,
-          teamContactPhone: patch.teamContactPhone ?? item.teamContactPhone,
-          etaMinutes: patch.etaMinutes ?? item.etaMinutes,
-          updatedAt: now,
-          timeline: [
-            ...item.timeline,
-            {
-              status: nextStatus,
-              label: logLabel,
-              timestamp: now,
-              actor: patch.actor || 'Trực ban Quản trị Phường'
-            }
-          ]
-        };
-      })
-    );
-  };
-
-  const deleteSosAlert = (id: string) => {
-    setSosAlerts(prev => prev.filter(a => a.id !== id));
-  };
-
   // Urgent Notifications CRUD & Read Tracking
   const addUrgentNotification = (notice: UrgentNotification) => {
     setUrgentNotifications(prev => [notice, ...prev]);
@@ -1473,7 +1379,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setResidentialGroups(INITIAL_RESIDENTIAL_GROUPS);
       setTdpRequests([]);
       setCivicReports(INITIAL_CIVIC_REPORTS);
-      setSosAlerts(INITIAL_SOS_ALERTS);
       setUrgentNotifications(INITIAL_URGENT_NOTIFICATIONS);
       setReadNotificationIds([]);
       setHouseholds(INITIAL_HOUSEHOLDS);
@@ -1559,7 +1464,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const currentWardGroups = residentialGroups.filter(g => g.wardId === selectedWardId);
   const currentWardTdpRequests = tdpRequests.filter(r => r.wardId === selectedWardId);
   const currentWardCivicReports = civicReports.filter(r => r.wardId === selectedWardId);
-  const currentWardSosAlerts = sosAlerts.filter(a => a.wardId === selectedWardId);
   const currentWardUrgentNotifications = urgentNotifications.filter(n => n.wardId === selectedWardId);
   const activeWardUrgentNotifications = currentWardUrgentNotifications.filter(n => n.isActive);
   const unreadWardNotificationCount = activeWardUrgentNotifications.filter(
@@ -1653,7 +1557,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addCivicReport,
         updateCivicReportStatus,
         deleteCivicReport,
-        sosAlerts,
         urgentNotifications,
         readNotificationIds,
         isNotificationDrawerOpen,
@@ -1663,9 +1566,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         sosFocusTrackingCode,
         openSosScreen,
         clearSosFocusTrackingCode,
-        addSosAlert,
-        updateSosAlert,
-        deleteSosAlert,
         addUrgentNotification,
         toggleUrgentNotification,
         deleteUrgentNotification,
@@ -1680,7 +1580,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         currentWardGroups,
         currentWardTdpRequests,
         currentWardCivicReports,
-        currentWardSosAlerts,
         currentWardUrgentNotifications,
         activeWardUrgentNotifications,
         unreadWardNotificationCount,

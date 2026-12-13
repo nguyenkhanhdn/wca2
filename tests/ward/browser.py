@@ -21,11 +21,22 @@ def socket(ws):
    params=m['payload']['config']['postgres_changes']
    send(ws,{**m,'event':'phx_reply','payload':{'status':'ok','response':{'postgres_changes':[dict(v,id=i+1) for i,v in enumerate(params)]}}})
  ws.on_message(on)
+sos=[]
 def rest(route):
  r=route.request
  t=r.url.split('?')[0].split('/')[-1]
  data=[]
  if r.method=='OPTIONS':pass
+ elif t=='wca_sos_ready':data=True
+ elif t=='wca_sos_send':
+  body=r.post_data_json
+  assert 'lat' not in body['details']
+  data=str(uuid.uuid4())
+  sos.append(dict(id=str(uuid.uuid4()),role='ward',revision=0,stage='new',ward=body['w'],team=None,kind=body['k'],info=body['details'],created='2026-12-13T10:00:00Z',routed='2026-12-13T10:00:00Z',history=[]))
+ elif t=='wca_sos_list':data=sos
+ elif t=='wca_sos_act':
+  assert r.post_data_json['op']=='accept'
+  sos[0].update(stage='accepted',accepted='2026-12-13T10:01:00Z')
  elif t=='wca_support_send':
   item=r.post_data_json;data=item['request_key']
   support.append(dict(id=data,team=item['g'],ward=item['w'],details=item['body'],contact=item['contact_info'],unread=True,history=[],created='2026-12-12T10:00:00Z',stage='new',result=''))
@@ -157,3 +168,18 @@ with sync_playwright() as p:
   assert kiosk.locator('dialog[open] li').count()==25
   kiosk.keyboard.press('Escape')
  print('kiosk news OK')
+
+ citizen=page()
+ citizen.get_by_text('SOS KHẨN CẤP · 113 / 114 / 115',exact=True).click()
+ citizen.locator('#sos-location-label').fill('Vị trí mô phỏng')
+ citizen.get_by_text('Gửi SOS',exact=True).first.click()
+ citizen.get_by_text('Gửi ngay lập tức').click()
+ citizen.get_by_text('Đã lưu SOS · Chờ cán bộ xác nhận').wait_for()
+ admin.get_by_text('Về quản trị',exact=True).click()
+ assert not admin.get_by_text('Sao lưu',exact=True).count()
+ admin.get_by_role('button',name='Cảnh báo',exact=True).click()
+ admin.get_by_role('button',name='SOS',exact=True).last.click()
+ admin.get_by_text('Tiếp nhận',exact=True).first.wait_for(timeout=8000)
+ admin.get_by_text('Tiếp nhận',exact=True).first.click()
+ admin.locator('article').get_by_text('Đã tiếp nhận',exact=True).first.wait_for()
+ print('SOS browser OK')

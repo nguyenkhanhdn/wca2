@@ -69,15 +69,12 @@ export const StandbyScreen: React.FC = () => {
     activeWardUrgentNotifications,
     unreadWardNotificationCount,
     setIsNotificationDrawerOpen,
-    currentWardSosAlerts,
+
     openSosScreen,
     openCommunityScreen
   } = useApp();
 
   const topUrgentNotice = activeWardUrgentNotifications[0] || null;
-  const activeSosAlert =
-    currentWardSosAlerts.find((a) => a.status !== 'da_xu_ly') || currentWardSosAlerts[0] || null;
-
   const [imgError, setImgError] = useState(false);
 
   return (
@@ -261,7 +258,7 @@ export const StandbyScreen: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => openSosScreen(activeSosAlert?.trackingCode || '')}
+              onClick={() => openSosScreen('track')}
               className="min-h-[52px] px-3 py-2 rounded-2xl bg-red-50 hover:bg-red-100 border-2 border-red-600 text-red-800 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
               title="Theo dõi tiến trình SOS bằng mã tra cứu"
             >

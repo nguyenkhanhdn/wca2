@@ -1,3 +1,5 @@
+import {Assign} from './SupportDesk';
+import {SosDesk} from './SosDesk';
 import React, { useState } from 'react';
 import { 
   Building2, 
@@ -63,16 +65,13 @@ export const AdminPanel: React.FC = () => {
     addService,
     updateService,
     deleteService,
-    resetToDefault,
-    exportBackupJSON,
-    importBackupJSON,
     currentWardCounters,
     currentWardOfficers,
     currentWardServices,
     currentWardGroups,
     currentWardTdpRequests,
     currentWardCivicReports,
-    currentWardSosAlerts,
+
     residentialGroups,
     addResidentialGroup,
     updateResidentialGroup,
@@ -95,7 +94,6 @@ export const AdminPanel: React.FC = () => {
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
 
   // Import JSON input
-  const [importJsonText, setImportJsonText] = useState('');
 
   // ----------------- Ward Handlers -----------------
   const handleSaveWard = (e: React.FormEvent) => {
@@ -223,28 +221,6 @@ export const AdminPanel: React.FC = () => {
     setIsServiceModalOpen(true);
   };
 
-  const handleDownloadBackup = () => {
-    const json = exportBackupJSON();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `dvc_sontra_backup_${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleImportSubmit = () => {
-    if (!importJsonText.trim()) {
-      alert('Vui lòng dán chuỗi JSON hợp lệ.');
-      return;
-    }
-    const success = importBackupJSON(importJsonText);
-    if (success) {
-      setImportJsonText('');
-    }
-  };
-
   return (
     <div className="admin-panel min-h-screen w-full max-w-full overflow-x-clip bg-[#f4f6f9] pb-20">
       
@@ -348,8 +324,18 @@ export const AdminPanel: React.FC = () => {
             }`}
           >
             <Siren className="w-3.5 h-3.5 opacity-80 shrink-0" />
-            <span>SOS &amp; Cảnh báo ({currentWardSosAlerts.filter((a) => a.status !== 'da_xu_ly').length})
-            </span>
+            <span>SOS</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('alerts')}
+            className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'alerts'
+                ? 'bg-slate-100 text-slate-900'
+                : 'text-slate-200 hover:text-white hover:bg-black/20'
+            }`}
+          >
+            <Siren className="w-3.5 h-3.5 opacity-80 shrink-0" />
+            <span>Cảnh báo</span>
           </button>
 
           <button
@@ -376,17 +362,6 @@ export const AdminPanel: React.FC = () => {
             <span>Hộ dân &amp; cộng đồng</span>
           </button>
 
-          <button
-            onClick={() => setActiveTab('backup')}
-            className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'backup'
-                ? 'bg-slate-100 text-slate-900'
-                : 'text-slate-200 hover:text-white hover:bg-black/20'
-            }`}
-          >
-            <Download className="w-3.5 h-3.5 opacity-80 shrink-0" />
-            <span>Sao lưu</span>
-          </button>
         </div>
       </div>
 
@@ -705,161 +680,14 @@ export const AdminPanel: React.FC = () => {
         )}
 
         {/* TAB 5: SOS DISPATCH & URGENT NOTIFICATIONS */}
-        {activeTab === 'sos_alerts' && <AdminSosAndAlertsManager />}
+        {activeTab === 'sos_alerts' && <><Assign key={selectedWardId} ward={selectedWardId} groups={currentWardGroups}/><SosDesk /></>}
+        {activeTab === 'alerts' && <AdminSosAndAlertsManager />}
 
         {/* TAB 6: CIVIC REPORTS & TDP DISPATCH LOG TABLES */}
         {activeTab === 'reports' && <AdminLogsTablesPanel />}
 
         {/* TAB 7: COMMUNITY RISE, HOUSEHOLDS BY TỔ & WOMEN'S UNION PROGRAMS */}
         {activeTab === 'community' && <AdminCommunityManager />}
-
-        {/* TAB 8: BACKUP & RESTORE */}
-        {activeTab === 'backup' && (
-          <div className="max-w-3xl mx-auto space-y-6">
-            
-            {/* Windows Offline Standalone Package (Python + Flask + SQLite) */}
-            <div className="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-3xl p-6 sm:p-8 border-2 border-emerald-300 shadow-xs">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                  <span className="text-[11px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full mb-1.5 inline-block">
-                    Dành cho Máy Kiosk Cảm ứng Offline
-                  </span>
-                  <h3 className="text-base sm:text-lg font-black text-emerald-950 flex items-center gap-2">
-                    <Download className="w-5 h-5 text-emerald-700" />
-                    Tải Trọn Bộ Ứng Dụng Ngoại Tuyến Windows (Python + Flask + SQLite)
-                  </h3>
-                  <p className="text-xs text-emerald-800 mt-1 leading-relaxed max-w-xl">
-                    Chạy hoàn toàn không cần kết nối internet trên máy tính Windows. Đã tích hợp sẵn cơ sở dữ liệu SQLite, 14 thủ tục, sơ đồ 8 ô bàn, và Trợ lý ảo AI đọc chuẩn tiếng Việt ("Ây ai", "đồng chí", "bảo hiểm i tế", "Vi En Ai đi"). Kèm file khởi chạy 1-click.
-                  </p>
-                </div>
-
-                <a
-                  href="/assets/dvc_sontra_offline_flask.zip"
-                  download="dvc_sontra_offline_flask.zip"
-                  className="shrink-0 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center gap-2.5 transition-all shadow-md transform hover:-translate-y-0.5"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Tải File .ZIP (1.8 MB)</span>
-                </a>
-              </div>
-            </div>
-
-            {/* Regional Dialect Datasets (Quang Nam & Hue) */}
-            <div className="bg-gradient-to-r from-amber-50 to-orange-50 rounded-3xl p-6 sm:p-8 border-2 border-amber-300 shadow-xs space-y-4">
-              <div>
-                <span className="text-[11px] font-black uppercase tracking-wider text-amber-900 bg-amber-200/80 px-2.5 py-0.5 rounded-full mb-1.5 inline-block">
-                  Bộ Dữ Liệu Địa Phương Hóa &amp; Từ Điển Vùng Miền
-                </span>
-                <h3 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-                  <Download className="w-5 h-5 text-amber-700" />
-                  Tải Bộ Dataset Quảng Nam, Huế &amp; Từ điển Tiếng nói Địa phương (JSON)
-                </h3>
-                <p className="text-xs text-slate-700 mt-1 leading-relaxed">
-                  Mỗi bộ dataset gồm đầy đủ thông tin phường/xã, 8 ô tiếp nhận, 8 cán bộ phụ trách, 15 thủ tục hành chính đã biên soạn từ khóa vùng miền và lời đọc âm thanh gần gũi. Có thể nhập trực tiếp vào hệ thống hoặc dùng để huấn luyện/tùy biến thêm cho địa phương khác.
-                </p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <a
-                  href="/assets/datasets/dataset_quangnam.json"
-                  download="dataset_quangnam.json"
-                  className="flex items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-white hover:bg-amber-100 border border-amber-300 text-slate-900 font-bold text-xs shadow-xs transition-colors"
-                >
-                  <div>
-                    <div className="text-amber-950">Dataset Quảng Nam</div>
-                    <div className="text-[11px] text-slate-500 font-medium">P. Tam Kỳ · 15 TTHC &amp; 8 Ô</div>
-                  </div>
-                  <Download className="w-4 h-4 text-amber-700 shrink-0" />
-                </a>
-
-                <a
-                  href="/assets/datasets/dataset_hue.json"
-                  download="dataset_hue.json"
-                  className="flex items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-white hover:bg-amber-100 border border-amber-300 text-slate-900 font-bold text-xs shadow-xs transition-colors"
-                >
-                  <div>
-                    <div className="text-amber-950">Dataset TP. Huế</div>
-                    <div className="text-[11px] text-slate-500 font-medium">P. Thuận Hóa · 15 TTHC &amp; 8 Ô</div>
-                  </div>
-                  <Download className="w-4 h-4 text-amber-700 shrink-0" />
-                </a>
-
-                <a
-                  href="/assets/datasets/tu_dien_tieng_noi_quangnam_hue.json"
-                  download="tu_dien_tieng_noi_quangnam_hue.json"
-                  className="flex items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-white hover:bg-amber-100 border border-amber-300 text-slate-900 font-bold text-xs shadow-xs transition-colors"
-                >
-                  <div>
-                    <div className="text-amber-950">Từ điển Quảng Nam - Huế</div>
-                    <div className="text-[11px] text-slate-500 font-medium">Từ vựng STT &amp; xưng hô TTS</div>
-                  </div>
-                  <Download className="w-4 h-4 text-amber-700 shrink-0" />
-                </a>
-              </div>
-            </div>
-
-            {/* Export */}
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs">
-              <h3 className="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
-                <Download className="w-5 h-5 text-blue-600" />
-                Xuất tệp Sao lưu Dữ liệu (Export Backup JSON)
-              </h3>
-              <p className="text-xs text-slate-500 mb-4">
-                Tải xuống toàn bộ dữ liệu cấu hình các phường, sơ đồ ô và danh mục dịch vụ công để lưu trữ an toàn hoặc chuyển sang máy chủ khác.
-              </p>
-              <button
-                onClick={handleDownloadBackup}
-                className="px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-2 transition-colors shadow-xs"
-              >
-                <Download className="w-4 h-4" />
-                Tải file cấu hình JSON
-              </button>
-            </div>
-
-            {/* Import */}
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs">
-              <h3 className="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
-                <Upload className="w-5 h-5 text-emerald-600" />
-                Khôi phục từ tệp JSON (Import Backup)
-              </h3>
-              <p className="text-xs text-slate-500 mb-3">
-                Dán nội dung tệp JSON đã lưu trước đó vào ô bên dưới để phục hồi hệ thống.
-              </p>
-              <textarea
-                value={importJsonText}
-                onChange={(e) => setImportJsonText(e.target.value)}
-                rows={5}
-                placeholder="Dán mã JSON vào đây..."
-                className="w-full p-3 rounded-2xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
-              />
-              <button
-                onClick={handleImportSubmit}
-                className="mt-3 px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 transition-colors shadow-xs"
-              >
-                <Upload className="w-4 h-4" />
-                Nhập dữ liệu ngay
-              </button>
-            </div>
-
-            {/* Reset to standard Son Tra ward */}
-            <div className="bg-red-50/70 rounded-3xl p-6 sm:p-8 border-2 border-red-200">
-              <h3 className="text-base font-bold text-red-950 mb-1 flex items-center gap-2">
-                <RotateCcw className="w-5 h-5 text-red-700" />
-                Khôi phục Dữ liệu Mặc định Phường Sơn Trà
-              </h3>
-              <p className="text-xs text-red-800 mb-4 leading-relaxed">
-                Đưa toàn bộ hệ thống trở về trạng thái gốc của Phường Sơn Trà theo đúng sơ đồ mindmap 8 cán bộ đính kèm và danh mục dịch vụ công chuẩn Quốc gia.
-              </p>
-              <button
-                onClick={resetToDefault}
-                className="px-5 py-2.5 rounded-2xl bg-red-700 hover:bg-red-800 text-white font-bold text-xs flex items-center gap-2 transition-colors shadow-xs"
-              >
-                <RotateCcw className="w-4 h-4" />
-                Khôi phục về mặc định gốc
-              </button>
-            </div>
-
-          </div>
-        )}
 
       </div>
 

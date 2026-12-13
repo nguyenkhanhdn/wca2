@@ -1,3 +1,4 @@
+import {SosDesk,SosBell,SosProvider} from './SosDesk';
 import React, { useState, useEffect, useRef } from 'react';
 import { Bell, ChevronLeft, Check, Send } from 'lucide-react';
 import { db } from '../context/wardSync';
@@ -105,7 +106,7 @@ export function SupportSend({
   );
 }
 
-function Assign({ ward, groups }: { ward: string; groups: ResidentialGroup[] }) {
+export function Assign({ ward, groups }: { ward: string; groups: ResidentialGroup[] }) {
   const [staff, setStaff] = useState<Staff[]>([]);
   const [team, setTeam] = useState(groups[0]?.id || '');
   const [duty, setDuty] = useState<Duty>('leader');
@@ -132,7 +133,7 @@ function Assign({ ward, groups }: { ward: string; groups: ResidentialGroup[] }) 
       !window.confirm(
         remove
           ? 'Gỡ quyền của ' + remove.email + ' tại ' + label + '?'
-          : 'Cho phép ' + email + ' xem và xử lý yêu cầu tại ' + label + '?',
+          : 'Cho phép ' + email + (duty==='digital'?' xem và xử lý yêu cầu hỗ trợ tại ':' xem và xử lý yêu cầu hỗ trợ và SOS, gồm vị trí người gửi tại ') + label + '?',
       )
     )
       return;
@@ -168,11 +169,11 @@ function Assign({ ward, groups }: { ward: string; groups: ResidentialGroup[] }) 
   return (
     <details className="rounded-2xl p-4 border bg-white border-slate-200 text-sm">
       <summary className="font-bold cursor-pointer">
-        Phân công nhận thông báo · {gaps.length} tổ chưa đủ người nhận
+        Phân công nhận thông báo · {gaps.length} tổ chưa đủ người nhận hỗ trợ · {staff.filter(x=>x.duty==='ward').length} cán bộ trực phường
       </summary>
       <p className="my-3 text-slate-600">
         Dùng email đã xác nhận trong Supabase Auth. Mỗi tổ có một tổ trưởng và có thể có nhiều cán bộ công
-        nghệ số.
+        nghệ số. Chỉ tổ trưởng và cán bộ phường được phân công nhận SOS. Cần ít nhất một cán bộ trực phường để tiếp nhận.
       </p>
       {gaps.map((g) => (
         <div key={g.id} className="flex flex-wrap items-center gap-2 py-2 border-b border-slate-100">
@@ -351,7 +352,10 @@ function Case({
   );
 }
 
-export function SupportDesk({ children }: { children: React.ReactNode }) {
+export function SupportDesk({children}:{children:React.ReactNode}){
+ return <SosProvider><Desk>{children}</Desk></SosProvider>
+}
+function Desk({ children }: { children: React.ReactNode }) {
   const {
     supportOnly,
     currentScreen,
@@ -483,6 +487,7 @@ export function SupportDesk({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div className="bg-white border-b border-slate-200 flex flex-wrap gap-3 items-center justify-between px-5 py-2 text-sm">
+        <SosBell/>
         <button onClick={show} className="flex items-center gap-2 font-bold text-sky-900">
           <Bell size={18} />
           Yêu cầu hỗ trợ TDP{' '}
@@ -508,7 +513,7 @@ export function SupportDesk({ children }: { children: React.ReactNode }) {
         )}
         {open && <button onClick={logoutAdmin}>Đăng xuất</button>}
       </div>
-      {!open ? (
+      {supportOnly && adminActiveTab==='sos_alerts' ? <SosDesk/> : !open ? (
         children
       ) : (
         <section className="max-w-6xl mx-auto p-4 space-y-4">
