@@ -839,7 +839,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const loginAdmin = async (password: string, username:string) => {
     if(db) {
-      const {data,error}=await db.auth.signInWithPassword({email:username.trim(),password});
+      const login = username.trim();
+      const email = login.includes('@') ? login : `${login.toLowerCase()}@wca2.example.com`;
+      const {data,error}=await db.auth.signInWithPassword({email,password});
       if(error || !data.user) return false;
       const admin=await db.from('wca_admins').select('uid').eq('uid',data.user.id).maybeSingle();
       if(!admin.data){

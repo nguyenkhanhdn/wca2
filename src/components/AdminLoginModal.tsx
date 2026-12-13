@@ -94,7 +94,7 @@ export const AdminLoginModal: React.FC = () => {
                 onChange={e => setUsername(e.target.value)}
                 required
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 bg-slate-50 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#163a5f] focus:border-[#163a5f]"
-                placeholder={db?'Email quản trị':'Tên đăng nhập'}
+                placeholder={db?'Tên đăng nhập hoặc email':'Tên đăng nhập'}
               />
             </div>
           </div>

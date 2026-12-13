@@ -57,7 +57,7 @@ with sync_playwright() as p:
   a=b.new_page();a.set_default_timeout(3000);a.on("pageerror",lambda e: print('ERR',str(e)[:120]));a.route('https://**',lambda r:r.abort());a.route('https://mock.supabase.co/**',rest);a.route_web_socket('wss://mock.supabase.co/**',socket)
   a.route('**/api/gemini/**',lambda r:r.fulfill(status=503,json={'error':'AI offline'}))
   a.goto('http://127.0.0.1:'+str(s.server_port));return a
- admin=page();admin.locator('[title="Đăng nhập cán bộ quản trị"]').click();admin.locator('input[placeholder="Email quản trị"]').fill('admin@example.org');admin.locator('input[type=password]').fill('test');admin.locator('button[type=submit]').last.click()
+ admin=page();admin.locator('[title="Đăng nhập cán bộ quản trị"]').click();admin.locator('input[placeholder="Tên đăng nhập hoặc email"]').fill('admin@example.org');admin.locator('input[type=password]').fill('test');admin.locator('button[type=submit]').last.click()
  admin.wait_for_timeout(500)
  one=page();two=page()
  for a in [one,two]:a.get_by_text('GHI ÂM PHẢN ÁNH KHU DÂN CƯ',exact=True).first.click()
@@ -116,7 +116,7 @@ with sync_playwright() as p:
  staff.route('**/rest/v1/wca_admins*',lambda r:r.fulfill(json=[],headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'}))
  staff.route('**/rpc/wca_support_roles',lambda r:r.fulfill(json=[{'ward':'ward-sontra','team':'tdp-st-01','duty':'digital'}],headers={'access-control-allow-origin':'*','access-control-allow-headers':r.request.headers.get('access-control-request-headers','*')}))
  staff.locator('[title="Đăng nhập cán bộ quản trị"]').click()
- staff.locator('input[placeholder="Email quản trị"]').fill('staff@example.org')
+ staff.locator('input[placeholder="Tên đăng nhập hoặc email"]').fill('staff@example.org')
  staff.locator('input[type=password]').fill('test')
  staff.locator('button[type=submit]').last.click()
  staff.get_by_text('Theo dõi hỗ trợ tổ dân phố').wait_for()
