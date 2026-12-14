@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "WCA Sơn Trà – Dịch vụ công",
+  "short_name": "WCA Sơn Trà",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#163a5f",
+  "icons": [
+    {"src": "/wca-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/wca-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

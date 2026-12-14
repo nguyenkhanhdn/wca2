@@ -1,3 +1,4 @@
+import InstallApp from "./InstallApp";
 import {KioskNews} from './KioskNews';
 import React, { useState, useEffect } from 'react';
 import {
@@ -78,7 +79,7 @@ export const StandbyScreen: React.FC = () => {
   const [imgError, setImgError] = useState(false);
 
   return (
-    <div className="relative min-h-screen flex flex-col justify-between bg-[#f4f6f9] text-slate-900 overflow-x-hidden">
+    <div className="relative min-h-dvh flex flex-col justify-between bg-[#f4f6f9] text-slate-900 overflow-x-hidden">
       {/* Softened, Blurred Atmospheric Background Illustration */}
       {!imgError && (
         <div aria-hidden="true" className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
@@ -123,7 +124,7 @@ export const StandbyScreen: React.FC = () => {
               aria-label="Chọn Phường hoặc Xã"
               value={selectedWardId}
               onChange={(e) => setSelectedWardId(e.target.value)}
-              className="max-w-full h-10 sm:h-11 px-3.5 py-2 rounded-xl bg-black/25 text-white border border-white/25 text-sm font-bold focus:outline-none cursor-pointer"
+              className="max-w-full h-11 px-3.5 py-2 rounded-xl bg-black/25 text-white border border-white/25 text-sm font-bold focus:outline-none cursor-pointer"
             >
               {wards.map((w) => (
                 <option key={w.id} value={w.id} className="text-slate-900">
@@ -131,7 +132,8 @@ export const StandbyScreen: React.FC = () => {
                 </option>
               ))}
             </select>
-            <DigitalClock />
+            <div className="hidden sm:block"><DigitalClock /></div>
+            <InstallApp />
           </div>
         </div>
       </header>

@@ -1,3 +1,4 @@
+import {deviceNotice} from '../utils/deviceNotice';
 import React, {
   useState,
   useEffect,
@@ -92,17 +93,8 @@ export function SosProvider({ children }: { children: React.ReactNode }) {
         const active = rows
           .filter((c) => c.stage === 'new')
           .map((c) => c.id + c.routed);
-        if (
-          active.some((k) => !seen.has(k)) &&
-          typeof Notification !== 'undefined' &&
-          Notification.permission === 'granted'
-        ) {
-          try {
-            new Notification('SOS mới cần tiếp nhận', {
-              tag: 'wca-sos',
-              body: 'Mở mục SOS để xem.',
-            });
-          } catch {}
+        if (active.some(k => !seen.has(k))) {
+          void deviceNotice('SOS mới cần tiếp nhận', 'Mở mục SOS để xem.', 'wca-sos');
         }
         seen = new Set(active);
       } catch {

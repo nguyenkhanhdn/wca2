@@ -1,3 +1,4 @@
+import {deviceNotice} from '../utils/deviceNotice';
 import { db, saveGroup, useWardSync, type Ticket } from './wardSync';
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { 
@@ -1230,15 +1231,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (notice.isActive) {
       setLatestToastNotification(notice);
       playUrgentAlertTone();
-      try {
-        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-          new Notification(notice.title, {
-            body: `${notice.senderName}: ${notice.message}`
-          });
-        }
-      } catch {
-        // ignore notification errors in iframe
-      }
+      void deviceNotice('WCA Sơn Trà', 'Có cảnh báo mới. Mở ứng dụng để xem.', 'wca-alert');
     }
   };
 

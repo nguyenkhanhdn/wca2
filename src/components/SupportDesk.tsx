@@ -1,3 +1,4 @@
+import {deviceNotice} from '../utils/deviceNotice';
 import {SosDesk,SosBell,SosProvider} from './SosDesk';
 import React, { useState, useEffect, useRef } from 'react';
 import { Bell, ChevronLeft, Check, Send } from 'lucide-react';
@@ -433,17 +434,7 @@ function Desk({ children }: { children: React.ReactNode }) {
         if (added.length) {
           const text = 'Có ' + added.length + ' yêu cầu hỗ trợ mới';
           setAlert(text);
-          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-            try {
-              const n = new Notification('WCA2 · Hỗ trợ tổ dân phố', { body: text, tag: 'wca-support' });
-              n.onclick = () => {
-                window.focus();
-                n.close();
-              };
-            } catch {
-              /* In-app alert remains visible. */
-            }
-          }
+          void deviceNotice('WCA2 · Hỗ trợ tổ dân phố', text, 'wca-support');
         }
       } catch {
         if (!disposed) {

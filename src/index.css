@@ -151,3 +151,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .news-track { animation: none; }
 }
+
+@media (max-width: 640px) {
+  input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 16px; }
+  button, a { touch-action: manipulation; }
+  #root footer { padding-bottom: calc(.75rem + env(safe-area-inset-bottom)); }
+}
