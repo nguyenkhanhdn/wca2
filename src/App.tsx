@@ -1,3 +1,4 @@
+import {MobileBar} from './components/MobileBar';
 import { SupportDesk } from './components/SupportDesk';
 /**
  * @license
@@ -30,6 +31,8 @@ import { Lock, ShieldCheck } from 'lucide-react';
 const AppContent: React.FC = () => {
   const {
     syncMessage,
+    supportOnly,
+    openAdminTab,
     currentScreen,
     setCurrentScreen,
     isAdminLoggedIn,
@@ -48,6 +51,26 @@ const AppContent: React.FC = () => {
     stopAudio,
     isSpeaking
   } = useApp();
+
+  useEffect(()=>{
+    function handle(kind:string|null){
+      if(kind==='report' && (!isAdminLoggedIn || supportOnly)){
+        setCurrentScreen('standby');
+        window.scrollTo(0,0);
+        return;
+      }
+      if(kind==='sos'||kind==='support'||kind==='report'){
+        openAdminTab(kind==='sos'?'sos_alerts':kind==='support'?'support':'reports');
+      }
+    }
+    const onPush=(event:MessageEvent)=>handle(event.data?.wcaKind);
+    navigator.serviceWorker?.addEventListener('message',onPush);
+    if(location.hash.startsWith('#wca-')){
+      handle(location.hash.slice(5));
+      history.replaceState(null,'',location.pathname+location.search);
+    }
+    return ()=>navigator.serviceWorker?.removeEventListener('message',onPush);
+  },[openAdminTab,isAdminLoggedIn,supportOnly]);
 
   useEffect(() => {
     document.body.classList.toggle('printing-modal-only', Boolean(printableGuideState));
@@ -152,12 +175,15 @@ const AppContent: React.FC = () => {
 
         {/* Floating AI Assistant Robot Button for Citizens */}
         {currentScreen !== 'admin' && (
-          <div className="print:hidden">
+          <>
+          <MobileBar />
+          <div className="hidden sm:block print:hidden">
             <AIAssistantFloatingButton
               onClick={() => setIsAIAssistantOpen(true)}
               isOpen={isAIAssistantOpen}
             />
           </div>
+          </>
         )}
 
         {/* Interactive AI Assistant Voice & Step Guidance Modal */}

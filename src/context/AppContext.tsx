@@ -814,7 +814,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const roles=await db.rpc('wca_support_roles');
         if(!roles.data?.length){await db.auth.signOut();return false;}
         setSelectedWardIdState(roles.data[0].ward);
-        setAdminActiveTab('support');
+        setAdminActiveTab(tab=>tab==='sos_alerts'?tab:'support');
       }
       setSupportOnly(!admin.data);
       setIsAdminLoggedIn(true);

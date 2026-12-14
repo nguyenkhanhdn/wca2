@@ -1,3 +1,4 @@
+import {PushDevices} from './PushDevices';
 import {deviceNotice} from '../utils/deviceNotice';
 import {SosDesk,SosBell,SosProvider} from './SosDesk';
 import React, { useState, useEffect, useRef } from 'react';
@@ -396,9 +397,6 @@ function Desk({ children }: { children: React.ReactNode }) {
   const [team, setTeam] = useState('');
   const [filter, setFilter] = useState('');
   const [demo, setDemo] = useState(false);
-  const [permission, setPermission] = useState(() =>
-    typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
-  );
   const refresh = useRef(() => {});
   const open = supportOnly || adminActiveTab === 'support';
   useEffect(() => {
@@ -490,7 +488,7 @@ function Desk({ children }: { children: React.ReactNode }) {
   }
   if (currentScreen !== 'admin')
     return unread > 0 ? (
-      <button onClick={show} className={primary + ' fixed bottom-4 left-4 z-40 shadow-lg'}>
+      <button onClick={show} className={primary + ' fixed bottom-24 sm:bottom-4 left-4 z-40 shadow-lg'}>
         <Bell size={16} />
         {unread} yêu cầu chưa đọc
       </button>
@@ -507,15 +505,7 @@ function Desk({ children }: { children: React.ReactNode }) {
         <div role="status" className="text-amber-900">
           {error || alert}
         </div>
-        {permission === 'default' && (
-          <button
-            className="underline"
-            onClick={async () => setPermission(await Notification.requestPermission())}
-          >
-            Bật thông báo trình duyệt
-          </button>
-        )}
-        {permission === 'denied' && <span>Trình duyệt đang chặn thông báo</span>}
+        <PushDevices/>
         {open && !supportOnly && (
           <button onClick={() => setAdminActiveTab('reports')} className="inline-flex items-center">
             <ChevronLeft size={16} />

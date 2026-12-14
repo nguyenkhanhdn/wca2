@@ -29,3 +29,15 @@ Sau migration 202612120002_support, vào **Yêu cầu hỗ trợ TDP** bằng t�
 Khi chưa gán tài khoản, hệ thống vẫn tiếp nhận và quản trị viên thấy yêu cầu. Không tạo tài khoản từ số điện thoại trong danh bạ. Phân công cho phép xem cả yêu cầu trước đây của địa bàn tương ứng. Thông báo trong ứng dụng và thông báo trình duyệt yêu cầu trang còn mở và tài khoản đang đăng nhập. Mỗi người có trạng thái đã đọc riêng. Kênh Realtime chỉ báo thay đổi theo địa bàn. Máy khách tải lại danh sách có kiểm tra quyền ở máy chủ.
 
 Nút **Thử với dữ liệu demo** tạo ba tình huống mỗi tổ trong bộ nhớ. Dùng nút gửi thử, đổi vai trò và ghi nhận kết quả. Thoát demo để xóa dữ liệu mô phỏng. Để kiểm thử độc lập, chạy tests/ward/support.mjs trong môi trường PGlite như bài kiểm thử database.mjs.
+
+## Thông báo trên thiết bị cá nhân
+
+Dự án knnkzcseqrwgkpxhmvcx đã triển khai wca-push. Không chạy lại migration trên dự án này.
+Khi tạo môi trường mới, thay WCA_PROJECT_ANON_JWT bằng JWT anon hợp lệ của dự án lúc chạy migration, chỉnh URL dự án và địa chỉ liên hệ VAPID, triển khai Edge Function wca-push với verify_jwt=true.
+Gọi select wca_private.wake_push() một lần khi chưa có thiết bị để khởi tạo khóa VAPID trong Vault. Không đưa khóa riêng hoặc khóa service_role vào client. Kiểm tra HTTP 200 trong net._http_response và sự tồn tại của tên wca_vapid trong vault.secrets.
+Tác vụ wca-retry-push chạy mỗi phút. Các trường hợp 404/410 tự gỡ thiết bị. Trạng thái HTTP 2xx chỉ xác nhận dịch vụ đẩy đã nhận yêu cầu.
+
+1. Phân công tài khoản đã xác nhận ở Tổ dân phố. SOS chỉ gửi cho tổ trưởng đúng tổ và trực phường. Hỗ trợ gửi thêm cho tổ công nghệ số và quản trị. Phản ánh gửi tin chung cho quản trị, trực phường và tổ trưởng theo groupId của phản ánh. Nội dung chi tiết vẫn theo quyền cũ.
+2. Trên iPhone cài ứng dụng vào Màn hình chính, mở từ biểu tượng, đăng nhập quản trị, chọn Thiết bị nhận tin. Đặt tên riêng từng máy, bật thông báo và cho phép. Đăng ký duy trì sau đăng xuất. Gỡ máy khi đổi người sử dụng.
+3. Bấm Gửi thử, kiểm tra thông báo. Để kiểm tra khi khóa máy, đăng nhập cùng tài khoản trên máy tính, khóa điện thoại rồi gửi thử từ máy tính tới đúng máy. Mỗi máy cách nhau ít nhất 30 giây giữa hai lần thử. Kiểm tra lại sau khi tắt thiết bị. Không phát SOS thật để thử.
+4. Khi mất thiết bị, đăng nhập bằng cùng tài khoản từ máy khác và gỡ ngay. Web Push là kênh bổ trợ, cần kiểm tra tiếp nhận trên bảng điều hành.

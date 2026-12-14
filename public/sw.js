@@ -1,7 +1,7 @@
 const version = 'wca-static-v1';
 const fallback = '/offline.html';
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(version).then(cache => cache.add(fallback)));
+  event.waitUntil(caches.open(version).then(cache => cache.add(fallback)).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(Promise.all([
@@ -30,11 +30,28 @@ self.addEventListener('fetch', event => {
     return result;
   })());
 });
+self.addEventListener('push', event => {
+  const notices = {
+    sos: ['SOS mới cần tiếp nhận','Mở mục SOS để kiểm tra.', 'wca-sos'],
+    report: ['Có phản ánh mới','Mở WCA để xem trạng thái.', 'wca-report'],
+    support: ['Yêu cầu hỗ trợ mới','Mở mục hỗ trợ để tiếp nhận.', 'wca-support'],
+    test: ['WCA Sơn Trà','Thiết bị đã nhận được thông báo thử.', 'wca-test']
+  };
+  const {kind,id} = event.data.json();
+  const [title,body,tag] = notices[kind] || notices.test;
+  event.waitUntil(self.registration.showNotification(title,{
+    body,tag:kind==='sos'?tag+'-'+id:tag,icon:'/wca-192.png',data:{kind}
+  }));
+});
 self.addEventListener('notificationclick', event => {
   event.notification.close();
+  const kind = event.notification.data?.kind;
+  const route = ['sos','report','support'].includes(kind);
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({type: 'window'});
     const app = windows.find(client => new URL(client.url).pathname === '/');
-    return app ? app.focus() : self.clients.openWindow('/');
+    if (!app) return self.clients.openWindow(route ? '/#wca-'+kind : '/');
+    if (route) app.postMessage({wcaKind:kind});
+    return app.focus();
   })());
 });

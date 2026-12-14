@@ -157,3 +157,22 @@ body {
   button, a { touch-action: manipulation; }
   #root footer { padding-bottom: calc(.75rem + env(safe-area-inset-bottom)); }
 }
+
+@media screen and (width < 40rem) {
+  #app-main-shell:has(.mobile-bar) { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .mobile-bar { padding: 6px 5px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -3px 14px #163a5f10; }
+  .mobile-bar button { min-height: 54px; }
+  .mobile-home > header { padding: 10px 12px; }
+  .mobile-home > header > div { gap: 8px; }
+  .mobile-home > header h1 { font-size: 14px; text-align:left; }
+  .mobile-home > header p { justify-content:flex-start; margin-top:2px; }
+  .mobile-home > header > div > div:first-child { gap:10px; }
+  .mobile-home > header > div > div:first-child > div:first-child { width:36px; height:36px; border-radius:12px; }
+  .mobile-home > header > div > div:last-child { width:100%; flex-wrap:nowrap; }
+  .mobile-home > header select { flex:1; min-width:0; padding-inline:8px; }
+  .mobile-home > header button[aria-haspopup] { font-size:13px; padding-inline:9px; }
+  .mobile-home > main { padding:10px 12px; gap:10px; }
+  .mobile-home section:has(.home-action) { gap:8px; }
+  .mobile-home .home-action { min-height:76px; padding:10px; }
+  .home-action span.text-base {font-size:16px;}
+}

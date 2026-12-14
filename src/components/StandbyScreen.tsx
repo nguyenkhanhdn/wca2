@@ -52,7 +52,7 @@ const DigitalClock: React.FC = React.memo(() => {
   );
 });
 
-const actionCard = 'group min-h-[100px] sm:min-h-[114px] p-3 sm:p-4 rounded-2xl bg-white hover:bg-gov-navy-light border border-slate-300 hover:border-gov-navy shadow-sm transition-colors text-left flex items-center justify-between gap-2 cursor-pointer focus-visible:outline-gov-navy focus-visible:outline-offset-2';
+const actionCard = 'home-action group min-h-[100px] sm:min-h-[114px] p-3 sm:p-4 rounded-2xl bg-white hover:bg-gov-navy-light border border-slate-300 hover:border-gov-navy shadow-sm transition-colors text-left flex items-center justify-between gap-2 cursor-pointer focus-visible:outline-gov-navy focus-visible:outline-offset-2';
 const actionIcon = 'w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-gov-navy text-white flex items-center justify-center shrink-0';
 const secondaryAction = 'min-h-[46px] px-2 sm:px-3 py-2 rounded-xl bg-white hover:bg-gov-navy-light text-gov-navy border border-slate-300 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-offset-2';
 
@@ -79,7 +79,7 @@ export const StandbyScreen: React.FC = () => {
   const [imgError, setImgError] = useState(false);
 
   return (
-    <div className="relative min-h-dvh flex flex-col justify-between bg-[#f4f6f9] text-slate-900 overflow-x-hidden">
+    <div className="mobile-home relative min-h-dvh flex flex-col justify-between bg-[#f4f6f9] text-slate-900 overflow-x-hidden">
       {/* Softened, Blurred Atmospheric Background Illustration */}
       {!imgError && (
         <div aria-hidden="true" className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
@@ -107,13 +107,13 @@ export const StandbyScreen: React.FC = () => {
                 TRUNG TÂM PHỤC VỤ HÀNH CHÍNH CÔNG
               </h1>
               <p className="text-xs sm:text-sm text-amber-100 mt-1 flex flex-wrap items-center justify-center lg:justify-start gap-x-2 gap-y-0.5 leading-snug">
-                <span className="inline-flex items-center gap-1.5 font-semibold">
+                <span className="hidden sm:inline-flex items-center gap-1.5 font-semibold">
                   <MapPin className="w-4 h-4 text-amber-300 shrink-0" />
                   <span>UBND {selectedWard.name} · {selectedWard.address}</span>
                 </span>
                 <span aria-hidden="true" className="hidden sm:inline">·</span>
                 <span>
-                  Hotline: <strong className="text-white">{selectedWard.hotline}</strong>
+                  Hotline: <a href={`tel:${selectedWard.hotline.replace(/\s/g,'')}`} className="font-bold text-white">{selectedWard.hotline}</a>
                 </span>
               </p>
             </div>
@@ -159,7 +159,7 @@ export const StandbyScreen: React.FC = () => {
               </div>
               <div className="space-y-0.5">
                 <span className="text-base sm:text-lg font-bold tracking-tight block leading-tight text-gov-navy">
-                  HỎI TRỢ LÝ BẰNG GIỌNG NÓI
+                  <span className="hidden sm:inline">HỎI TRỢ LÝ BẰNG GIỌNG NÓI</span><span className="sm:hidden">Hỏi bằng giọng nói</span>
                 </span>
                 <span className="text-xs sm:text-sm text-slate-600 block leading-snug mt-1">
                   Nói điều Bác cần, trợ lý sẽ đọc hướng dẫn.
@@ -183,7 +183,7 @@ export const StandbyScreen: React.FC = () => {
               </div>
               <div className="space-y-0.5">
                 <span className="text-base sm:text-lg font-bold tracking-tight block leading-tight text-gov-navy">
-                  KIỂM TRA GIẤY TỜ &amp; IN PHIẾU CHỮ TO
+                  <span className="hidden sm:inline">KIỂM TRA GIẤY TỜ &amp; IN PHIẾU CHỮ TO</span><span className="sm:hidden">Kiểm tra giấy tờ &amp; in phiếu</span>
                 </span>
                 <span className="text-xs sm:text-sm text-slate-600 block leading-snug mt-1">
                   Kiểm tra giấy tờ cần mang theo và in phiếu hướng dẫn.
@@ -207,7 +207,7 @@ export const StandbyScreen: React.FC = () => {
               </div>
               <div className="space-y-0.5">
                 <span className="text-base sm:text-lg font-bold tracking-tight block leading-tight text-gov-navy">
-                  GỌI TỔ TRƯỞNG TDP &amp; TỔ CÔNG NGHỆ SỐ
+                  <span className="hidden sm:inline">GỌI TỔ TRƯỞNG TDP &amp; TỔ CÔNG NGHỆ SỐ</span><span className="sm:hidden">Liên hệ tổ dân phố</span>
                 </span>
                 <span className="text-xs sm:text-sm text-slate-600 block leading-snug mt-1">
                   Gửi yêu cầu hỗ trợ, gọi điện hoặc nhắn tin.
@@ -231,7 +231,7 @@ export const StandbyScreen: React.FC = () => {
               </div>
               <div className="space-y-0.5">
                 <span className="text-base sm:text-lg font-bold tracking-tight block leading-tight text-gov-navy">
-                  GHI ÂM PHẢN ÁNH KHU DÂN CƯ
+                  <span className="hidden sm:inline">GHI ÂM PHẢN ÁNH KHU DÂN CƯ</span><span className="sm:hidden">Ghi âm phản ánh</span>
                 </span>
                 <span className="text-xs sm:text-sm text-slate-600 block leading-snug mt-1">
                   Báo sự cố kèm ghi âm, hình ảnh và vị trí.
@@ -248,14 +248,14 @@ export const StandbyScreen: React.FC = () => {
           className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch"
         >
           {/* 1-Tap SOS Emergency + Track SOS */}
-          <div className="lg:col-span-5 flex flex-col sm:flex-row items-stretch gap-2">
+          <div className="lg:col-span-5 flex items-stretch gap-2">
             <button
               type="button"
               onClick={() => openSosScreen()}
               className="flex-1 min-h-[52px] px-3 py-2 rounded-2xl bg-[#cf1724] hover:bg-[#ad101c] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-[0.98] focus-visible:outline-offset-2"
             >
               <Siren className="w-6 h-6 text-white shrink-0" />
-              <span>SOS KHẨN CẤP · 113 / 114 / 115</span>
+              <span className="hidden sm:inline">SOS KHẨN CẤP · 113 / 114 / 115</span><span className="sm:hidden">113 / 114 / 115</span>
             </button>
 
             <button

@@ -44,7 +44,7 @@ export default function InstallApp() {
       <h3 className="mt-4 font-bold text-[#163a5f]">iPhone · Safari</h3>
       <ol className="list-decimal pl-5 space-y-2 mt-2">
         <li>Mở trang này trong Safari và chọn <b>Chia sẻ</b>.</li>
-        <li>Chọn <b>Thêm vào Màn hình chính</b>.</li>
+        <li>Vuốt bảng chia sẻ lên, chọn <b>Thêm vào Màn hình chính</b>. Nếu chưa thấy, chọn <b>Sửa tác vụ</b> ở cuối danh sách.</li>
         <li>Bật <b>Mở dưới dạng ứng dụng web</b> nếu có, rồi nhấn <b>Thêm</b>.</li>
       </ol>
       <h3 className="mt-4 font-bold text-[#163a5f]">Android · Chrome</h3>
