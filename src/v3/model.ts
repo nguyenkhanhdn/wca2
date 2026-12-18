@@ -27,7 +27,7 @@ export const metrics:[string,(h:Row)=>number][]=[
  ...(['Thường trú','Tạm trú'] as const).map(t=>[t,(h:Row)=>h.members?.filter((p:any)=>p.residence===t).length||0] as [string,(h:Row)=>number]),
  ...Object.entries(policies).slice(1,3).concat([['gia_dinh_chinh_sach','Hộ chính sách']]).map(([k,t])=>[t,(h:Row)=>+h.policyCategories.includes(k)] as [string,(h:Row)=>number]),
  ...['merit','benefit','elder','alone','disabled','medical','child','livelihood'].map(k=>[flags[k]|| (k==='elder'?'Từ 60 tuổi':'Dưới 6 tuổi'),(h:Row)=>h.members?.filter((p:any)=>k==='elder'?ages(p)>=60:k==='child'?ages(p)>=0&&ages(p)<6:k==='alone'?p.alone&&ages(p)>=60:p[k]).length||0] as [string,(h:Row)=>number]),
- ['Kinh doanh / trọ',h=>+!!h.business],['Vùng ngập',h=>+h.hazards.includes('Ngập')],['Vùng sạt lở',h=>+h.hazards.includes('Sạt lở')],['Khẩn cấp',h=>+(h.priority===0)],['Cần sơ tán',h=>+!!h.evac],['Đã an toàn',h=>+(h.evac==='An toàn')]
+ ['Kinh doanh / trọ',h=>+!!h.business],['Vùng ngập',h=>+h.hazards.includes('Ngập')],['Vùng sạt lở',h=>+h.hazards.includes('Sạt lở')],['Khẩn cấp',h=>+(h.priority===0)],['Còn cần sơ tán',h=>+['Chờ hỗ trợ','Đang di chuyển'].includes(h.evac)],['Đã an toàn',h=>+(h.evac==='An toàn')]
 ]
 export async function exportBook(name:string,rows:(string|number)[][]){
  const {Workbook}=await import('exceljs')
