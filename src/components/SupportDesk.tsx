@@ -1,3 +1,4 @@
+import Office from '../v3/Office';
 import {PushDevices} from './PushDevices';
 import {deviceNotice} from '../utils/deviceNotice';
 import {SosDesk,SosBell,SosProvider} from './SosDesk';
@@ -505,7 +506,7 @@ function Desk({ children }: { children: React.ReactNode }) {
         <div role="status" className="text-amber-900">
           {error || alert}
         </div>
-        <PushDevices/>
+        <button className="rounded-xl bg-[#163a5f] text-white px-3 py-2" onClick={()=>setAdminActiveTab('office')}>WCA 3.0 · Dân cư</button><PushDevices/>
         {open && !supportOnly && (
           <button onClick={() => setAdminActiveTab('reports')} className="inline-flex items-center">
             <ChevronLeft size={16} />
@@ -514,7 +515,7 @@ function Desk({ children }: { children: React.ReactNode }) {
         )}
         {open && <button onClick={logoutAdmin}>Đăng xuất</button>}
       </div>
-      {supportOnly && adminActiveTab==='sos_alerts' ? <SosDesk/> : !open ? (
+      {adminActiveTab==='office'?<Office key={selectedWard.id}/>:supportOnly && adminActiveTab==='sos_alerts' ? <SosDesk/> : !open ? (
         children
       ) : (
         <section className="max-w-6xl mx-auto p-4 space-y-4">

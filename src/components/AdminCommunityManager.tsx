@@ -327,17 +327,17 @@ export const AdminCommunityManager: React.FC = () => {
   ).length;
 
   // --- HANDLERS ---
-  const handleSaveInlineVisit = (e: React.FormEvent) => {
+  const handleSaveInlineVisit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedHousehold || !inlineVisitPurpose.trim()) return;
-    addHouseholdVisitLog(selectedHousehold.id, {
+    if(!await addHouseholdVisitLog(selectedHousehold.id, {
       id: `vlog-${Date.now()}`,
       visitedAt: new Date().toISOString(),
       visitorUnit: inlineVisitorUnit.trim() || 'Tổ dân phố, Chi hội & MTTQ',
       purpose: inlineVisitPurpose.trim(),
       supportGiven: inlineVisitSupport.trim() || undefined,
       note: inlineVisitNote.trim() || undefined
-    });
+    }))return;
     setInlineVisitSupport('');
     setInlineVisitNote('');
     setShowInlineVisitForm(false);
@@ -394,7 +394,7 @@ export const AdminCommunityManager: React.FC = () => {
     });
   };
 
-  const handleSaveHousehold = (e: React.FormEvent) => {
+  const handleSaveHousehold = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingHousehold) return;
     const matchedGroup = currentWardGroups.find((g) => g.id === editingHousehold.groupId);
@@ -412,25 +412,25 @@ export const AdminCommunityManager: React.FC = () => {
     };
 
     if (currentWardHouseholds.some((h) => h.id === payload.id)) {
-      updateHousehold(payload);
+      if(!await updateHousehold(payload))return;
     } else {
-      addHousehold(payload);
+      if(!await addHousehold(payload))return;
     }
     setIsHouseholdModalOpen(false);
     setEditingHousehold(null);
   };
 
-  const handleSaveVisitLog = (e: React.FormEvent) => {
+  const handleSaveVisitLog = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!visitTargetHousehold || !visitPurpose.trim()) return;
-    addHouseholdVisitLog(visitTargetHousehold.id, {
+    if(!await addHouseholdVisitLog(visitTargetHousehold.id, {
       id: `vlog-${Date.now()}`,
       visitedAt: new Date().toISOString(),
       visitorUnit: visitVisitorUnit.trim() || 'Tổ dân phố, Chi hội & MTTQ',
       purpose: visitPurpose.trim(),
       supportGiven: visitSupportGiven.trim() || undefined,
       note: visitNote.trim() || undefined
-    });
+    }))return;
     setVisitTargetHousehold(null);
     setVisitSupportGiven('');
     setVisitNote('');

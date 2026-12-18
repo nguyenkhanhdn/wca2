@@ -1,3 +1,4 @@
+import Dispatch from '../v3/Dispatch';
 import {deviceNotice} from '../utils/deviceNotice';
 import React, {
   useState,
@@ -178,7 +179,7 @@ export function SosTracker({
               ' · Gửi ' +
               time(c.created) +
               (c.accepted ? ' · Nhận ' + time(c.accepted) : '') +
-              (c.finished ? ' · Xong ' + time(c.finished) : ''),
+              (c.crew?' · Đội '+c.crew:'') + (c.finished ? ' · Xong ' + time(c.finished) : ''),
       );
     }
     void lookup();
@@ -321,7 +322,7 @@ function Ticket({ c }: { c: Case }) {
         <strong>
           {SOS_INCIDENT_META[c.kind].label} · {c.id.slice(0, 8)}
         </strong>
-        <b className="text-red-700">{names[c.stage]}</b>
+        <b className="text-red-700">{names[c.stage]}</b>{c.stage!=='done'&&<Dispatch key={c.revision} c={c} reload={reload}/>}
       </div>
       <p>
         {loc(c.ward, c.team)}{' '}

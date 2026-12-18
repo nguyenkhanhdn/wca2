@@ -1,3 +1,4 @@
+import {PublicPanel} from '../v3/Public';
 import InstallApp from "./InstallApp";
 import {KioskNews} from './KioskNews';
 import React, { useState, useEffect } from 'react';
@@ -141,6 +142,7 @@ export const StandbyScreen: React.FC = () => {
       {/* Main 1-Tap Citizen Hub */}
       <main className="relative z-10 max-w-6xl mx-auto w-full px-4 sm:px-6 py-2.5 sm:py-3.5 flex-1 flex flex-col justify-center gap-3 sm:gap-4">
         <KioskNews key={selectedWardId}/>
+        <PublicPanel/>
 
         {/* 4 Direct 1-Tap Action Cards */}
         <section

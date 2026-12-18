@@ -1,6 +1,7 @@
+import {useCloud,rpc} from '../v3/cloud';
 import {deviceNotice} from '../utils/deviceNotice';
 import { db, saveGroup, useWardSync, type Ticket } from './wardSync';
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import React, { useMemo, createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { 
   Ward, 
   Counter, 
@@ -50,6 +51,7 @@ export type ScreenType =
   | 'community_rise';
 
 export type AdminTabType =
+  | 'office'
   | 'services'
   | 'counters'
   | 'wards'
@@ -61,6 +63,7 @@ export type AdminTabType =
   | 'alerts';
 
 interface AppContextType {
+  cloud: ReturnType<typeof useCloud>;
   wards: Ward[];
   counters: Counter[];
   officers: Officer[];
@@ -186,7 +189,7 @@ interface AppContextType {
   sosFocusTrackingCode: string | null;
   openSosScreen: (trackingCode?: string) => void;
   clearSosFocusTrackingCode: () => void;
-  addUrgentNotification: (notice: UrgentNotification) => void;
+  addUrgentNotification: (notice: UrgentNotification) => Promise<boolean>;
   toggleUrgentNotification: (id: string) => void;
   deleteUrgentNotification: (id: string) => void;
   markNotificationRead: (id: string) => void;
@@ -199,14 +202,14 @@ interface AppContextType {
   communityFocusTab: 'actions' | 'households' | 'programs' | null;
   openCommunityScreen: (tab?: 'actions' | 'households' | 'programs') => void;
   clearCommunityFocusTab: () => void;
-  addHousehold: (hh: HouseholdRecord) => void;
-  updateHousehold: (hh: HouseholdRecord) => void;
+  addHousehold: (hh: HouseholdRecord) => Promise<boolean>;
+  updateHousehold: (hh: HouseholdRecord) => Promise<boolean>;
   deleteHousehold: (id: string) => void;
-  addHouseholdVisitLog: (householdId: string, log: HouseholdVisitLog) => void;
+  addHouseholdVisitLog: (householdId: string, log: HouseholdVisitLog) => Promise<boolean>;
   addCommunityProgram: (program: CommunityProgram) => void;
   updateCommunityProgram: (program: CommunityProgram) => void;
   deleteCommunityProgram: (id: string) => void;
-  addCommunitySubmission: (sub: CommunitySubmission) => void;
+  addCommunitySubmission: (sub: CommunitySubmission) => Promise<string>;
   updateCommunitySubmissionStatus: (id: string, status: CommunitySubmissionStatus) => void;
   deleteCommunitySubmission: (id: string) => void;
 
@@ -331,139 +334,6 @@ export const sanitizeServiceNationalPortalUrl = (service: Partial<PublicService>
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // Load from localStorage or defaults (auto-merge newly added regional wards/datasets)
-  const [wards, setWards] = useState<Ward[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.WARDS);
-      if (saved) {
-        const parsed: Ward[] = JSON.parse(saved);
-        const migrated = parsed
-          .filter(w => w.id !== 'ward-anhai' && w.id !== 'ward-naihiendong')
-          .map(w => {
-            if (w.id === 'ward-sontra') {
-              return {
-                ...w,
-                district: 'Thành phố Đà Nẵng',
-                city: 'Thành phố Đà Nẵng',
-                address: 'Số 06 Nguyễn Phan Vinh, phường Sơn Trà, thành phố Đà Nẵng',
-                hotline: '0913 415 457',
-                dialectProfile: w.dialectProfile || 'danang',
-                description: 'Trung tâm Phục vụ Hành chính công Phường Sơn Trà đặt tại Số 06 Nguyễn Phan Vinh, phường Sơn Trà, thành phố Đà Nẵng - Lấy người dân làm trung tâm phục vụ.'
-              };
-            }
-            const defaultWard = INITIAL_WARDS.find(d => d.id === w.id);
-            return {
-              ...defaultWard,
-              ...w,
-              dialectProfile: w.dialectProfile || defaultWard?.dialectProfile || 'standard'
-            };
-          });
-        const existingWardIds = new Set(migrated.map(w => w.id));
-        const missingWards = INITIAL_WARDS.filter(d => !existingWardIds.has(d.id));
-        return [...migrated, ...missingWards];
-      }
-      return INITIAL_WARDS;
-    } catch {
-      return INITIAL_WARDS;
-    }
-  });
-
-  const [counters, setCounters] = useState<Counter[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.COUNTERS);
-      if (saved) {
-        const parsed: Counter[] = JSON.parse(saved);
-        const existingIds = new Set(parsed.map(c => c.id));
-        const missing = INITIAL_COUNTERS.filter(d => !existingIds.has(d.id));
-        return [...parsed, ...missing];
-      }
-      return INITIAL_COUNTERS;
-    } catch {
-      return INITIAL_COUNTERS;
-    }
-  });
-
-  const [officers, setOfficers] = useState<Officer[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.OFFICERS);
-      if (saved) {
-        const parsed: Officer[] = JSON.parse(saved);
-        const existingIds = new Set(parsed.map(o => o.id));
-        const missing = INITIAL_OFFICERS.filter(d => !existingIds.has(d.id));
-        return [...parsed, ...missing];
-      }
-      return INITIAL_OFFICERS;
-    } catch {
-      return INITIAL_OFFICERS;
-    }
-  });
-
-  const [services, setServices] = useState<PublicService[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.SERVICES);
-      if (saved) {
-        const parsed: PublicService[] = JSON.parse(saved);
-        const migrated = parsed.map(s => {
-          const defaultSrv = INITIAL_SERVICES.find(d => d.id === s.id);
-          if (defaultSrv) {
-            const shouldUpgradeLegacyPortal =
-              defaultSrv.nationalPortalUrl?.startsWith('https://vpcp.dichvucong.gov.vn/') &&
-              isLegacyGeneratedPortalUrl(s.nationalPortalUrl);
-            return {
-              ...defaultSrv,
-              ...s,
-              code: shouldUpgradeLegacyPortal ? defaultSrv.code : (s.code || defaultSrv.code),
-              name: shouldUpgradeLegacyPortal ? defaultSrv.name : (s.name || defaultSrv.name),
-              wardId: s.wardId || defaultSrv.wardId,
-              templateServiceId: s.templateServiceId || defaultSrv.templateServiceId,
-              summary:
-                s.id === 'srv-tro-cap-nguoi-cao-tuoi' && s.summary?.includes('75-80 tuổi')
-                  ? defaultSrv.summary
-                  : s.summary || defaultSrv.summary,
-              audioScript:
-                s.id === 'srv-tro-cap-nguoi-cao-tuoi' && s.summary?.includes('75-80 tuổi')
-                  ? defaultSrv.audioScript
-                  : s.audioScript || defaultSrv.audioScript,
-              searchKeywords:
-                Array.isArray(s.searchKeywords) && s.searchKeywords.length >= defaultSrv.searchKeywords.length
-                  ? s.searchKeywords
-                  : defaultSrv.searchKeywords,
-              legalBasis:
-                Array.isArray(s.legalBasis) && s.legalBasis.length > 0
-                  ? s.legalBasis
-                  : defaultSrv.legalBasis,
-              requiredDocuments:
-                Array.isArray(s.requiredDocuments) && s.requiredDocuments.length > 0
-                  ? s.requiredDocuments
-                  : defaultSrv.requiredDocuments,
-              steps:
-                Array.isArray(s.steps) && s.steps.length > 0
-                  ? s.steps
-                  : defaultSrv.steps,
-              faq:
-                Array.isArray(s.faq) && s.faq.length > 0
-                  ? s.faq
-                  : defaultSrv.faq,
-              nationalPortalUrl: shouldUpgradeLegacyPortal
-                ? defaultSrv.nationalPortalUrl
-                : sanitizeServiceNationalPortalUrl(s)
-            };
-          }
-          return {
-            ...s,
-            nationalPortalUrl: sanitizeServiceNationalPortalUrl(s)
-          };
-        });
-        // Merge in any newly added default services (e.g. Quảng Nam, Huế datasets) if not yet saved
-        const existingIds = new Set(migrated.map(s => s.id));
-        const missingDefaults = INITIAL_SERVICES.filter(d => !existingIds.has(d.id));
-        return [...migrated, ...missingDefaults];
-      }
-      return INITIAL_SERVICES;
-    } catch {
-      return INITIAL_SERVICES;
-    }
-  });
-
   const [selectedWardId, setSelectedWardIdState] = useState<string>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.SELECTED_WARD);
@@ -547,21 +417,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   });
 
-  const [urgentNotifications, setUrgentNotifications] = useState<UrgentNotification[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.URGENT_NOTIFICATIONS);
-      if (saved) {
-        const parsed: UrgentNotification[] = JSON.parse(saved);
-        const existingIds = new Set(parsed.map(n => n.id));
-        const missing = INITIAL_URGENT_NOTIFICATIONS.filter(n => !existingIds.has(n.id));
-        return [...parsed, ...missing];
-      }
-      return INITIAL_URGENT_NOTIFICATIONS;
-    } catch {
-      return INITIAL_URGENT_NOTIFICATIONS;
-    }
-  });
-
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.READ_NOTIFICATIONS);
@@ -576,56 +431,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [latestToastNotification, setLatestToastNotification] = useState<UrgentNotification | null>(null);
   const [sosFocusTrackingCode, setSosFocusTrackingCode] = useState<string | null>(null);
 
-  const [households, setHouseholds] = useState<HouseholdRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.HOUSEHOLDS);
-      if (saved) {
-        const parsed: HouseholdRecord[] = JSON.parse(saved);
-        const existingIds = new Set(parsed.map(h => h.id));
-        const missing = INITIAL_HOUSEHOLDS.filter(h => !existingIds.has(h.id));
-        return [...parsed, ...missing];
-      }
-      return INITIAL_HOUSEHOLDS;
-    } catch {
-      return INITIAL_HOUSEHOLDS;
-    }
-  });
-
-  const [communityPrograms, setCommunityPrograms] = useState<CommunityProgram[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.COMMUNITY_PROGRAMS);
-      if (saved) {
-        const parsed: CommunityProgram[] = JSON.parse(saved);
-        const existingIds = new Set(parsed.map(p => p.id));
-        const missing = INITIAL_COMMUNITY_PROGRAMS.filter(p => !existingIds.has(p.id));
-        return [...parsed, ...missing];
-      }
-      return INITIAL_COMMUNITY_PROGRAMS;
-    } catch {
-      return INITIAL_COMMUNITY_PROGRAMS;
-    }
-  });
-
-  const [communitySubmissions, setCommunitySubmissions] = useState<CommunitySubmission[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.COMMUNITY_SUBMISSIONS);
-      if (saved) {
-        const parsed: CommunitySubmission[] = JSON.parse(saved);
-        const existingIds = new Set(parsed.map(s => s.id));
-        const missing = INITIAL_COMMUNITY_SUBMISSIONS.filter(s => !existingIds.has(s.id));
-        return [...parsed, ...missing];
-      }
-      return INITIAL_COMMUNITY_SUBMISSIONS;
-    } catch {
-      return INITIAL_COMMUNITY_SUBMISSIONS;
-    }
-  });
-
   const [communityFocusTab, setCommunityFocusTab] = useState<'actions' | 'households' | 'programs' | null>(null);
 
   const [currentScreen, setCurrentScreenState] = useState<ScreenType>('standby');
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
   const [supportOnly,setSupportOnly]=useState(false);
+  const cloud=useCloud(selectedWardId,isAdminLoggedIn && currentScreen==='admin');
+  const {wards,counters,officers,services,urgentNotifications,households,communityPrograms,communitySubmissions}=useMemo(()=>{
+  const wards:Ward[]=cloud.list('ward').length?cloud.list('ward') as unknown as Ward[]:INITIAL_WARDS;
+  const counters=cloud.data?cloud.list('counter') as unknown as Counter[]:INITIAL_COUNTERS;
+  const officers=cloud.data?cloud.list('officer') as unknown as Officer[]:INITIAL_OFFICERS;
+  const services=cloud.data?cloud.list('service') as unknown as PublicService[]:INITIAL_SERVICES;
+  const urgentNotifications=cloud.list('alert') as unknown as UrgentNotification[];
+  const households=cloud.list('home') as unknown as HouseholdRecord[];
+  const communityPrograms=cloud.list('program') as unknown as CommunityProgram[];
+  const communitySubmissions=cloud.list('submission') as unknown as CommunitySubmission[];
+    return {wards,counters,officers,services,urgentNotifications,households,communityPrograms,communitySubmissions}
+  },[cloud.data]);
   const shared = useWardSync(selectedWardId,isAdminLoggedIn && !supportOnly && currentScreen==='admin');
   const residentialGroups = db ? shared.groups : localGroups;
   const civicReports = db ? shared.reports : localReports;
@@ -834,21 +656,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // Sync state to LocalStorage
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEYS.WARDS, JSON.stringify(wards));
-      localStorage.setItem(STORAGE_KEYS.COUNTERS, JSON.stringify(counters));
-      localStorage.setItem(STORAGE_KEYS.OFFICERS, JSON.stringify(officers));
-      localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(services));
       localStorage.setItem(STORAGE_KEYS.SELECTED_WARD, selectedWardId);
       localStorage.setItem(STORAGE_KEYS.ACCESSIBILITY, JSON.stringify(accessibility));
       localStorage.setItem(STORAGE_KEYS.VISIT_PLAN, JSON.stringify(visitPlanIds));
       if (!db) localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(residentialGroups));
-      localStorage.setItem(STORAGE_KEYS.TDP_REQUESTS, JSON.stringify(tdpRequests));
       if (!db) localStorage.setItem(STORAGE_KEYS.CIVIC_REPORTS, JSON.stringify(civicReports));
-      localStorage.setItem(STORAGE_KEYS.URGENT_NOTIFICATIONS, JSON.stringify(urgentNotifications));
       localStorage.setItem(STORAGE_KEYS.READ_NOTIFICATIONS, JSON.stringify(readNotificationIds));
-      localStorage.setItem(STORAGE_KEYS.HOUSEHOLDS, JSON.stringify(households));
-      localStorage.setItem(STORAGE_KEYS.COMMUNITY_PROGRAMS, JSON.stringify(communityPrograms));
-      localStorage.setItem(STORAGE_KEYS.COMMUNITY_SUBMISSIONS, JSON.stringify(communitySubmissions));
     } catch (e) {
       console.error('Failed to sync to localStorage:', e);
     }
@@ -980,72 +793,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   // Admin CRUD for Wards
-  const addWard = (ward: Ward) => {
-    setWards(prev => [...prev, ward]);
-  };
-
-  const updateWard = (ward: Ward) => {
-    setWards(prev => prev.map(w => w.id === ward.id ? ward : w));
-  };
-
-  const deleteWard = (id: string) => {
-    if (wards.length <= 1) {
-      alert('Không thể xóa toàn bộ phường. Cần giữ ít nhất 1 phường.');
-      return;
-    }
-    setWards(prev => prev.filter(w => w.id !== id));
-    if (selectedWardId === id) {
-      setSelectedWardIdState(wards.find(w => w.id !== id)?.id || '');
-    }
-  };
-
-  // Admin CRUD for Counters
-  const addCounter = (counter: Counter) => {
-    setCounters(prev => [...prev, counter]);
-  };
-
-  const updateCounter = (counter: Counter) => {
-    setCounters(prev => prev.map(c => c.id === counter.id ? counter : c));
-  };
-
-  const deleteCounter = (id: string) => {
-    setCounters(prev => prev.filter(c => c.id !== id));
-  };
-
-  // Admin CRUD for Officers
-  const addOfficer = (officer: Officer) => {
-    setOfficers(prev => [...prev, officer]);
-  };
-
-  const updateOfficer = (officer: Officer) => {
-    setOfficers(prev => prev.map(o => o.id === officer.id ? officer : o));
-  };
-
-  const deleteOfficer = (id: string) => {
-    setOfficers(prev => prev.filter(o => o.id !== id));
-  };
-
-  // Admin CRUD for Services
-  const addService = (service: PublicService) => {
-    const sanitized: PublicService = {
-      ...service,
-      nationalPortalUrl: sanitizeServiceNationalPortalUrl(service)
-    };
-    setServices(prev => [sanitized, ...prev]);
-  };
-
-  const updateService = (service: PublicService) => {
-    const sanitized: PublicService = {
-      ...service,
-      nationalPortalUrl: sanitizeServiceNationalPortalUrl(service)
-    };
-    setServices(prev => prev.map(s => s.id === sanitized.id ? sanitized : s));
-  };
-
-  const deleteService = (id: string) => {
-    setServices(prev => prev.filter(s => s.id !== id));
-  };
-
+  const addWard = (x:Ward)=>cloud.save('ward',x);
+  const updateWard=addWard;
+  const deleteWard=(id:string)=>{if(wards.length>1 && id!==selectedWardId)void cloud.remove('ward',id);else alert('Hãy chuyển địa bàn trước khi lưu trữ phường này.')};
+  const addCounter=(x:Counter)=>cloud.save('counter',x);
+  const updateCounter=addCounter;
+  const deleteCounter=(id:string)=>cloud.remove('counter',id);
+  const addOfficer=(x:Officer)=>cloud.save('officer',x);
+  const updateOfficer=addOfficer;
+  const deleteOfficer=(id:string)=>cloud.remove('officer',id);
+  const addService=(x:PublicService)=>cloud.save('service',{...x,nationalPortalUrl:sanitizeServiceNationalPortalUrl(x)});
+  const updateService=addService;
+  const deleteService=(id:string)=>cloud.remove('service',id);
   // Neighborhood Groups, TDP Support Requests & Civic Reports CRUD
   const addResidentialGroup = async (group: ResidentialGroup) => {
     const normalized: ResidentialGroup = {
@@ -1226,25 +985,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   // Urgent Notifications CRUD & Read Tracking
-  const addUrgentNotification = (notice: UrgentNotification) => {
-    setUrgentNotifications(prev => [notice, ...prev]);
-    if (notice.isActive) {
-      setLatestToastNotification(notice);
-      playUrgentAlertTone();
-      void deviceNotice('WCA Sơn Trà', 'Có cảnh báo mới. Mở ứng dụng để xem.', 'wca-alert');
-    }
-  };
-
-  const toggleUrgentNotification = (id: string) => {
-    setUrgentNotifications(prev =>
-      prev.map(n => (n.id === id ? { ...n, isActive: !n.isActive } : n))
-    );
-  };
-
-  const deleteUrgentNotification = (id: string) => {
-    setUrgentNotifications(prev => prev.filter(n => n.id !== id));
-  };
-
+  const addUrgentNotification=(x:UrgentNotification)=>cloud.save('alert',x)
+  const toggleUrgentNotification=(id:string)=>{const n=urgentNotifications.find(x=>x.id===id);if(n)void cloud.save('alert',{...n,isActive:!n.isActive})}
+  const deleteUrgentNotification=(id:string)=>cloud.remove('alert',id)
+  const known=React.useRef<Set<string>|null>(null)
+  useEffect(()=>{known.current=null},[selectedWardId])
+  useEffect(()=>{
+    if(!cloud.data)return
+    const live=urgentNotifications.filter(n=>n.isActive&&(!n.groupId||n.groupId===localStorage.getItem('wca-team-'+selectedWardId)))
+    const fresh=live.find(n=>known.current&&!known.current.has(n.id))
+    known.current=new Set(live.map(n=>n.id))
+    if(fresh){setLatestToastNotification(fresh);playUrgentAlertTone();void deviceNotice('WCA','Có cảnh báo mới','wca-alert')}
+  },[urgentNotifications])
   const markNotificationRead = (id: string) => {
     setReadNotificationIds(prev => (prev.includes(id) ? prev : [...prev, id]));
   };
@@ -1257,134 +1009,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   // Households, Community Programs & Submissions CRUD
-  const addHousehold = (hh: HouseholdRecord) => {
-    setHouseholds(prev => [hh, ...prev]);
-  };
-
-  const updateHousehold = (hh: HouseholdRecord) => {
-    setHouseholds(prev => prev.map(item => (item.id === hh.id ? { ...hh, updatedAt: new Date().toISOString() } : item)));
-  };
-
-  const deleteHousehold = (id: string) => {
-    setHouseholds(prev => prev.filter(item => item.id !== id));
-  };
-
-  const addHouseholdVisitLog = (householdId: string, log: HouseholdVisitLog) => {
-    setHouseholds(prev =>
-      prev.map(hh =>
-        hh.id === householdId
-          ? {
-              ...hh,
-              updatedAt: log.visitedAt,
-              visitLogs: [log, ...hh.visitLogs]
-            }
-          : hh
-      )
-    );
-  };
-
-  const addCommunityProgram = (program: CommunityProgram) => {
-    setCommunityPrograms(prev => [program, ...prev]);
-  };
-
-  const updateCommunityProgram = (program: CommunityProgram) => {
-    setCommunityPrograms(prev => prev.map(p => (p.id === program.id ? program : p)));
-  };
-
-  const deleteCommunityProgram = (id: string) => {
-    setCommunityPrograms(prev => prev.filter(p => p.id !== id));
-  };
-
-  const addCommunitySubmission = (sub: CommunitySubmission) => {
-    const now = sub.createdAt || new Date().toISOString();
-    const withLog: CommunitySubmission = {
-      ...sub,
-      createdAt: now,
-      updatedAt: now,
-      statusLogs: sub.statusLogs?.length
-        ? sub.statusLogs
-        : [
-            {
-              status: sub.status,
-              label: COMMUNITY_SUBMISSION_STATUS_LABELS[sub.status] || 'Mới tiếp nhận',
-              timestamp: now,
-              note: sub.programTitle || sub.title
-            }
-          ]
-    };
-    setCommunitySubmissions(prev => [withLog, ...prev]);
-
-    if (sub.programId) {
-      setCommunityPrograms(prev =>
-        prev.map(prog =>
-          prog.id === sub.programId
-            ? { ...prog, slotsRegistered: Math.min(prog.slotsTotal, prog.slotsRegistered + 1) }
-            : prog
-        )
-      );
-    }
-  };
-
-  const updateCommunitySubmissionStatus = (id: string, status: CommunitySubmissionStatus) => {
-    const now = new Date().toISOString();
-    setCommunitySubmissions(prev =>
-      prev.map(item => {
-        if (item.id !== id) return item;
-        const baseLogs =
-          item.statusLogs && item.statusLogs.length > 0
-            ? item.statusLogs
-            : [
-                {
-                  status: item.status,
-                  label: COMMUNITY_SUBMISSION_STATUS_LABELS[item.status] || 'Mới tiếp nhận',
-                  timestamp: item.createdAt
-                }
-              ];
-        return {
-          ...item,
-          status,
-          updatedAt: now,
-          statusLogs: [
-            ...baseLogs,
-            {
-              status,
-              label: COMMUNITY_SUBMISSION_STATUS_LABELS[status] || status,
-              timestamp: now,
-              actor: 'Cán bộ Tổ / Chi hội Phụ nữ'
-            }
-          ]
-        };
-      })
-    );
-  };
-
-  const deleteCommunitySubmission = (id: string) => {
-    setCommunitySubmissions(prev => prev.filter(item => item.id !== id));
-  };
-
-  // Reset to default data
-  const resetToDefault = () => {
-    if (window.confirm('Khôi phục toàn bộ danh mục dịch vụ và sơ đồ chuẩn? Mọi chỉnh sửa tùy biến sẽ được đưa về mặc định.')) {
-      setWards(INITIAL_WARDS);
-      setCounters(INITIAL_COUNTERS);
-      setOfficers(INITIAL_OFFICERS);
-      setServices(INITIAL_SERVICES);
-      setResidentialGroups(INITIAL_RESIDENTIAL_GROUPS);
-      setTdpRequests([]);
-      setCivicReports(INITIAL_CIVIC_REPORTS);
-      setUrgentNotifications(INITIAL_URGENT_NOTIFICATIONS);
-      setReadNotificationIds([]);
-      setHouseholds(INITIAL_HOUSEHOLDS);
-      setCommunityPrograms(INITIAL_COMMUNITY_PROGRAMS);
-      setCommunitySubmissions(INITIAL_COMMUNITY_SUBMISSIONS);
-      setSelectedWardIdState('ward-sontra');
-      setSelectedService(null);
-      setSelectedCounter(null);
-      localStorage.clear();
-      alert('Đã khôi phục dữ liệu gốc thành công!');
-    }
-  };
-
+  const addHousehold=(x:HouseholdRecord)=>cloud.save('home',x)
+  const updateHousehold=addHousehold
+  const deleteHousehold=(id:string)=>cloud.remove('home',id)
+  const addHouseholdVisitLog=(id:string,log:HouseholdVisitLog)=>{
+    const h=households.find(x=>x.id===id)
+    return h?cloud.save('home',{...h,visitLogs:[log,...h.visitLogs]}):Promise.resolve(false)
+  }
+  const addCommunityProgram=(p:CommunityProgram)=>cloud.save('program',p)
+  const updateCommunityProgram=addCommunityProgram
+  const deleteCommunityProgram=(id:string)=>cloud.remove('program',id)
+  const addCommunitySubmission=async(b:CommunitySubmission)=>{
+    try{const code=await rpc('submit',{w:selectedWardId,b});cloud.reload();return code as string}
+    catch{alert('Chưa ghi nhận. Kiểm tra mạng hoặc số chỗ còn lại.');return ''}
+  }
+  const updateCommunitySubmissionStatus=(id:string,status:CommunitySubmissionStatus)=>{
+    const s=communitySubmissions.find(x=>x.id===id)
+    if(s)void cloud.save('submission',{...s,status,statusLogs:[...(s.statusLogs||[]),{status,label:COMMUNITY_SUBMISSION_STATUS_LABELS[status],timestamp:new Date().toISOString()}]})
+  }
+  const deleteCommunitySubmission=(id:string)=>cloud.remove('submission',id)
+  const resetToDefault=()=>alert('Đã khóa khôi phục cục bộ. Dữ liệu hiện được quản lý tập trung.')
   const exportBackupJSON = (): string => {
     const data = {
       version: '2.1',
@@ -1400,55 +1044,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return JSON.stringify(data, null, 2);
   };
 
-  const importBackupJSON = (jsonStr: string): boolean => {
-    try {
-      const parsed = JSON.parse(jsonStr);
-      if (parsed.wards && parsed.counters && parsed.services) {
-        setWards(parsed.wards);
-        setCounters(parsed.counters);
-        setOfficers(parsed.officers || INITIAL_OFFICERS);
-        setServices(parsed.services);
-        if (Array.isArray(parsed.residentialGroups)) {
-          setResidentialGroups(parsed.residentialGroups);
-        }
-        if (Array.isArray(parsed.tdpRequests)) {
-          setTdpRequests(parsed.tdpRequests);
-        }
-        if (Array.isArray(parsed.civicReports)) {
-          setCivicReports(parsed.civicReports);
-        }
-        if (parsed.wards.length > 0) {
-          setSelectedWardIdState(parsed.wards[0].id);
-        }
-        alert('Nhập dữ liệu thành công!');
-        return true;
-      } else if (parsed.ward && parsed.counters && parsed.services) {
-        const targetWard: Ward = parsed.ward;
-        setWards(prev => [...prev.filter(w => w.id !== targetWard.id), targetWard]);
-        setCounters(prev => [...prev.filter(c => c.wardId !== targetWard.id), ...parsed.counters]);
-        if (Array.isArray(parsed.officers)) {
-          setOfficers(prev => [...prev.filter(o => o.wardId !== targetWard.id), ...parsed.officers]);
-        }
-        if (Array.isArray(parsed.residentialGroups)) {
-          setResidentialGroups(prev => [
-            ...prev.filter(g => g.wardId !== targetWard.id),
-            ...parsed.residentialGroups
-          ]);
-        }
-        setServices(prev => [...prev.filter(s => s.wardId !== targetWard.id), ...parsed.services]);
-        setSelectedWardIdState(targetWard.id);
-        alert(`Đã nhập thành công bộ dữ liệu địa phương cho ${targetWard.name}!`);
-        return true;
-      } else {
-        alert('Tệp dữ liệu không đúng cấu trúc hợp lệ.');
-        return false;
-      }
-    } catch (e) {
-      alert('Lỗi định dạng tệp JSON: ' + (e as any).message);
-      return false;
-    }
-  };
-
+  const importBackupJSON=(_json:string)=>false;
   // Compute current ward details
   const selectedWard = wards.find(w => w.id === selectedWardId) || wards[0] || INITIAL_WARDS[0];
   const currentWardCounters = counters.filter(c => c.wardId === selectedWardId);
@@ -1458,7 +1054,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const currentWardTdpRequests = tdpRequests.filter(r => r.wardId === selectedWardId);
   const currentWardCivicReports = civicReports.filter(r => r.wardId === selectedWardId);
   const currentWardUrgentNotifications = urgentNotifications.filter(n => n.wardId === selectedWardId);
-  const activeWardUrgentNotifications = currentWardUrgentNotifications.filter(n => n.isActive);
+  const activeWardUrgentNotifications = currentWardUrgentNotifications.filter(n => n.isActive && (!n.groupId || n.groupId===localStorage.getItem('wca-team-'+selectedWardId)));
   const unreadWardNotificationCount = activeWardUrgentNotifications.filter(
     n => !readNotificationIds.includes(n.id)
   ).length;
@@ -1469,7 +1065,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   return (
     <AppContext.Provider
       value={{
-        wards,
+        cloud, wards,
         counters,
         officers,
         services,

@@ -107,13 +107,13 @@ export const CommunityRiseScreen: React.FC = () => {
     }, 60);
   };
 
-  const handleSubmitCommunityForm = (e: React.FormEvent) => {
+  const handleSubmitCommunityForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!applicantName.trim() || !formTitle.trim()) return;
     const grp = currentWardGroups.find((g) => g.id === formGroupId);
     const prog = currentWardCommunityPrograms.find((p) => p.id === formProgramId);
 
-    addCommunitySubmission({
+    const receipt=await addCommunitySubmission({
       id: `csub-${Date.now()}`,
       wardId: selectedWard.id,
       groupId: grp?.id,
@@ -132,7 +132,8 @@ export const CommunityRiseScreen: React.FC = () => {
       createdAt: new Date().toISOString()
     });
 
-    const msg = `Đã ghi nhận "${COMMUNITY_ACTION_META[selectedAction].shortTitle}" của ${applicantName.trim()}. Tổ dân phố, Chi hội và Mặt trận Tổ quốc phường sẽ liên hệ kết nối sớm nhất!`;
+    if(!receipt)return;
+    const msg = `Mã ${receipt}. Đã ghi nhận "${COMMUNITY_ACTION_META[selectedAction].shortTitle}" của ${applicantName.trim()}. Tổ dân phố, Chi hội và Mặt trận Tổ quốc phường sẽ liên hệ kết nối sớm nhất!`;
     setSubmitSuccessMsg(msg);
     readText(msg);
 

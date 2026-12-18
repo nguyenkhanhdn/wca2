@@ -1,0 +1,43 @@
+.v3{color:#223b53;font-size:14px;line-height:1.5;text-align:left;overflow-wrap:anywhere}
+.work{display:grid;grid-template-columns:192px minmax(0,1fr);min-height:75vh;background:#f2f6fa}
+.work.mini{grid-template-columns:64px minmax(0,1fr)}
+.mini aside span{display:none}
+.v3 aside{padding:12px;background:white;border-right:1px solid #dae3eb}
+.v3 aside button{display:flex;align-items:center;gap:10px;white-space:nowrap;border:0;width:100%;margin-bottom:5px}
+.v3 .workspace{min-width:0;padding:20px;max-width:1480px;width:100%;margin:auto;margin-top:0}
+.v3 h2{font-size:19px;font-weight:650;color:#153957;margin-right:auto}
+.v3 h3{font-size:16px;font-weight:600;margin:12px 0}
+.v3 .box{border:1px solid #d8e3eb;background:white;border-radius:16px;padding:16px;margin:10px 0}
+.v3 .tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+.v3 button,.v3 input:not([type=checkbox]),.v3 select{font:inherit;min-height:41px;max-width:100%;min-width:0;background:white;border:1px solid #cddbe7;color:#143957;border-radius:11px;padding:7px 12px}
+.v3 button,.v3 summary{cursor:pointer;font-weight:550}
+.v3 button:hover{background:#eaf6fd}
+.v3 button:disabled{opacity:.45}
+.v3 .primary,.v3 .primary:hover{background:#153c60;color:white}
+.v3 a{color:#086b92;text-decoration:underline}
+.v3 p{margin:8px 0}
+.v3 .hint,.v3 [role=status]{background:#fff6dc;color:#804615;padding:9px;border-radius:10px}
+.v3 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:14px;margin:12px 0}
+.v3 label{display:block}
+.v3 label input:not([type=checkbox]),.v3 label select{display:block;width:100%;margin-top:4px}
+.v3 input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin-right:7px}
+.v3 .scroll{overflow:auto;max-height:64vh}
+.v3 pre{white-space:pre-wrap}
+.v3 table{border-collapse:separate;border-spacing:2px;width:100%;text-align:center}
+.v3 th{position:sticky;background:#eaf1f6;min-width:122px;padding:8px}
+.v3 thead th{top:0;z-index:2}
+.v3 tr th:first-child{left:0;min-width:150px;z-index:1}
+.v3 thead th:first-child{z-index:3}
+.v3 td button{width:100%;border:0}
+.plates{display:none}
+@media(max-width:800px){.work,.work.mini{display:block}.v3 aside{display:flex;overflow:auto;gap:4px}.v3 aside button{width:auto;flex:none}.v3 .workspace{padding:10px}.v3 .box{padding:12px}.v3 input,.v3 select{font-size:16px!important}}
+@media print{
+.v3 aside,.v3 .tools{display:none}.work{display:block}.v3 .scroll{overflow:visible;max-height:none}
+body.wca-print :is(#root,div,main,section):has(.plates){display:block!important;overflow:visible!important;padding:0!important;margin:0!important}
+body.wca-print *:has(>.plates, .plates)>:not(:has(.plates),.plates){display:none!important}
+body.wca-print .plates{display:flex;flex-wrap:wrap}
+.plates>div{break-inside:avoid;text-align:center;border:1px solid #333;width:85mm;padding:3mm}
+.plates svg{display:block;margin:auto;width:36mm;height:36mm}
+.plates.sticker>div{width:55mm;font-size:10pt}.plates.sticker svg{width:25mm;height:25mm}
+.plates.large>div{width:165mm;font-size:20pt}.plates.large svg{width:85mm;height:85mm}
+}

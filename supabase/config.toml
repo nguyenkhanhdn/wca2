@@ -1,3 +1,6 @@
 [functions.wca-push]
 # Also require private worker token verified via service-only RPC.
 verify_jwt = true
+
+[functions.wca3-media]
+verify_jwt = true

@@ -56,7 +56,16 @@ export const AdminLogsTablesPanel: React.FC = () => {
     if(!db) return;
     const {data,error}=await db.rpc('wca_media',{code:id});
     if(error || !data) return window.alert('Không tải được tệp đính kèm.');
-    setMedia({id,audioDataUrl:data.audioDataUrl,photoDataUrls:data.photoDataUrls});
+    let item=data;
+    if(data.path){
+      const {data:file}=await db.storage.from('wca3-files').download(data.path)
+      if(!file)return alert('Không tải được tệp bảo mật.')
+      const content=await new Promise<string>((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(String(reader.result).split(',')[1]);reader.onerror=fail;reader.readAsDataURL(file)})
+      const res=await db.rpc('wca3_open_file',{content})
+      if(!res.data)return alert('Chưa mở được tệp.')
+      item=res.data
+    }
+    setMedia({id,audioDataUrl:item.audioDataUrl,photoDataUrls:item.photoDataUrls});
   };
   // Table 1 state: Civic Reports
   const [hideDoneReports, setHideDoneReports] = useState<boolean>(true);

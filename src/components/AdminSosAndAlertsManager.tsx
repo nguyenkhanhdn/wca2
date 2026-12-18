@@ -53,7 +53,7 @@ export const AdminSosAndAlertsManager: React.FC = () => {
   const [noticeInstruction, setNoticeInstruction] = useState<string>('');
   const [broadcastFeedback, setBroadcastFeedback] = useState<string | null>(null);
 
-  const handleBroadcastNotice = (e: React.FormEvent) => {
+  const handleBroadcastNotice = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!noticeTitle.trim() || !noticeMessage.trim()) return;
     const matchedGroup =
@@ -73,7 +73,7 @@ export const AdminSosAndAlertsManager: React.FC = () => {
       createdAt: new Date().toISOString()
     };
 
-    addUrgentNotification(newNotice);
+    if(!await addUrgentNotification(newNotice))return;
     setNoticeTitle('');
     setNoticeMessage('');
     setNoticeInstruction('');
