@@ -349,11 +349,11 @@ export const ResidentialGroupManager: React.FC<ResidentialGroupManagerProps> = (
             const isGroupActive = group.isActive !== false;
             const hasSeparateLeaderZalo =
               group.leaderZaloPhone &&
-              group.leaderZaloPhone.replace(/\D/g, '') !== group.leaderPhone.replace(/\D/g, '');
+              group.leaderZaloPhone.replace(/\D/g, '') !== (group.leaderPhone || '').replace(/\D/g, '');
             const prior=legacy.find(g=>g.id===group.id && g.leaderPhone!==group.leaderPhone);
-            const digitalZalo = group.digitalTeamZaloPhone || group.digitalTeamPhone;
+            const digitalZalo = group.digitalTeamZaloPhone || group.digitalTeamPhone || '';
             const hasSeparateDigitalZalo =
-              digitalZalo.replace(/\D/g, '') !== group.digitalTeamPhone.replace(/\D/g, '');
+              digitalZalo.replace(/\D/g, '') !== (group.digitalTeamPhone || '').replace(/\D/g, '');
 
             return (
               <div

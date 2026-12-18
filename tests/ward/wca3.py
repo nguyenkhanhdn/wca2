@@ -73,6 +73,13 @@ with sync_playwright() as p:
   a.locator('aside').get_by_title(title,exact=True).click()
   if title=='Thống kê':assert a.locator('.workspace tbody tr').count()==21
   if title=='Bản đồ':a.locator('.leaflet-container').wait_for()
+ a.set_viewport_size({'width':1366,'height':850})
+ a.get_by_text('Quản trị địa bàn',exact=True).click()
+ nav=a.get_by_role('navigation',name='Quản trị')
+ nav.get_by_label('Thu gọn menu').click()
+ assert nav.bounding_box()['width']<=65
+ nav.get_by_label('Thu gọn menu').click()
+ assert nav.bounding_box()['width']>=215
  assert not errors,errors
  print('Mobile WCA 3, private submission, 21 metrics, GIS and menus passed')
  browser.close()
