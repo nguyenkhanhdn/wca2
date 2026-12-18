@@ -1,0 +1,42 @@
+<!doctype html><html lang="vi"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<style>
+body{margin:0;background:#f2f6fa;color:#173753;font:15px/1.5 system-ui;padding:16px}nav,header{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}button,select{border:1px solid #cfdeec;padding:10px;background:white;color:#174368;border-radius:8px;cursor:pointer;font:inherit}button.active,button:hover{background:#075caa;color:white}article{background:white;padding:14px;border-radius:12px;overflow:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid #e3edf4}strong{color:#086b67}h2{font-size:18px}
+</style>
+<header><select aria-label="Tổ thử nghiệm"></select><button id="reset">Khởi tạo lại</button></header>
+<nav></nav><article></article>
+<script>
+const {homes,labels,groups}=__FIXTURES__
+const $=s=>document.querySelector(s), list=(n,fn)=>Array.from({length:n},(_,i)=>fn(i))
+const menu=['Thống kê','Hộ dân','Cán bộ','SOS','Phản ánh','Sinh kế','Lịch sử']
+const requests=list(30,i=>({i,crew:0,done:false})),reports=list(100,i=>({i,done:false}))
+let tab=0,page=0
+$('select').innerHTML='<option value="-1">Hải Vân · 29 tổ mẫu</option>'+groups.map((g,i)=>'<option value="'+i+'">'+g+'</option>').join('')
+$('select').onchange=()=>{page=0;render()}
+$('#reset').onclick=()=>{requests.forEach(x=>{x.crew=0;x.done=false});reports.forEach(x=>x.done=false);page=0;render()}
+function table(head,rows){
+ return '<table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+}
+function render(){
+ const g=+$('select').value,match=i=>g<0||i%29===g,hs=homes.filter(h=>match(h.team))
+ $('nav').innerHTML=menu.map((m,i)=>'<button data-tab="'+i+'" class="'+(tab===i?'active':'')+'">'+m+'</button>').join('')
+ const count=k=>hs.reduce((s,h)=>s+h.values[k],0)
+ let html='<strong>'+hs.length+' hộ · '+count(1)+' nhân khẩu · 10 vùng nguy cơ giả định toàn phường</strong>'
+ if(tab===0)html+=table(['Chỉ tiêu','Kết quả'],labels.map((l,i)=>[l,count(i)]))
+ if(tab===1)html+=table(['Mã hộ','Tổ','Khẩu','Nguy cơ'],hs.slice(page*25,page*25+25).map(h=>[h.id,h.team+1,h.n,h.zone||'—']))+'<button data-page="-1" '+(!page?'disabled':'')+'>Trước</button> '+(page+1)+' / '+Math.ceil(hs.length/25)+' <button data-page="1" '+((page+1)*25>=hs.length?'disabled':'')+'>Sau</button>'
+ if(tab===2)html+=table(['Vai trò mẫu','Địa bàn','Hộ phụ trách'],groups.map((name,i)=>['CB-'+(i+1),name,50]).filter((_,i)=>match(i)))
+ if(tab===3||tab===4)html+=table(['Mã','Tổ','Trạng thái','Thao tác'],(tab===3?requests:reports).filter(x=>match(x.i)).map(x=>['LAB-'+(x.i+1),x.i%29+1,x.done?'Đã xử lý':x.crew?'Đội '+x.crew:'Mới',x.done?'—':'<button data-case="'+x.i+'">'+(tab===3&&!x.crew?'Điều phối thử':'Hoàn thành')+'</button>']))
+ if(tab===5)html+=table(['Chương trình mẫu','Hộ cần hỗ trợ'],list(10,i=>['Sinh kế '+(i+1),homes.slice(0,100).filter((h,j)=>match(h.team)&&j%10===i).length]))
+ if(tab===6)html+=table(['Ngày giả định','Hộ đã nhập','Nhân khẩu'],list(30,i=>{const a=hs.slice(0,Math.ceil(hs.length*(30-i)/30));return ['D−'+i,a.length,a.reduce((s,h)=>s+h.n,0)]}))
+ $('article').innerHTML=html
+}
+document.onclick=e=>{
+ const d=e.target.dataset
+ if(d.tab!=null){tab=+d.tab;page=0}
+ else if(d.page)page+=+d.page
+ else if(d.case!=null){const x=(tab===3?requests:reports)[+d.case];if(tab===3&&!x.crew)x.crew=x.i%8+1;else x.done=true}
+ else return
+ render()
+}
+render()
+</script></html>

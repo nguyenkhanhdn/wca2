@@ -1,3 +1,4 @@
+import LabDialog from '../v3/LabDialog'
 import Office from '../v3/Office';
 import {PushDevices} from './PushDevices';
 import {deviceNotice} from '../utils/deviceNotice';
@@ -506,7 +507,7 @@ function Desk({ children }: { children: React.ReactNode }) {
         <div role="status" className="text-amber-900">
           {error || alert}
         </div>
-        <button className="rounded-xl bg-[#163a5f] text-white px-3 py-2" onClick={()=>setAdminActiveTab('office')}>WCA 3.0 · Dân cư</button><PushDevices/>
+        <button className="rounded-xl bg-[#163a5f] text-white px-3 py-2" onClick={()=>setAdminActiveTab('office')}>WCA 3.0.1 · Dân cư</button><LabDialog/><PushDevices/>
         {open && !supportOnly && (
           <button onClick={() => setAdminActiveTab('reports')} className="inline-flex items-center">
             <ChevronLeft size={16} />
