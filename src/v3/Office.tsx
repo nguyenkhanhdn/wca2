@@ -16,6 +16,7 @@ export default function Office(){
  const [tab,pick]=useState(0),[mini,toggle]=useState(false),[team,choose]=useState(''),[query,find]=useState(''),[edit,show]=useState<Row|null>(null),[page,more]=useState(1)
  const [drafts,stash]=useState<{original:Row;body:Row}[]>([])
  const [metric,select]=useState(-1),[size,resize]=useState('plate'),[checked,mark]=useState<string[]>([]),[region,area]=useState('')
+ const contacts=cloud.list('emergency')[0]
  const zones=cloud.list('zone'),all=cloud.list('home').map(h=>enrich(h,zones))
  const scope=groups.filter(g=>!region||g.areaDescription===region)
  const homes=all.filter(h=>(!team||h.groupId===team)&&(!region||scope.some(g=>g.id===h.groupId)))
@@ -33,7 +34,7 @@ export default function Office(){
    ||([16,17,18].includes(i)&&(!zones.some(z=>i===18||z.hazard===(i===16?'Ngập':'Sạt lở'))||rows.some(h=>!valid(h)))))return '—'
   return rows.reduce((sum,h)=>sum+count(h),0)
  })])
- const print=()=>{if(!shown.some(h=>h._qr&&(!checked.length||checked.includes(h.id))))return say('Chưa có mã công khai trong danh sách.');document.body.classList.add('wca-print');window.print()}
+ const print=()=>{if(!shown.some(h=>h._qr&&(!checked.length||checked.includes(h.id))))return say('Chưa có mã công khai trong danh sách.');document.body.classList.add('wca-print');window.addEventListener('afterprint',()=>document.body.classList.remove('wca-print'),{once:true});window.print()}
  const reset=()=>{more(1);select(-1);find('');mark([])}
  const cases=cloud.list('rescue')
  const missing=homes.reduce((n,h)=>n+Math.max(0,h.memberCount-(h.members?.length||0)),0)
@@ -96,14 +97,18 @@ export default function Office(){
  <input required name="name" placeholder="Tên đội công khai"/><input name="lat" required type="number" step="any" min="-90" max="90" placeholder="Vĩ độ"/><input required type="number" step="any" min="-180" max="180" name="lng" placeholder="Kinh độ"/><button className="primary">Thêm đội</button></form>
  {cases.map(c=><div className="box" key={c.id}>{c.name} · {c.lat}, {c.lng} <button onClick={()=>cloud.save('rescue',{...c,paused:!c.paused})}>{c.paused?'Cho trực':'Tạm ngưng'}</button></div>)}
  <button onClick={()=>setAdminActiveTab('sos_alerts')}>Mở điều phối SOS</button></>}
- {tab===5&&<Weather admin/>}
+  {tab===5&&<><Weather admin/><h3>Đề xuất sơ tán theo vùng nguy cơ</h3>
+ <p>Ưu tiên hộ dễ tổn thương. Cán bộ kiểm tra và xác nhận trên từng hồ sơ.</p>
+ {homes.filter(h=>h.hazards.length||h.evac).sort((a,b)=>a.priority-b.priority).map(h=><article className="box" key={h.id}><button onClick={()=>open(h)}>{h.houseCode} · {h.headOfHousehold}</button> {levels[h.priority]} · {h.hazards.join(', ')} · {h.evac||'Chờ xác minh'} · {h.evacNeeds}</article>)}</>}
  {tab===6&&<>
  <div className="tools"><button onClick={()=>exportBook('Ket-qua-an-sinh',[['Mã hộ','Tổ','Trước hỗ trợ','Sau hỗ trợ','Ngày đánh giá','Kết quả'],...homes.map(h=>[h.houseCode,h.groupName||'',h.beforeAid||'',h.afterAid||'',h.aidDate||'',h.outcome||''])])}>Xuất kết quả hỗ trợ</button></div>
  <div className="tools"><h3>{homes.filter(h=>h.outcome).length} hộ ghi nhận kết quả · {homes.filter(h=>h.consent).length} hộ đồng ý nhận lời mời</h3></div>
  {homes.map(h=><article key={h.id} className="box"><button onClick={()=>open(h)}>{h.headOfHousehold}</button> {h.evacNeeds} {h.livelihood} · {h.outcome||'Chưa có kết quả'}
  <p>{h.consent?'Đã đồng ý · '+(h.invitation||'Chưa mời'):'Không gửi lời mời'} · {h.nextVisit?'Hẹn thăm '+h.nextVisit:'Chưa hẹn'} {h.nextVisit&&h.nextVisit<=new Date().toLocaleDateString('sv-SE')?'· Đến hạn':''}</p>
  {(h.members||[]).filter((p:any)=>[70,75,80,85,90,95,100].includes(ages(p))).map((p:any)=><p key={p.id}>Mừng thọ · {p.name} · {ages(p)} tuổi</p>)}</article>)}</>}
- {tab===7&&<Transfers/>}
+  {tab===7&&<><h3>Đầu mối công khai trên QR</h3>
+ <form className="tools" key={w.id+contacts?._rev} onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);if(await cloud.save('emergency',{id:w.id,wardId:w.id,...Object.fromEntries(f)}))say('Đã lưu liên hệ công khai.')}}>
+ <input name="police" placeholder="Công an" defaultValue={contacts?.police}/><input name="clinic" placeholder="Trạm y tế" defaultValue={contacts?.clinic}/><input name="zalo" type="url" placeholder="https://zalo.me/…" defaultValue={contacts?.zalo}/><button>Lưu đầu mối</button></form><Transfers/></>}
  {tab===8&&<>{cloud.data?.audit.map((a,i)=><p key={i}>{new Date(a.at).toLocaleString('vi-VN')} · {a.op} · {a.kind} · {a.ref} · {a.actor}</p>)}</>}
  </>}
  </div></div>

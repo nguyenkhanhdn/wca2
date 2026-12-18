@@ -57,6 +57,6 @@ export default function Transfers(){
  <p>Bảng 16 hộ mẫu chỉ có số tổng, không dùng để tạo hồ sơ. Xóa các dòng trống và chọn mã tổ tương ứng trong tệp nhập.</p></>}
  <p role="status">{msg} · {rows.length} dòng</p>
  {rows.length>0&&<><button className="primary" disabled={busy} onClick={run}>Nhập dòng hợp lệ</button>
- <div className="scroll">{rows.map((r,i)=><details key={i}><summary>{i+1}. {r.houseCode||r.name||r.title||r.id} · {r.headOfHousehold||r.groupName} · {error(r,i)||'Thêm mới'}</summary><pre>{JSON.stringify(r,null,2)}</pre></details>)}</div></>}
+ <div className="scroll">{rows.map((r,i)=><details key={i}><summary>{i+1}. {r.houseCode||r.name||r.title||r.id} · {r.headOfHousehold||r.groupName} · {error(r,i)||'Thêm mới'}</summary>{kind==='home'&&<select aria-label="Đối chiếu tổ" disabled={busy} value={r.groupId||''} onChange={e=>{const t=group(e.target.value);if(t)set(rows.map(x=>x===r?{...r,groupId:t.id,groupName:t.name}:x))}}><option value="">Chọn lại tổ</option>{groups.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select>}<pre>{JSON.stringify(r,null,2)}</pre></details>)}</div></>}
  </>
 }

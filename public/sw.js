@@ -32,6 +32,8 @@ self.addEventListener('fetch', event => {
 });
 self.addEventListener('push', event => {
   const notices = {
+    forecast: ['Nguy cơ thời tiết tăng','Khuyến cáo tham khảo. Xem dự báo tại mục Tổ dân phố của tôi.', 'wca-weather'],
+    alert: ['Cảnh báo địa phương','Xem hướng dẫn tại mục Tổ dân phố của tôi.', 'wca-alert'],
     sos: ['SOS mới cần tiếp nhận','Mở mục SOS để kiểm tra.', 'wca-sos'],
     report: ['Có phản ánh mới','Mở WCA để xem trạng thái.', 'wca-report'],
     support: ['Yêu cầu hỗ trợ mới','Mở mục hỗ trợ để tiếp nhận.', 'wca-support'],
