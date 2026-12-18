@@ -3,9 +3,9 @@ import {useApp} from '../context/AppContext'
 import {rpc,type Row} from './cloud'
 import {ages,flags,valid,policies} from './model'
 
-export default function Dossier({initial,close}:{initial:Row;close:()=>void}){
+export default function Dossier({initial,close,keep,draft}:{initial:Row;close:(saved:boolean)=>void;keep:(body:Row)=>void;draft?:Row}){
  const {cloud,currentWardGroups:groups,supportOnly}=useApp()
- const [h,edit]=useState<Row>(()=>structuredClone(initial))
+ const [h,edit]=useState<Row>(()=>structuredClone(draft??initial))
  const [busy,lock]=useState(false),[msg,say]=useState(''),[step,go]=useState(0)
  const people:any[]=h.members||[]
  const change=(v:any)=>edit(x=>({...x,...v}))
@@ -23,11 +23,13 @@ export default function Dossier({initial,close}:{initial:Row;close:()=>void}){
    if(supportOnly||h._rev&&(initial.groupId!==h.groupId||JSON.stringify(initial.policyCategories)!==JSON.stringify(h.policyCategories))){
     await rpc('propose',{w:h.wardId,b:payload,nonce:crypto.randomUUID()});alert('Đã gửi phiếu chờ duyệt.');cloud.reload()
    }else if(!await cloud.save('home',payload))return
-   close()
+   close(true)
   }catch(e){say((e as Error).message+' Giữ màn hình này để thử lại.')}finally{lock(false)}
  }
  return <section className="box">
- <div className="tools"><h2>{h._rev?'Cập nhật hộ · v'+h._rev:'Hồ sơ mới'}</h2><button onClick={close}>Đóng</button></div>
+ <div className="tools"><h2>{h._rev?'Cập nhật hộ · v'+h._rev:'Hồ sơ mới'}</h2><button disabled={busy} onClick={()=>keep(h)}>Giữ nháp trong phiên</button><button disabled={busy} onClick={()=>close(false)}>Đóng</button></div>
+ <small>Nháp chỉ giữ trong bộ nhớ khi đang ở WCA Officer. Khi có mạng, mở nháp và xác nhận gửi lại.</small>
+ {cloud.err&&<p role="status">{cloud.err}</p>}
  <div className="tools">{steps.map((s,i)=><button key={s} className={i===step?'primary':''} onClick={()=>go(i)}>{i+1}. {s}</button>)}</div>
  {step===0&&<div className="fields">
  <label>Tổ phụ trách<select value={h.groupId} onChange={e=>change({groupId:e.target.value})}>{groups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
@@ -48,6 +50,7 @@ export default function Dossier({initial,close}:{initial:Row;close:()=>void}){
  {step===5&&<div className="fields">{field('Nhu cầu sinh kế','livelihood')}{field('Lần thăm tới','nextVisit','date')}
  <label><input type="checkbox" checked={!!h.consent} onChange={e=>change({consent:e.target.checked,consentedAt:e.target.checked?new Date().toISOString():null,invitation:''})}/>Đã có sự đồng ý nhận lời mời</label>
  {h.consent&&field('Chương trình được mời','invitation')}
+ {field('Tình trạng trước hỗ trợ','beforeAid')}{field('Tình trạng sau hỗ trợ','afterAid')}{field('Ngày đánh giá','aidDate','date')}
  <label>Kết quả<select value={h.outcome||''} onChange={e=>change({outcome:e.target.value})}><option value="">Chưa đánh giá</option><option>Có việc làm</option><option>Tăng thu nhập</option><option>Thoát nghèo</option></select></label></div>}
  {step===6&&<div><h3>{h.houseCode} · {h.headOfHousehold}</h3><p>{h.address} · {h.memberCount} khẩu · {valid(h)?h.lat+', '+h.lng:'Chưa ghim GPS'}</p><p>{h.policyCategories.map((k:string)=>policies[k]).join(', ')} {h.evacNeeds}</p>
  <p>Phiếu do cán bộ cơ sở lập hoặc thay đổi tổ, diện chính sách cần người khác duyệt. Dữ liệu chỉ được ghi nhận sau xác nhận máy chủ.</p></div>}

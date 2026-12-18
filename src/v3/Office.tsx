@@ -14,6 +14,7 @@ const fold=(x:string)=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]
 export default function Office(){
  const {cloud,selectedWard:w,currentWardGroups:groups,supportOnly,setAdminActiveTab}=useApp()
  const [tab,pick]=useState(0),[mini,toggle]=useState(false),[team,choose]=useState(''),[query,find]=useState(''),[edit,show]=useState<Row|null>(null),[page,more]=useState(1)
+ const [drafts,stash]=useState<{original:Row;body:Row}[]>([])
  const [metric,select]=useState(-1),[size,resize]=useState('plate'),[checked,mark]=useState<string[]>([]),[region,area]=useState('')
  const zones=cloud.list('zone'),all=cloud.list('home').map(h=>enrich(h,zones))
  const scope=groups.filter(g=>!region||g.areaDescription===region)
@@ -25,27 +26,38 @@ export default function Office(){
  const act=async(fn:()=>Promise<any>)=>{try{await fn();cloud.reload();say('Đã cập nhật.')}catch(e){say((e as Error).message)}}
  const req=cloud.data?.requests||[]
  const columns=scope.filter(g=>!team||team===g.id)
- const matrix=metrics.map(([label,count])=>[label,...columns.map(g=>homes.reduce((sum,h)=>sum+(h.groupId===g.id?count(h):0),0))])
+ const matrix=metrics.map(([label,count],i)=>[label,...columns.map(g=>{
+  const rows=homes.filter(h=>h.groupId===g.id)
+  const incomplete=rows.some(h=>h.members?.length!==h.memberCount)
+  if(!rows.length||((i===2||i===3||i>=7&&i<=14||i===18)&&incomplete)
+   ||([16,17,18].includes(i)&&(!zones.some(z=>i===18||z.hazard===(i===16?'Ngập':'Sạt lở'))||rows.some(h=>!valid(h)))))return '—'
+  return rows.reduce((sum,h)=>sum+count(h),0)
+ })])
  const print=()=>{if(!shown.some(h=>h._qr&&(!checked.length||checked.includes(h.id))))return say('Chưa có mã công khai trong danh sách.');document.body.classList.add('wca-print');window.print()}
  const reset=()=>{more(1);select(-1);find('');mark([])}
  const cases=cloud.list('rescue')
  const missing=homes.reduce((n,h)=>n+Math.max(0,h.memberCount-(h.members?.length||0)),0)
- if(!cloud.data)return <p className="p-6">{cloud.err||'Đang tải hồ sơ…'}</p>
+ if(!cloud.data&&!edit)return <p className="p-6">{cloud.err||'Đang tải hồ sơ…'}</p>
  return <div className={'v3 work '+(mini?'mini':'')}>
- <aside><button aria-label="Thu gọn" onClick={()=>toggle(!mini)}><PanelLeft size={18}/><span>WCA 3.0</span></button>
+ <aside><button aria-label="Thu gọn" onClick={()=>toggle(!mini)}><PanelLeft size={18}/><span>WCA 3.0.1</span></button>
  {tabs.map(([t,Icon],i)=>supportOnly&&i>1?null:<button title={t} className={i===tab?'primary':''} key={t} onClick={()=>{show(null);pick(i);reset();say('')}}><Icon size={18}/><span>{t}{i===1?' · '+req.length:''}</span></button>)}
  <button onClick={()=>setAdminActiveTab('support')}>↩ <span>Tiếp nhận</span></button></aside>
  <div className="workspace">
- <div className="tools"><h2>{tabs[tab][0]} · {w.name}</h2><button onClick={cloud.reload}>Tải lại</button></div>
+ <div className="tools"><h2>{tabs[tab][0]} · {w.name}</h2><button onClick={cloud.reload}>Tải lại</button>{!supportOnly&&<button onClick={()=>setAdminActiveTab('groups')}>Quản trị địa bàn</button>}</div>
  {w.id==='ward-haivan'&&<p className="hint">Địa bàn thí điểm · Danh mục tổ tham khảo, chưa xác nhận ranh giới.</p>}
  {note&&<p role="status">{note}</p>}
- {edit?<Dossier key={edit.id} initial={edit} close={()=>show(null)}/>:<>
+ {edit?<Dossier key={edit.id} initial={edit} draft={drafts.find(d=>d.original.id===edit.id)?.body}
+  keep={body=>{stash(a=>[...a.filter(d=>d.original.id!==edit.id),{original:edit,body}]);show(null);pick(0);say('Đã giữ nháp trong phiên WCA Officer. Rời phân hệ hoặc tải lại trang sẽ mất nháp.')}}
+  close={saved=>{if(saved)stash(a=>a.filter(d=>d.original.id!==edit.id));show(null)}}/>:<>
  {[0,2,3,6].includes(tab)&&<><div className="tools">
  <select aria-label="Khu vực" value={region} onChange={e=>{area(e.target.value);choose('');reset()}}><option value="">Tất cả khu vực</option>{[...new Set(groups.map(g=>g.areaDescription).filter(Boolean))].map(x=><option key={x}>{x}</option>)}</select>
  <select aria-label="Tổ dân phố" value={team} onChange={e=>{choose(e.target.value);reset()}}><option value="">Tất cả tổ</option>{scope.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select>
  <strong>{homes.length} hộ · {homes.reduce((s,h)=>s+h.memberCount,0)} nhân khẩu</strong>
  </div></>}
  {tab===0&&<>
+ {drafts.map(({original,body})=><div className="tools" key={original.id}><button onClick={()=>show(original)}>Mở nháp · {body.houseCode||'Chưa đặt mã'}</button><button onClick={()=>{if(confirm('Bỏ bản nháp trong phiên?'))stash(a=>a.filter(d=>d.original.id!==original.id))}}>Bỏ nháp</button></div>)}
+ <details className="box"><summary>WCA Officer · Tiến độ hồ sơ theo tổ</summary><table><thead><tr><th>Tổ</th><th>Hộ</th><th>Đủ nhân khẩu</th><th>Đã ghim GPS</th></tr></thead><tbody>
+ {columns.map(g=>{const a=homes.filter(h=>h.groupId===g.id);return <tr key={g.id}><td>{g.name}</td><td>{a.length}</td><td>{a.filter(h=>h.members?.length===h.memberCount).length}</td><td>{a.filter(valid).length}</td></tr>})}</tbody></table></details>
  <div className="tools"><input type="search" placeholder="Tìm tên, mã hộ, địa chỉ…" value={query} onChange={e=>{find(e.target.value);more(1)}}/>
  <button className="primary" disabled={!scope.length} onClick={()=>open(empty(w.id,team||scope[0]?.id))}>+ Thêm hộ</button>
  {metric>=0&&<button onClick={()=>select(-1)}>{metrics[metric][0]} ×</button>}</div>
@@ -72,11 +84,11 @@ export default function Office(){
  <div className="tools"><button onClick={()=>exportBook('Thong-ke', [['Chỉ tiêu',...columns.map(g=>g.name)],...matrix])}>Xuất Excel</button>
  <button onClick={()=>window.print()}>In / PDF</button>
  <button onClick={()=>{if(confirm('Công bố tổng số phản ánh và số hoàn thành tháng này cho người dân?'))void cloud.save('bulletin',{id:w.id})}}>Duyệt báo cáo công khai</button></div>
- <p>Chạm vào số để mở danh sách hộ. Thiếu chi tiết {missing} nhân khẩu. Các dòng theo người chỉ đếm hồ sơ đã khai. Màu đậm hơn biểu thị giá trị cao hơn trong từng dòng.</p>
+ <p>Dấu — chỉ dữ liệu còn thiếu. Chạm vào số để mở danh sách hộ. Thiếu chi tiết {missing} nhân khẩu.  Màu đậm hơn biểu thị giá trị cao hơn trong từng dòng.</p>
  <div className="scroll"><table><thead><tr><th>21 chỉ tiêu</th>{columns.map(g=><th key={g.id}>{g.name}</th>)}</tr></thead><tbody>
- {matrix.map(([t,...cells],i)=><tr key={t}><th>{t}</th>{cells.map((v,j)=><td key={j}><button style={{background:'rgba(0,155,153,'+(+v/Math.max(1,...cells.map(Number))*.43)+')'}} onClick={()=>{choose(columns[j].id);select(i);pick(0)}}>{v}</button></td>)}</tr>)}</tbody></table></div>
- <h3>Báo cáo tự động · 7 giờ và mỗi 2 giờ khi có cảnh báo</h3>
- {(cloud.data.snapshots||[]).map(({slot,report:r})=><p key={slot}>{new Date(slot).toLocaleString('vi-VN')} · {r.homes} hộ · {r.people} người · {r.reports} phản ánh · {r.openSOS} SOS chưa kết thúc</p>)}
+ {matrix.map(([t,...cells],i)=><tr key={t}><th>{t}</th>{cells.map((v,j)=><td key={j}><button disabled={v==='—'} style={{background:'rgba(0,155,153,'+((Number(v)||0)/Math.max(1,...cells.map(x=>Number(x)||0))*.43)+')'}} onClick={()=>{choose(columns[j].id);select(i);pick(0)}}>{v}</button></td>)}</tr>)}</tbody></table></div>
+ <h3>Báo cáo tự động toàn phường · 7 giờ và mỗi 2 giờ khi có cảnh báo</h3>
+ {(cloud.data?.snapshots||[]).map(({slot,report:r})=><details key={slot}><summary>{new Date(slot).toLocaleString('vi-VN')} · {r.homes} hộ · {r.people} người · {r.reports} phản ánh · {r.openSOS} SOS chưa kết thúc</summary>{r.metrics?<table><tbody>{metrics.map(([label],i)=><tr key={label}><th>{label}</th><td>{r.metrics[i]??'—'}</td></tr>)}</tbody></table>:'Kỳ cũ chỉ lưu bốn số liệu.'}</details>)}
  </>}
  {tab===3&&<Suspense fallback="Đang mở bản đồ…"><MapView homes={homes} zones={zones} open={open}/></Suspense>}
  {tab===4&&<>
@@ -86,12 +98,13 @@ export default function Office(){
  <button onClick={()=>setAdminActiveTab('sos_alerts')}>Mở điều phối SOS</button></>}
  {tab===5&&<Weather admin/>}
  {tab===6&&<>
+ <div className="tools"><button onClick={()=>exportBook('Ket-qua-an-sinh',[['Mã hộ','Tổ','Trước hỗ trợ','Sau hỗ trợ','Ngày đánh giá','Kết quả'],...homes.map(h=>[h.houseCode,h.groupName||'',h.beforeAid||'',h.afterAid||'',h.aidDate||'',h.outcome||''])])}>Xuất kết quả hỗ trợ</button></div>
  <div className="tools"><h3>{homes.filter(h=>h.outcome).length} hộ ghi nhận kết quả · {homes.filter(h=>h.consent).length} hộ đồng ý nhận lời mời</h3></div>
  {homes.map(h=><article key={h.id} className="box"><button onClick={()=>open(h)}>{h.headOfHousehold}</button> {h.evacNeeds} {h.livelihood} · {h.outcome||'Chưa có kết quả'}
  <p>{h.consent?'Đã đồng ý · '+(h.invitation||'Chưa mời'):'Không gửi lời mời'} · {h.nextVisit?'Hẹn thăm '+h.nextVisit:'Chưa hẹn'} {h.nextVisit&&h.nextVisit<=new Date().toLocaleDateString('sv-SE')?'· Đến hạn':''}</p>
  {(h.members||[]).filter((p:any)=>[70,75,80,85,90,95,100].includes(ages(p))).map((p:any)=><p key={p.id}>Mừng thọ · {p.name} · {ages(p)} tuổi</p>)}</article>)}</>}
  {tab===7&&<Transfers/>}
- {tab===8&&<>{cloud.data.audit.map((a,i)=><p key={i}>{new Date(a.at).toLocaleString('vi-VN')} · {a.op} · {a.kind} · {a.ref} · {a.actor}</p>)}</>}
+ {tab===8&&<>{cloud.data?.audit.map((a,i)=><p key={i}>{new Date(a.at).toLocaleString('vi-VN')} · {a.op} · {a.kind} · {a.ref} · {a.actor}</p>)}</>}
  </>}
  </div></div>
 }

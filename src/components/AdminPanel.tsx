@@ -82,6 +82,7 @@ export const AdminPanel: React.FC = () => {
   } = useApp();
 
   // Edit / Add Ward modal state
+  const [mini,collapse]=useState(false)
   const [editingWard, setEditingWard] = useState<Ward | null>(null);
   const [isWardModalOpen, setIsWardModalOpen] = useState(false);
 
@@ -265,9 +266,11 @@ export const AdminPanel: React.FC = () => {
 
         </div>
 
-        {/* Tab Navigation (Wrapped cleanly across available width — no horizontal scrollbar) */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap gap-1 border-t border-slate-800/80 pt-2">
-          <button
+      </div>
+      <div className={'admin-grid '+(mini?'narrow':'')}>
+      <nav aria-label="Quản trị">
+        <button aria-label="Thu gọn menu" aria-expanded={!mini} onClick={()=>collapse(!mini)}>☰ <span>WCA 3.0.1</span></button>
+          <button title="Dịch vụ công" aria-label="Dịch vụ công"
             onClick={() => setActiveTab('services')}
             className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'services'
@@ -279,7 +282,7 @@ export const AdminPanel: React.FC = () => {
             <span>Dịch vụ công</span>
           </button>
 
-          <button
+          <button title="Quầy &amp; cán bộ" aria-label="Quầy &amp; cán bộ"
             onClick={() => setActiveTab('counters')}
             className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'counters'
@@ -291,7 +294,7 @@ export const AdminPanel: React.FC = () => {
             <span>Quầy &amp; cán bộ</span>
           </button>
 
-          <button
+          <button title="Phường, xã" aria-label="Phường, xã"
             onClick={() => setActiveTab('wards')}
             className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'wards'
@@ -303,7 +306,7 @@ export const AdminPanel: React.FC = () => {
             <span>Phường, xã</span>
           </button>
 
-          <button
+          <button title="Tổ dân phố" aria-label="Tổ dân phố"
             onClick={() => setActiveTab('groups')}
             className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'groups'
@@ -315,7 +318,7 @@ export const AdminPanel: React.FC = () => {
             <span>Tổ dân phố</span>
           </button>
 
-          <button
+          <button title="SOS" aria-label="SOS"
             onClick={() => setActiveTab('sos_alerts')}
             className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'sos_alerts'
@@ -326,7 +329,7 @@ export const AdminPanel: React.FC = () => {
             <Siren className="w-3.5 h-3.5 opacity-80 shrink-0" />
             <span>SOS</span>
           </button>
-          <button
+          <button title="Cảnh báo" aria-label="Cảnh báo"
             onClick={() => setActiveTab('alerts')}
             className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'alerts'
@@ -338,7 +341,7 @@ export const AdminPanel: React.FC = () => {
             <span>Cảnh báo</span>
           </button>
 
-          <button
+          <button title="Phản ánh &amp; hỗ trợ ({currentWardCivicReports.length + currentWardTdpRequests.length})" aria-label="Phản ánh &amp; hỗ trợ ({currentWardCivicReports.length + currentWardTdpRequests.length})"
             onClick={() => setActiveTab('reports')}
             className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'reports'
@@ -350,7 +353,7 @@ export const AdminPanel: React.FC = () => {
             <span>Phản ánh &amp; hỗ trợ ({currentWardCivicReports.length + currentWardTdpRequests.length})</span>
           </button>
 
-          <button
+          <button title="Hộ dân &amp; cộng đồng" aria-label="Hộ dân &amp; cộng đồng"
             onClick={() => setActiveTab('community')}
             className={`px-2.5 py-2.5 text-xs font-medium rounded-t-xl transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'community'
@@ -362,11 +365,9 @@ export const AdminPanel: React.FC = () => {
             <span>Hộ dân &amp; cộng đồng</span>
           </button>
 
-        </div>
-      </div>
-
+      </nav>
       {/* Main Tab View */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 min-w-0">
+      <div className="w-full px-4 sm:px-6 py-6 min-w-0">
         
         {/* TAB 1: SERVICES MANAGEMENT */}
         {activeTab === 'services' && (
@@ -1037,6 +1038,7 @@ export const AdminPanel: React.FC = () => {
         </div>
       )}
 
+      </div>
     </div>
   );
 };

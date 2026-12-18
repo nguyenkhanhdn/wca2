@@ -40,10 +40,29 @@ with sync_playwright() as p:
  a.locator('input[placeholder="Tên đăng nhập hoặc email"]').fill('admin@example.org')
  a.locator('input[type=password]').fill('test')
  a.locator('button[type=submit]').last.click()
- a.get_by_text('WCA 3.0 · Dân cư').click()
+ a.get_by_text('WCA 3.0.1 · Dân cư').click()
+ a.get_by_text('Dữ liệu thử nghiệm',exact=True).click()
+ lab=a.frame_locator('iframe[title="Diễn tập cách ly"]')
+ lab.get_by_text('1450 hộ · 5000 nhân khẩu',exact=False).wait_for()
+ assert lab.locator('tbody tr').count()==21
+ assert lab.locator('tbody tr').nth(19).locator('td').last.inner_text()=='40'
+ assert lab.locator('tbody tr').nth(20).locator('td').last.inner_text()=='20'
+ lab.get_by_text('SOS',exact=True).click()
+ lab.get_by_text('Điều phối thử').first.click()
+ lab.get_by_text('Hoàn thành').first.click()
+ lab.get_by_text('Đã xử lý').first.wait_for()
+ assert not records
+ frame=next(f for f in a.frames if f.url=='about:srcdoc')
+ assert frame.evaluate("async()=>{try{await fetch('https://example.invalid/');return false}catch{return true}}")
+ assert frame.evaluate("()=>{try{return !parent.document}catch{return true}}")
+ a.get_by_text('Trở về dữ liệu thực tế').click()
  a.get_by_text('+ Thêm hộ').click()
  a.get_by_label('Mã hộ',exact=True).fill('HVX')
  a.get_by_label('Chủ hộ',exact=True).fill('Kiểm thử')
+ a.get_by_text('Giữ nháp trong phiên',exact=True).click()
+ assert not records
+ a.get_by_text('Mở nháp · HVX',exact=True).click()
+ assert a.get_by_label('Chủ hộ',exact=True).input_value()=='Kiểm thử'
  a.get_by_text('Tiếp theo',exact=True).click()
  a.get_by_label('Địa chỉ',exact=True).fill('Số 1')
  a.get_by_text('7. Xác nhận').click()

@@ -41,3 +41,10 @@ body.wca-print .plates{display:flex;flex-wrap:wrap}
 .plates.sticker>div{width:55mm;font-size:10pt}.plates.sticker svg{width:25mm;height:25mm}
 .plates.large>div{width:165mm;font-size:20pt}.plates.large svg{width:85mm;height:85mm}
 }
+.admin-grid{display:grid;grid-template-columns:222px minmax(0,1fr);align-items:start}
+.admin-grid.narrow{grid-template-columns:62px minmax(0,1fr)}
+.admin-grid>nav{position:sticky;top:0;padding:10px;background:#fff;min-height:90vh;border-right:1px solid #dbe6ef}
+.admin-grid>nav button{display:flex;align-items:center;gap:10px;border-radius:9px;width:100%;padding:12px;color:#21435f;font-size:14px;text-align:left;white-space:normal}
+.admin-grid>nav button:hover,.admin-grid>nav button.bg-slate-100{background:#e3f1ff;color:#065bab}
+.admin-grid.narrow>nav button span{display:none}
+@media(max-width:800px){.admin-grid,.admin-grid.narrow{display:block}.admin-grid>nav{position:static;min-height:0;display:flex;overflow:auto}.admin-grid>nav button{flex:none;width:auto;white-space:nowrap}}
