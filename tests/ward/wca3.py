@@ -41,7 +41,7 @@ with sync_playwright() as p:
  a.locator('input[type=password]').fill('test')
  a.locator('button[type=submit]').last.click()
  a.get_by_text('WCA 3.0.1 · Dân cư').click()
- a.get_by_text('Dữ liệu thử nghiệm',exact=True).click()
+ a.get_by_text('Dữ liệu dân cư',exact=True).click()
  lab=a.frame_locator('iframe[title="Diễn tập cách ly"]')
  lab.get_by_text('1450 hộ · 5000 nhân khẩu',exact=False).wait_for()
  assert lab.locator('tbody tr').count()==21
