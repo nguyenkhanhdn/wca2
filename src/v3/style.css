@@ -48,3 +48,6 @@ body.wca-print .plates{display:flex;flex-wrap:wrap}
 .admin-grid>nav button:hover,.admin-grid>nav button.bg-slate-100{background:#e3f1ff;color:#065bab}
 .admin-grid.narrow>nav button span{display:none}
 @media(max-width:800px){.admin-grid,.admin-grid.narrow{display:block}.admin-grid>nav{position:static;min-height:0;display:flex;overflow:auto}.admin-grid>nav button{flex:none;width:auto;white-space:nowrap}}
+.wca-base{background:white;color:#123958;border-radius:8px;box-shadow:0 1px 6px #12395840;max-width:158px}
+.wca-base select{cursor:pointer;color:inherit;background:white;border:0;border-radius:8px;padding:8px;min-height:40px;max-width:100%;width:auto}
+.wca-base div:not(:empty){padding:5px 9px;font:12px/1.4 system-ui}

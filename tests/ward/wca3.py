@@ -72,7 +72,16 @@ with sync_playwright() as p:
  for title in ['Thống kê','Bản đồ','Đội ứng cứu','Nguy cơ','Đồng hành','Nhập dữ liệu','Nhật ký']:
   a.locator('aside').get_by_title(title,exact=True).click()
   if title=='Thống kê':assert a.locator('.workspace tbody tr').count()==21
-  if title=='Bản đồ':a.locator('.leaflet-container').wait_for()
+  if title=='Bản đồ':
+   selector=a.get_by_label('Bản đồ nền',exact=True)
+   selector.wait_for()
+   a.route('https://*.tile.opentopomap.org/**',lambda r:r.fulfill(content_type='image/svg+xml',body='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>'))
+   selector.select_option('2')
+   a.locator('.leaflet-tile-loaded').first.wait_for()
+   assert selector.input_value()=='2'
+   selector.select_option('1')
+   a.get_by_text('Đã về đường phố.',exact=False).wait_for()
+   assert selector.input_value()=='0'
  a.set_viewport_size({'width':1366,'height':850})
  a.get_by_text('Quản trị địa bàn',exact=True).click()
  nav=a.get_by_role('navigation',name='Quản trị')

@@ -1,3 +1,4 @@
+import {basemaps} from './basemaps'
 import {useEffect,useRef,useState} from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -14,7 +15,7 @@ export default function MapView({homes,zones,open}:{homes:Row[];zones:Row[];open
   if(!target.current)return
   const m=L.map(target.current).setView(w==='ward-haivan'?[16.14,108.1]:[16.088,108.245],13)
   map.current=m
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19}).addTo(m)
+  basemaps(L,m)
   const pins=homes.filter(valid).map(h=>[h.lat,h.lng] as L.LatLngTuple)
   if(pins.length)m.fitBounds(pins,{maxZoom:16,padding:[24,24]})
   return ()=>{m.remove();map.current=null}

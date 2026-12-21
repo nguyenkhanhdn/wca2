@@ -1,3 +1,4 @@
+import {basemaps} from './basemaps'
 import React,{useEffect,useRef,useState} from 'react'
 import {useApp} from '../context/AppContext'
 import {rpc,type Row} from './cloud'
@@ -16,7 +17,7 @@ function ForecastMap({items,day}:{items:Row[];day:number}){
     const L=lib.default,m=L.map(target.current)
     dispose=()=>m.remove()
     m.fitBounds(items.map(f=>[f.lat,f.lng] as [number,number]),{maxZoom:13})
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(m)
+    basemaps(L,m)
     for(const f of items){
       const r=f.days.precipitation_sum[day],g=f.days.wind_gusts_10m_max[day]
       if(r==null||g==null)continue
