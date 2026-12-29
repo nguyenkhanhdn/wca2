@@ -17,7 +17,8 @@ import {
   BellRing,
   Menu,
   X,
-  HeartHandshake
+  HeartHandshake,
+  Compass
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AIAssistantIcon } from './AIAssistantIcon';
@@ -73,6 +74,12 @@ export const Navbar: React.FC = () => {
       label: 'Phản ánh',
       fullLabel: 'Phản ánh & Bản đồ',
       icon: Radio
+    },
+    {
+      id: 'gis_map' as const,
+      label: 'GIS',
+      fullLabel: 'Bản đồ GIS',
+      icon: Compass
     },
     {
       id: 'community_rise' as const,

@@ -7,6 +7,11 @@ import {
   CommunitySubmission,
   CommunitySubmissionStatus
 } from '../types';
+import {
+  HAIVAN_HOUSEHOLDS,
+  HAIVAN_COMMUNITY_PROGRAMS,
+  HAIVAN_COMMUNITY_SUBMISSIONS
+} from './haivanData';
 
 export const POLICY_CATEGORY_META: Record<
   HouseholdPolicyCategory,
@@ -122,6 +127,7 @@ export const COMMUNITY_SUBMISSION_STATUS_LABELS: Record<CommunitySubmissionStatu
 };
 
 export const INITIAL_HOUSEHOLDS: HouseholdRecord[] = [
+  ...HAIVAN_HOUSEHOLDS,
   // PHƯỜNG SƠN TRÀ
   {
     id: 'hh-st-01',
@@ -389,6 +395,7 @@ export const INITIAL_HOUSEHOLDS: HouseholdRecord[] = [
 ];
 
 export const INITIAL_COMMUNITY_PROGRAMS: CommunityProgram[] = [
+  ...HAIVAN_COMMUNITY_PROGRAMS,
   {
     id: 'prog-st-01',
     wardId: 'ward-sontra',
@@ -475,6 +482,7 @@ export const INITIAL_COMMUNITY_PROGRAMS: CommunityProgram[] = [
 ];
 
 export const INITIAL_COMMUNITY_SUBMISSIONS: CommunitySubmission[] = [
+  ...HAIVAN_COMMUNITY_SUBMISSIONS,
   {
     id: 'csub-st-01',
     wardId: 'ward-sontra',

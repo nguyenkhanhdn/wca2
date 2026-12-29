@@ -18,7 +18,8 @@ import {
   Siren,
   BellRing,
   Search,
-  HeartHandshake
+  HeartHandshake,
+  Compass
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import kioskHeroIllustration from '../assets/images/kiosk_hero_illustration_1795352996100.jpg';
@@ -313,8 +314,20 @@ export const StandbyScreen: React.FC = () => {
           </button>
         </section>
 
-        {/* Secondary Compact Links for Community Rise, Catalog & Counter Map */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+        {/* Secondary Compact Links for GIS Map, Community Rise, Catalog & Counter Map */}
+        <section className="grid grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              readText(`Bản đồ số GIS OpenStreetMap của ${selectedWard.name}, tra cứu cụm tổ dân phố và hạ tầng quanh nhà.`);
+              setCurrentScreen('gis_map');
+            }}
+            className={secondaryAction}
+          >
+            <Compass className="w-5 h-5 shrink-0" />
+            <span>Bản đồ GIS</span>
+          </button>
+
           <button
             type="button"
             onClick={() => openCommunityScreen('actions')}

@@ -50,9 +50,14 @@ export const TdpConnectScreen: React.FC = () => {
   const activeWardGroups = currentWardGroups.filter((g) => g.isActive !== false);
   const selectableGroups = activeWardGroups.length > 0 ? activeWardGroups : currentWardGroups;
 
+  const [selectedClusterId, setSelectedClusterId] = useState<string>('');
   const [selectedGroupId, setSelectedGroupId] = useState<string>(
     selectableGroups[0]?.id || ''
   );
+  const wardClusters = getWardMapConfig(selectedWard.id).clusters || [];
+  const displayedGroups = selectedClusterId
+    ? selectableGroups.filter((g) => g.clusterId === selectedClusterId)
+    : selectableGroups;
   const [supportType, setSupportType] = useState<string>(SUPPORT_TYPE_OPTIONS[0]);
   const [selectedServiceId, setSelectedServiceId] = useState<string>(
     tdpContextService?.id || ''
@@ -63,6 +68,10 @@ export const TdpConnectScreen: React.FC = () => {
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [actionToast, setActionToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedClusterId('');
+  }, [selectedWard.id]);
 
   useEffect(() => {
     if (selectableGroups.length > 0 && !selectableGroups.some((g) => g.id === selectedGroupId)) {
@@ -317,11 +326,46 @@ export const TdpConnectScreen: React.FC = () => {
               </p>
             )}
 
+            {wardClusters.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setSelectedClusterId('')}
+                  className={`px-2.5 py-1 rounded-lg font-bold border cursor-pointer ${
+                    !selectedClusterId
+                      ? 'bg-[#163a5f] text-white border-[#163a5f]'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  Tất cả ({selectableGroups.length} tổ)
+                </button>
+                {wardClusters.map((cl) => (
+                  <button
+                    key={cl.id}
+                    type="button"
+                    onClick={() => setSelectedClusterId(cl.id)}
+                    className={`px-2.5 py-1 rounded-lg font-bold border cursor-pointer ${
+                      selectedClusterId === cl.id
+                        ? 'text-white'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    }`}
+                    style={
+                      selectedClusterId === cl.id
+                        ? { backgroundColor: cl.color, borderColor: cl.color }
+                        : undefined
+                    }
+                  >
+                    {cl.shortName}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <select className="w-full border rounded-xl p-3" aria-label="Chọn nhanh tổ cư trú" value={selectedGroupId} onChange={e=>setSelectedGroupId(e.target.value)}>
-              {selectableGroups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}
+              {displayedGroups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-96 overflow-y-auto">
-              {selectableGroups.map((group) => {
+              {displayedGroups.map((group) => {
                 const isSelected = group.id === selectedGroup?.id;
                 return (
                   <button
@@ -357,9 +401,14 @@ export const TdpConnectScreen: React.FC = () => {
             <WardDigitalMap
               ward={selectedWard}
               groups={selectableGroups}
+              selectedClusterId={selectedClusterId || null}
               selectedGroupId={selectedGroup?.id}
-              onSelectGroup={(grp) => setSelectedGroupId(grp.id)}
-              heightClass="h-[260px] sm:h-[300px]"
+              onSelectCluster={(cl) => setSelectedClusterId(cl ? cl.id : '')}
+              onSelectGroup={(grp) => {
+                setSelectedGroupId(grp.id);
+                if (grp.clusterId) setSelectedClusterId(grp.clusterId);
+              }}
+              heightClass="h-[280px] sm:h-[320px]"
             />
           </section>
 

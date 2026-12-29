@@ -176,3 +176,21 @@ body {
   .mobile-home .home-action { min-height:76px; padding:10px; }
   .home-action span.text-base {font-size:16px;}
 }
+
+/* Leaflet GIS Map helpers */
+.wca-leaflet-div-icon {
+  background: transparent !important;
+  border: none !important;
+}
+.wca-map-crosshair .leaflet-container {
+  cursor: crosshair !important;
+}
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 0;
+}
+.leaflet-control-attribution {
+  font-size: 9px !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+}
+

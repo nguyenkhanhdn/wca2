@@ -10,8 +10,16 @@ import {
   SosStatus,
   UrgentNotification
 } from '../types';
+import {
+  HAIVAN_MAP_CONFIG,
+  HAIVAN_RESIDENTIAL_GROUPS,
+  HAIVAN_CIVIC_REPORTS,
+  HAIVAN_SOS_ALERTS,
+  HAIVAN_URGENT_NOTIFICATIONS
+} from './haivanData';
 
 export const WARD_MAP_CONFIGS: Record<string, WardMapConfig> = {
+  'ward-haivan': HAIVAN_MAP_CONFIG,
   'ward-sontra': {
     wardId: 'ward-sontra',
     subtitle: 'Bản đồ số khu dân cư Phường Sơn Trà · Kết nối Tổ dân phố & UBND Phường',
@@ -19,6 +27,9 @@ export const WARD_MAP_CONFIGS: Record<string, WardMapConfig> = {
     centerLng: 108.248,
     latSpan: 0.022,
     lngSpan: 0.028,
+    defaultZoom: 15,
+    minZoom: 13,
+    bbox: [16.070, 108.230, 16.100, 108.266],
     waterEdge: 'right',
     waterLabel: 'Vịnh Đà Nẵng · Bến cá Thọ Quang',
     roads: [
@@ -41,6 +52,9 @@ export const WARD_MAP_CONFIGS: Record<string, WardMapConfig> = {
     centerLng: 108.474,
     latSpan: 0.024,
     lngSpan: 0.03,
+    defaultZoom: 15,
+    minZoom: 13,
+    bbox: [15.558, 108.456, 15.588, 108.494],
     waterEdge: 'bottom',
     waterLabel: 'Sông Bàn Thạch',
     roads: [
@@ -62,6 +76,9 @@ export const WARD_MAP_CONFIGS: Record<string, WardMapConfig> = {
     centerLng: 107.592,
     latSpan: 0.02,
     lngSpan: 0.028,
+    defaultZoom: 15,
+    minZoom: 13,
+    bbox: [16.450, 107.575, 16.476, 107.610],
     waterEdge: 'top',
     waterLabel: 'Sông Hương',
     roads: [
@@ -98,6 +115,9 @@ export function getWardMapConfig(wardId: string): WardMapConfig {
 }
 
 export const INITIAL_RESIDENTIAL_GROUPS: ResidentialGroup[] = [
+  // Hải Vân - Đà Nẵng (29 Tổ dân phố thuộc 6 cụm địa lý)
+  ...HAIVAN_RESIDENTIAL_GROUPS,
+
   // Sơn Trà - Đà Nẵng
   {
     id: 'tdp-st-01',
@@ -354,6 +374,7 @@ export const INITIAL_RESIDENTIAL_GROUPS: ResidentialGroup[] = [
 ];
 
 export const INITIAL_CIVIC_REPORTS: CivicIssueReport[] = [
+  ...HAIVAN_CIVIC_REPORTS,
   {
     id: 'rep-st-01',
     wardId: 'ward-sontra',
@@ -521,6 +542,7 @@ export const SOS_STATUS_LABELS: Record<SosStatus, string> = {
 };
 
 export const INITIAL_SOS_ALERTS: SosAlert[] = [
+  ...HAIVAN_SOS_ALERTS,
   {
     id: 'sos-init-01',
     trackingCode: 'SOS-ST-1024',
@@ -641,6 +663,7 @@ export const INITIAL_SOS_ALERTS: SosAlert[] = [
 ];
 
 export const INITIAL_URGENT_NOTIFICATIONS: UrgentNotification[] = [
+  ...HAIVAN_URGENT_NOTIFICATIONS,
   {
     id: 'notif-st-01',
     wardId: 'ward-sontra',

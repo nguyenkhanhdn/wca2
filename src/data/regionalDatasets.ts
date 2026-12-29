@@ -1,4 +1,5 @@
 import { Ward, Counter, Officer, PublicService } from '../types';
+import { WARD_HAIVAN, HAIVAN_COUNTERS, HAIVAN_OFFICERS } from './haivanData';
 
 export const WARD_QUANGNAM: Ward = {
   id: 'ward-quangnam-tamky',
@@ -627,7 +628,7 @@ const HUE_PATCHES: Record<string, RegionalPatch> = {
   }
 };
 
-function adaptLegalAndSteps(
+export function adaptLegalAndSteps(
   baseServices: PublicService[],
   ward: Ward,
   counters: Counter[],
@@ -718,11 +719,22 @@ export function buildRegionalDatasets(baseSonTraServices: PublicService[]) {
     'hue'
   );
 
+  const servicesHaiVan = adaptLegalAndSteps(
+    baseSonTraServices,
+    WARD_HAIVAN,
+    HAIVAN_COUNTERS,
+    {},
+    'hv'
+  ).map((srv) => ({
+    ...srv,
+    audioScript: srv.audioScript.replace(/Phường Sơn Trà/g, WARD_HAIVAN.name)
+  }));
+
   return {
-    wards: [WARD_QUANGNAM, WARD_HUE],
-    counters: [...COUNTERS_QUANGNAM, ...COUNTERS_HUE],
-    officers: [...OFFICERS_QUANGNAM, ...OFFICERS_HUE],
-    services: [...servicesQuangNam, ...servicesHue],
+    wards: [WARD_HAIVAN, WARD_QUANGNAM, WARD_HUE],
+    counters: [...HAIVAN_COUNTERS, ...COUNTERS_QUANGNAM, ...COUNTERS_HUE],
+    officers: [...HAIVAN_OFFICERS, ...OFFICERS_QUANGNAM, ...OFFICERS_HUE],
+    services: [...servicesHaiVan, ...servicesQuangNam, ...servicesHue],
     quangNamBundle: {
       version: '2.0',
       locale: 'quangnam',

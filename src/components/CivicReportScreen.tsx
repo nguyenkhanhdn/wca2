@@ -1135,12 +1135,26 @@ export const CivicReportScreen: React.FC = () => {
               </p>
             )}
 
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-slate-600">
+                Bản đồ thực tế OpenStreetMap — chạm trực tiếp để ghim vị trí sự cố
+              </span>
+              <button
+                type="button"
+                onClick={() => setCurrentScreen('gis_map')}
+                className="font-bold text-[#163a5f] hover:underline cursor-pointer"
+              >
+                Mở Bản đồ GIS cụm tổ đầy đủ →
+              </button>
+            </div>
+
             <WardDigitalMap
               ward={selectedWard}
               groups={wardGroups}
               reports={visibleReports}
               selectedPin={pinPos}
               selectedGroupId={nearestGroup?.id}
+              selectedClusterId={nearestGroup?.clusterId || null}
               focusedReportId={focusedReportId}
               interactivePinMode={true}
               onSelectMapPoint={(x, y, lat, lng) => {
@@ -1153,7 +1167,7 @@ export const CivicReportScreen: React.FC = () => {
                     setLocationLabel(`Gần ${matched.name} (${matched.areaDescription.split(',')[0]})`);
                   }
                   setGpsStatus(
-                    `Đã chọn vị trí trên bản đồ · Thuộc ${matched.name} (Tọa độ ${lat}, ${lng}).`
+                    `Đã chọn vị trí trên bản đồ OpenStreetMap · Thuộc ${matched.name} (Tọa độ ${lat}, ${lng}).`
                   );
                 }
               }}

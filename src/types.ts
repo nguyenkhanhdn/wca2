@@ -124,6 +124,10 @@ export interface ResidentialGroup {
   mapY: number; // Tọa độ % (0-100) trên bản đồ số phường
   lat: number;
   lng: number;
+  clusterId?: string;
+  clusterName?: string;
+  estimatedHouseholds?: number;
+  estimatedPopulation?: number;
 }
 
 export interface StatusLogEntry {
@@ -268,6 +272,25 @@ export interface WardMapRoad {
   width?: number;
 }
 
+export interface WardMapCluster {
+  id: string;
+  wardId: string;
+  name: string;
+  shortName: string;
+  description: string;
+  color: string;
+  fillColor: string;
+  centerLat: number;
+  centerLng: number;
+  zoom: number;
+  estimatedAreaKm2?: number;
+  estimatedHouseholds?: number;
+  estimatedPopulation?: number;
+  polygon: Array<[number, number]>; // [lat, lng]
+  keyStreets?: string[];
+  terrain?: 'ven_bien' | 'do_thi' | 'chan_deo' | 'mien_nui';
+}
+
 export interface WardMapConfig {
   wardId: string;
   subtitle: string;
@@ -275,10 +298,14 @@ export interface WardMapConfig {
   centerLng: number;
   latSpan: number; // ~degrees height represented by 0-100 mapY
   lngSpan: number; // ~degrees width represented by 0-100 mapX
+  defaultZoom?: number;
+  minZoom?: number;
+  bbox?: [number, number, number, number]; // [south, west, north, east] for Overpass API
   waterEdge?: 'right' | 'top' | 'bottom' | 'none';
   waterLabel?: string;
   roads: WardMapRoad[];
   landmarks: WardMapLandmark[];
+  clusters?: WardMapCluster[];
 }
 
 export type HouseholdPolicyCategory =

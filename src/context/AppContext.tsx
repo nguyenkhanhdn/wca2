@@ -47,6 +47,7 @@ export type ScreenType =
   | 'precheck_guide'
   | 'tdp_connect'
   | 'civic_report'
+  | 'gis_map'
   | 'sos_emergency'
   | 'community_rise';
 

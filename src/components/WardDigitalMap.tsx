@@ -1,13 +1,10 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import {
   MapPin,
   Landmark,
   Users,
-  Zap,
-  Construction,
-  Trash2,
-  ShieldAlert,
-  HelpCircle,
   Home,
   ZoomIn,
   ZoomOut,
@@ -18,16 +15,32 @@ import {
   Eye,
   EyeOff,
   Route,
-  ExternalLink
+  ExternalLink,
+  Layers,
+  ShieldAlert,
+  RefreshCw,
+  Loader2,
+  Compass
 } from 'lucide-react';
 import {
   Ward,
   ResidentialGroup,
   CivicIssueReport,
   CivicIssueCategory,
-  HouseholdRecord
+  HouseholdRecord,
+  WardMapCluster
 } from '../types';
 import { getWardMapConfig, CATEGORY_LABELS } from '../data/residentialData';
+import {
+  fetchLiveOsmPois,
+  OSM_CATEGORY_META,
+  OsmLivePoi,
+  OsmLiveSnapshot,
+  haversineDistanceKm,
+  formatDistanceLabel
+} from '../utils/osmLiveData';
+
+export type BaseMapStyle = 'osm' | 'light' | 'satellite';
 
 interface WardDigitalMapProps {
   ward: Ward;
@@ -36,38 +49,92 @@ interface WardDigitalMapProps {
   households?: HouseholdRecord[];
   selectedPin?: { x: number; y: number } | null;
   selectedGroupId?: string | null;
+  selectedClusterId?: string | null;
   selectedHouseholdId?: string | null;
   focusedReportId?: string | null;
-  routeFromPoint?: { x: number; y: number; label?: string } | null;
+  routeFromPoint?: { x: number; y: number; lat?: number; lng?: number; label?: string } | null;
   interactivePinMode?: boolean;
+  showOsmLiveByDefault?: boolean;
+  showClustersByDefault?: boolean;
+  clusterDensityMode?: boolean;
   onSelectMapPoint?: (x: number, y: number, lat: number, lng: number) => void;
   onSelectGroup?: (group: ResidentialGroup) => void;
+  onSelectCluster?: (cluster: WardMapCluster | null) => void;
   onSelectReport?: (report: CivicIssueReport) => void;
   onSelectHousehold?: (household: HouseholdRecord) => void;
+  onOsmSnapshotChange?: (snapshot: OsmLiveSnapshot) => void;
   heightClass?: string;
 }
 
 const CATEGORY_COLORS: Record<CivicIssueCategory, string> = {
   dien: '#d97706', // amber-600
-  duong: '#7c3aed', // violet-600 (đường/cống)
+  duong: '#7c3aed', // violet-600
   rac: '#059669', // emerald-600
   an_ninh: '#1d4ed8', // blue-700
   khac: '#475569' // slate-600
 };
 
-function CategoryPinIcon({ category }: { category: CivicIssueCategory }) {
-  switch (category) {
-    case 'dien':
-      return <Zap className="w-3.5 h-3.5 text-white" />;
-    case 'duong':
-      return <Construction className="w-3.5 h-3.5 text-white" />;
-    case 'rac':
-      return <Trash2 className="w-3.5 h-3.5 text-white" />;
-    case 'an_ninh':
-      return <ShieldAlert className="w-3.5 h-3.5 text-white" />;
-    default:
-      return <HelpCircle className="w-3.5 h-3.5 text-white" />;
+const BASE_TILE_LAYERS: Record<
+  BaseMapStyle,
+  { label: string; url: string; attribution: string; maxZoom: number }
+> = {
+  osm: {
+    label: 'OpenStreetMap',
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
+  },
+  light: {
+    label: 'GIS Sáng',
+    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    maxZoom: 19
+  },
+  satellite: {
+    label: 'Vệ tinh',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
+    maxZoom: 18
   }
+};
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function getDensityFillColor(densityPerKm2: number): string {
+  if (densityPerKm2 >= 2000) return '#b45309'; // High urban density
+  if (densityPerKm2 >= 900) return '#0284c7'; // Medium coastal/suburban density
+  if (densityPerKm2 >= 300) return '#0f766e'; // Foothill density
+  return '#15803d'; // Low mountainous density
+}
+
+function percentToLatLng(
+  cfg: ReturnType<typeof getWardMapConfig>,
+  x: number,
+  y: number
+): [number, number] {
+  const lat = Number((cfg.centerLat + ((50 - y) / 100) * cfg.latSpan).toFixed(6));
+  const lng = Number((cfg.centerLng + ((x - 50) / 100) * cfg.lngSpan).toFixed(6));
+  return [lat, lng];
+}
+
+function latLngToPercent(
+  cfg: ReturnType<typeof getWardMapConfig>,
+  lat: number,
+  lng: number
+): { x: number; y: number } {
+  const rawX = 50 + ((lng - cfg.centerLng) / cfg.lngSpan) * 100;
+  const rawY = 50 - ((lat - cfg.centerLat) / cfg.latSpan) * 100;
+  return {
+    x: Math.max(4, Math.min(96, Math.round(rawX * 10) / 10)),
+    y: Math.max(5, Math.min(95, Math.round(rawY * 10) / 10))
+  };
 }
 
 export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
@@ -77,265 +144,810 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
   households = [],
   selectedPin,
   selectedGroupId,
+  selectedClusterId = null,
   selectedHouseholdId,
   focusedReportId,
   routeFromPoint,
   interactivePinMode = false,
+  showOsmLiveByDefault = false,
+  showClustersByDefault = true,
+  clusterDensityMode = false,
   onSelectMapPoint,
   onSelectGroup,
+  onSelectCluster,
   onSelectReport,
   onSelectHousehold,
+  onOsmSnapshotChange,
   heightClass = 'h-[360px] sm:h-[420px]'
 }) => {
-  groups = groups.filter(g=>g.hasPin!==false);
+  const pinnedGroups = useMemo(() => groups.filter((g) => g.hasPin !== false), [groups]);
+  const config = useMemo(() => getWardMapConfig(ward.id), [ward.id]);
+  const clusters = config.clusters || [];
+
   const activeHousehold = households.find((h) => h.id === selectedHouseholdId);
-  const activeGroup = groups.find((g) => g.id === selectedGroupId);
+  const activeGroup = pinnedGroups.find((g) => g.id === selectedGroupId);
+  const activeCluster = clusters.find((c) => c.id === selectedClusterId) || null;
   const focusedReport = reports.find((r) => r.id === focusedReportId);
 
-  const viewportRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLDivElement | null>(null);
-  const config = getWardMapConfig(ward.id);
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapInstanceRef = useRef<L.Map | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const clustersLayerRef = useRef<L.LayerGroup | null>(null);
+  const landmarksLayerRef = useRef<L.LayerGroup | null>(null);
+  const osmPoiLayerRef = useRef<L.LayerGroup | null>(null);
+  const groupsLayerRef = useRef<L.LayerGroup | null>(null);
+  const reportsLayerRef = useRef<L.LayerGroup | null>(null);
+  const householdsLayerRef = useRef<L.LayerGroup | null>(null);
+  const routeLayerRef = useRef<L.LayerGroup | null>(null);
+  const pinLayerRef = useRef<L.LayerGroup | null>(null);
 
-  // Zoom, Pan & Full-View Expansion State
-  const [zoom, setZoom] = useState<number>(1);
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [baseStyle, setBaseStyle] = useState<BaseMapStyle>('osm');
+  const [currentZoom, setCurrentZoom] = useState<number>(config.defaultZoom || 14);
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
-  const dragOriginRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    initPanX: number;
-    initPanY: number;
-    moved: boolean;
-  } | null>(null);
-  const suppressClickRef = useRef<boolean>(false);
 
-  // Layer Visibility Controls (Ẩn/Hiện từng nhóm thông tin trên bản đồ)
+  // Layer toggles
+  const [showClusters, setShowClusters] = useState<boolean>(showClustersByDefault);
   const [showBaseLandmarks, setShowBaseLandmarks] = useState<boolean>(true);
-  const [showRoads, setShowRoads] = useState<boolean>(true);
   const [showGroups, setShowGroups] = useState<boolean>(true);
   const [showHouseholds, setShowHouseholds] = useState<boolean>(true);
   const [onlySelectedHousehold, setOnlySelectedHousehold] = useState<boolean>(false);
   const [showReports, setShowReports] = useState<boolean>(true);
   const [showRoute, setShowRoute] = useState<boolean>(true);
+  const [showOsmPois, setShowOsmPois] = useState<boolean>(showOsmLiveByDefault);
   const [hideSecondaryLabels, setHideSecondaryLabels] = useState<boolean>(false);
+  const [tileNotice, setTileNotice] = useState<string | null>(null);
 
-  // Clamp pan within reasonable bounds based on zoom level
-  const clampPan = (px: number, py: number, targetZoom: number) => {
-    if (targetZoom <= 1 || !viewportRef.current) return { x: 0, y: 0 };
-    const rect = viewportRef.current.getBoundingClientRect();
-    const maxOffsetX = ((targetZoom - 1) * rect.width) / 2;
-    const maxOffsetY = ((targetZoom - 1) * rect.height) / 2;
-    return {
-      x: Math.max(-maxOffsetX, Math.min(maxOffsetX, px)),
-      y: Math.max(-maxOffsetY, Math.min(maxOffsetY, py))
-    };
-  };
+  // Live OpenStreetMap Overpass state
+  const [osmSnapshot, setOsmSnapshot] = useState<OsmLiveSnapshot | null>(null);
+  const [isLoadingOsm, setIsLoadingOsm] = useState<boolean>(false);
 
-  // Reset zoom/pan when switching wards
+  // Keep latest callbacks in refs so Leaflet event handlers stay fresh without recreating map
+  const interactivePinModeRef = useRef(interactivePinMode);
+  interactivePinModeRef.current = interactivePinMode;
+  const onSelectMapPointRef = useRef(onSelectMapPoint);
+  onSelectMapPointRef.current = onSelectMapPoint;
+  const configRef = useRef(config);
+  configRef.current = config;
+  const onSelectGroupRef = useRef(onSelectGroup);
+  onSelectGroupRef.current = onSelectGroup;
+  const onSelectClusterRef = useRef(onSelectCluster);
+  onSelectClusterRef.current = onSelectCluster;
+  const onSelectReportRef = useRef(onSelectReport);
+  onSelectReportRef.current = onSelectReport;
+  const onSelectHouseholdRef = useRef(onSelectHousehold);
+  onSelectHouseholdRef.current = onSelectHousehold;
+  const onOsmSnapshotChangeRef = useRef(onOsmSnapshotChange);
+  onOsmSnapshotChangeRef.current = onOsmSnapshotChange;
+
+  const wardBbox = useMemo<[number, number, number, number]>(() => {
+    if (config.bbox) return config.bbox;
+    return [
+      Number((config.centerLat - config.latSpan / 2).toFixed(4)),
+      Number((config.centerLng - config.lngSpan / 2).toFixed(4)),
+      Number((config.centerLat + config.latSpan / 2).toFixed(4)),
+      Number((config.centerLng + config.lngSpan / 2).toFixed(4))
+    ];
+  }, [config]);
+
+  const loadOsmData = useCallback(
+    async (forceRefresh = false) => {
+      setIsLoadingOsm(true);
+      const snap = await fetchLiveOsmPois(wardBbox, forceRefresh);
+      setOsmSnapshot(snap);
+      onOsmSnapshotChangeRef.current?.(snap);
+      setIsLoadingOsm(false);
+    },
+    [wardBbox]
+  );
+
+  // Fetch live OSM POIs when toggled on or when ward changes while enabled
   useEffect(() => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    if (showOsmPois) {
+      void loadOsmData(false);
+    }
+  }, [showOsmPois, ward.id, loadOsmData]);
+
+  // Reset OSM snapshot when ward changes
+  useEffect(() => {
+    setOsmSnapshot(null);
   }, [ward.id]);
 
-  const handleZoomStep = (delta: number) => {
-    setZoom((prev) => {
-      const next = Math.max(1, Math.min(3.4, Number((prev + delta).toFixed(2))));
-      setPan((p) => clampPan(p.x, p.y, next));
-      return next;
+  // Compute route coordinates & distance
+  const routeInfo = useMemo(() => {
+    if (!routeFromPoint || !activeHousehold) return null;
+    const fromLatLng: [number, number] =
+      typeof routeFromPoint.lat === 'number' && typeof routeFromPoint.lng === 'number'
+        ? [routeFromPoint.lat, routeFromPoint.lng]
+        : percentToLatLng(config, routeFromPoint.x, routeFromPoint.y);
+    const toLatLng: [number, number] = [activeHousehold.lat, activeHousehold.lng];
+    const distKm = haversineDistanceKm(fromLatLng[0], fromLatLng[1], toLatLng[0], toLatLng[1]);
+    return { fromLatLng, toLatLng, distKm };
+  }, [routeFromPoint, activeHousehold, config]);
+
+  // Initialize Leaflet Map once
+  useEffect(() => {
+    if (!mapContainerRef.current || mapInstanceRef.current) return;
+
+    const map = L.map(mapContainerRef.current, {
+      center: [config.centerLat, config.centerLng],
+      zoom: config.defaultZoom || 14,
+      minZoom: Math.max(9, (config.minZoom || 11) - 1),
+      maxZoom: 19,
+      zoomControl: false,
+      attributionControl: true
     });
-  };
+
+    clustersLayerRef.current = L.layerGroup().addTo(map);
+    landmarksLayerRef.current = L.layerGroup().addTo(map);
+    osmPoiLayerRef.current = L.layerGroup().addTo(map);
+    routeLayerRef.current = L.layerGroup().addTo(map);
+    groupsLayerRef.current = L.layerGroup().addTo(map);
+    reportsLayerRef.current = L.layerGroup().addTo(map);
+    householdsLayerRef.current = L.layerGroup().addTo(map);
+    pinLayerRef.current = L.layerGroup().addTo(map);
+
+    map.on('zoomend', () => {
+      setCurrentZoom(map.getZoom());
+    });
+
+    map.on('click', (e: L.LeafletMouseEvent) => {
+      if (!interactivePinModeRef.current || !onSelectMapPointRef.current) return;
+      const lat = Number(e.latlng.lat.toFixed(5));
+      const lng = Number(e.latlng.lng.toFixed(5));
+      const { x, y } = latLngToPercent(configRef.current, lat, lng);
+      onSelectMapPointRef.current(x, y, lat, lng);
+    });
+
+    mapInstanceRef.current = map;
+
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+    });
+    ro.observe(mapContainerRef.current);
+
+    return () => {
+      ro.disconnect();
+      map.remove();
+      mapInstanceRef.current = null;
+      tileLayerRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Re-sync container size when expanded modal toggles
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    const t = setTimeout(() => {
+      map.invalidateSize({ animate: false });
+    }, 80);
+    return () => clearTimeout(t);
+  }, [isExpanded]);
+
+  // Swap Base Tile Layer when baseStyle changes
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
+    }
+    const spec = BASE_TILE_LAYERS[baseStyle];
+    let errorCount = 0;
+    const layer = L.tileLayer(spec.url, {
+      attribution: spec.attribution,
+      maxZoom: spec.maxZoom,
+      crossOrigin: true
+    });
+    layer.on('tileload', () => {
+      errorCount = 0;
+      setTileNotice(null);
+    });
+    layer.on('tileerror', () => {
+      errorCount += 1;
+      if (errorCount >= 4) {
+        setTileNotice('Mạng chậm hoặc hạn chế tải nền bản đồ — đang hiển thị lớp tọa độ GIS.');
+      }
+    });
+    layer.addTo(map);
+    layer.bringToBack();
+    tileLayerRef.current = layer;
+  }, [baseStyle]);
+
+  // Re-center map when ward changes
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    map.setView([config.centerLat, config.centerLng], config.defaultZoom || 14, { animate: true });
+    setCurrentZoom(config.defaultZoom || 14);
+    setTileNotice(null);
+  }, [ward.id, config.centerLat, config.centerLng, config.defaultZoom]);
+
+  // Fly to selected cluster when changed (skip auto-yank during interactive pin placement)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !activeCluster || interactivePinModeRef.current) return;
+    const bounds = L.latLngBounds(activeCluster.polygon);
+    map.flyToBounds(bounds, { padding: [28, 28], maxZoom: activeCluster.zoom, duration: 0.65 });
+  }, [activeCluster]);
+
+  // Fly gently to selected household when changed
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !activeHousehold) return;
+    map.flyTo([activeHousehold.lat, activeHousehold.lng], Math.max(map.getZoom(), 16), {
+      duration: 0.55
+    });
+  }, [activeHousehold?.id]);
+
+  // Render Cluster Polygons (Cụm bản đồ theo Tổ)
+  useEffect(() => {
+    const layer = clustersLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!showClusters || clusters.length === 0) return;
+
+    const showClusterLabelsOnly = currentZoom <= 12 && !activeCluster;
+
+    clusters.forEach((cl) => {
+      const isSelected = cl.id === selectedClusterId;
+      const clusterGroupCount = pinnedGroups.filter((g) => g.clusterId === cl.id).length;
+      const density =
+        cl.estimatedPopulation && cl.estimatedAreaKm2
+          ? Math.round(cl.estimatedPopulation / cl.estimatedAreaKm2)
+          : 0;
+      const strokeColor = clusterDensityMode ? getDensityFillColor(density) : cl.color;
+      const fillColor = clusterDensityMode ? getDensityFillColor(density) : cl.fillColor;
+
+      const poly = L.polygon(cl.polygon, {
+        color: strokeColor,
+        weight: isSelected ? 3.5 : 2,
+        opacity: isSelected ? 0.95 : 0.72,
+        dashArray: isSelected ? undefined : '6 4',
+        fillColor,
+        fillOpacity: isSelected ? 0.24 : clusterDensityMode ? 0.28 : 0.12
+      });
+
+      const popupHtml = `
+        <div style="font-family:inherit;min-width:190px;line-height:1.45;">
+          <div style="font-weight:800;font-size:13px;color:${strokeColor};margin-bottom:4px;">${escapeHtml(cl.name)}</div>
+          <div style="font-size:11px;color:#334155;margin-bottom:6px;">${escapeHtml(cl.description)}</div>
+          <div style="font-size:11px;color:#0f172a;font-weight:600;">
+            Số tổ: <strong>${clusterGroupCount}</strong>${
+              cl.estimatedHouseholds ? ` · ~${cl.estimatedHouseholds.toLocaleString('vi-VN')} hộ` : ''
+            }
+          </div>
+          ${
+            cl.estimatedPopulation
+              ? `<div style="font-size:11px;color:#475569;">Dân số ước tính: ~${cl.estimatedPopulation.toLocaleString('vi-VN')} người (${density.toLocaleString('vi-VN')} ng/km²)</div>`
+              : ''
+          }
+          <div style="font-size:10px;color:#64748b;margin-top:4px;font-style:italic;">Dữ liệu ranh giới & mật độ tham chiếu GIS</div>
+        </div>
+      `;
+      poly.bindPopup(popupHtml);
+      poly.on('click', (e) => {
+        if (interactivePinModeRef.current) return;
+        L.DomEvent.stopPropagation(e);
+        onSelectClusterRef.current?.(cl);
+      });
+      poly.addTo(layer);
+
+      if (!hideSecondaryLabels || isSelected || showClusterLabelsOnly) {
+        const badgeIcon = L.divIcon({
+          className: 'wca-leaflet-div-icon',
+          html: `<div style="transform:translate(-50%,-50%);white-space:nowrap;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:${
+            isSelected ? strokeColor : 'rgba(255,255,255,0.94)'
+          };color:${
+            isSelected ? '#fff' : strokeColor
+          };border:1.5px solid ${strokeColor};box-shadow:0 2px 6px rgba(15,23,42,0.18);font-size:11px;font-weight:800;cursor:pointer;">
+            <span>${escapeHtml(cl.shortName)}</span>
+            <span style="padding:0 5px;border-radius:999px;font-size:10px;background:${
+              isSelected ? 'rgba(255,255,255,0.22)' : strokeColor
+            };color:#fff;">${clusterGroupCount} tổ</span>
+          </div>`,
+          iconSize: [0, 0]
+        });
+        const badgeMarker = L.marker([cl.centerLat, cl.centerLng], {
+          icon: badgeIcon,
+          zIndexOffset: isSelected ? 400 : 120
+        });
+        badgeMarker.on('click', (e) => {
+          if (interactivePinModeRef.current) return;
+          L.DomEvent.stopPropagation(e);
+          onSelectClusterRef.current?.(cl);
+          mapInstanceRef.current?.flyToBounds(L.latLngBounds(cl.polygon), {
+            padding: [28, 28],
+            maxZoom: cl.zoom,
+            duration: 0.65
+          });
+        });
+        badgeMarker.addTo(layer);
+      }
+    });
+  }, [
+    showClusters,
+    clusters,
+    pinnedGroups,
+    selectedClusterId,
+    activeCluster,
+    currentZoom,
+    hideSecondaryLabels,
+    clusterDensityMode
+  ]);
+
+  // Render HQ & Ward Landmarks
+  useEffect(() => {
+    const layer = landmarksLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!showBaseLandmarks) return;
+
+    config.landmarks.forEach((lm) => {
+      const [lat, lng] = percentToLatLng(config, lm.x, lm.y);
+      const isHq = lm.kind === 'hq';
+      const icon = L.divIcon({
+        className: 'wca-leaflet-div-icon',
+        html: isHq
+          ? `<div style="transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:auto;">
+              <div style="width:34px;height:34px;border-radius:10px;background:#163a5f;color:#fde68a;border:2px solid #fff;box-shadow:0 3px 10px rgba(15,23,42,0.32);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;">🏛</div>
+              ${
+                !hideSecondaryLabels
+                  ? `<span style="margin-top:2px;padding:2px 7px;border-radius:6px;background:#152c44;color:#fff;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px rgba(15,23,42,0.25);">${escapeHtml(
+                      lm.label
+                    )}</span>`
+                  : ''
+              }
+            </div>`
+          : !hideSecondaryLabels
+            ? `<div style="transform:translate(-50%,-50%);padding:2px 7px;border-radius:6px;background:rgba(30,41,59,0.86);color:#fff;font-size:10px;font-weight:700;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,0.2);">${escapeHtml(
+                lm.label
+              )}</div>`
+            : `<div style="transform:translate(-50%,-50%);width:8px;height:8px;border-radius:999px;background:#334155;border:1.5px solid #fff;"></div>`,
+        iconSize: [0, 0]
+      });
+      const marker = L.marker([lat, lng], { icon, zIndexOffset: isHq ? 500 : 150 });
+      marker.bindTooltip(lm.label, { direction: 'top', offset: [0, -14] });
+      marker.addTo(layer);
+    });
+  }, [showBaseLandmarks, config, hideSecondaryLabels]);
+
+  // Render Live OpenStreetMap POIs (Overpass API)
+  useEffect(() => {
+    const layer = osmPoiLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!showOsmPois || !osmSnapshot?.pois.length) return;
+
+    const hq = config.landmarks.find((l) => l.kind === 'hq');
+    const hqLatLng = hq ? percentToLatLng(config, hq.x, hq.y) : [config.centerLat, config.centerLng];
+
+    osmSnapshot.pois.forEach((poi: OsmLivePoi) => {
+      const meta = OSM_CATEGORY_META[poi.category];
+      const dist = haversineDistanceKm(hqLatLng[0], hqLatLng[1], poi.lat, poi.lng);
+      const circle = L.circleMarker([poi.lat, poi.lng], {
+        radius: 6,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: meta.color,
+        fillOpacity: 0.92
+      });
+      circle.bindPopup(`
+        <div style="font-family:inherit;min-width:170px;line-height:1.4;">
+          <div style="display:inline-block;padding:1px 6px;border-radius:6px;background:${meta.color};color:#fff;font-size:10px;font-weight:700;margin-bottom:4px;">${escapeHtml(
+            meta.shortLabel
+          )} · OSM</div>
+          <div style="font-weight:800;font-size:12px;color:#0f172a;">${escapeHtml(poi.name)}</div>
+          ${poi.address ? `<div style="font-size:11px;color:#475569;">${escapeHtml(poi.address)}</div>` : ''}
+          <div style="font-size:10px;color:#64748b;margin-top:4px;">Cách trụ sở: <strong>${formatDistanceLabel(
+            dist
+          )}</strong></div>
+        </div>
+      `);
+      circle.addTo(layer);
+    });
+  }, [showOsmPois, osmSnapshot, config]);
+
+  // Render Residential Group Markers (Tổ dân phố)
+  useEffect(() => {
+    const layer = groupsLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!showGroups) return;
+
+    const manyGroupsZoomedOut =
+      clusters.length > 0 && pinnedGroups.length > 10 && currentZoom <= 12 && !activeCluster;
+
+    pinnedGroups.forEach((grp) => {
+      const isSelected = grp.id === selectedGroupId;
+      // Hide non-selected individual pins when zoomed far out on multi-cluster ward (cluster badges represent them!)
+      if (manyGroupsZoomedOut && !isSelected) return;
+      // Dim groups outside selected cluster unless selected
+      const outsideActiveCluster =
+        Boolean(activeCluster) && grp.clusterId && grp.clusterId !== activeCluster?.id && !isSelected;
+
+      const shortName = grp.name.replace(/^Tổ dân phố\s+/i, 'Tổ ').split(' - ')[0];
+      const icon = L.divIcon({
+        className: 'wca-leaflet-div-icon',
+        html: `<div style="transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;opacity:${
+          outsideActiveCluster ? 0.38 : 1
+        };cursor:pointer;">
+          <div style="width:${isSelected ? 32 : 26}px;height:${isSelected ? 32 : 26}px;border-radius:999px;background:${
+            isSelected ? '#047857' : '#ffffff'
+          };color:${isSelected ? '#ffffff' : '#065f46'};border:2.5px solid ${
+            isSelected ? '#fcd34d' : '#047857'
+          };box-shadow:0 2px 8px rgba(15,23,42,0.25);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;">
+            T
+          </div>
+          ${
+            !hideSecondaryLabels || isSelected
+              ? `<span style="margin-top:2px;padding:1px 6px;border-radius:6px;background:${
+                  isSelected ? '#065f46' : 'rgba(255,255,255,0.95)'
+                };color:${isSelected ? '#fff' : '#0f172a'};border:1px solid ${
+                  isSelected ? '#064e3b' : '#cbd5e1'
+                };font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 1px 4px rgba(15,23,42,0.16);">${escapeHtml(
+                  shortName
+                )}</span>`
+              : ''
+          }
+        </div>`,
+        iconSize: [0, 0]
+      });
+
+      const marker = L.marker([grp.lat, grp.lng], {
+        icon,
+        zIndexOffset: isSelected ? 650 : 300
+      });
+
+      const popupHtml = `
+        <div style="font-family:inherit;min-width:190px;line-height:1.4;">
+          <div style="font-weight:800;font-size:13px;color:#065f46;">${escapeHtml(grp.name)}</div>
+          <div style="font-size:11px;color:#334155;margin-top:2px;">${escapeHtml(grp.meetingPoint)}</div>
+          <div style="font-size:11px;color:#0f172a;margin-top:4px;"><strong>${escapeHtml(
+            grp.leaderRole || 'Tổ trưởng'
+          )}:</strong> ${escapeHtml(grp.leaderName || 'Chưa xác minh')}</div>
+          ${
+            grp.leaderPhone
+              ? `<div style="font-size:11px;font-family:monospace;color:#163a5f;font-weight:700;">ĐT: ${escapeHtml(
+                  grp.leaderPhone
+                )}</div>`
+              : ''
+          }
+          ${
+            grp.estimatedHouseholds
+              ? `<div style="font-size:10px;color:#64748b;margin-top:3px;">Quy mô tham chiếu: ~${grp.estimatedHouseholds} hộ (${grp.estimatedPopulation || '—'} dân)</div>`
+              : ''
+          }
+        </div>
+      `;
+      marker.bindPopup(popupHtml);
+      marker.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+        onSelectGroupRef.current?.(grp);
+      });
+      marker.addTo(layer);
+    });
+  }, [
+    showGroups,
+    pinnedGroups,
+    selectedGroupId,
+    activeCluster,
+    clusters.length,
+    currentZoom,
+    hideSecondaryLabels
+  ]);
+
+  // Render Civic Reports
+  useEffect(() => {
+    const layer = reportsLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!showReports || reports.length === 0) return;
+
+    reports.forEach((rep) => {
+      const isFocused = rep.id === focusedReportId;
+      const bg = CATEGORY_COLORS[rep.category] || CATEGORY_COLORS.khac;
+      const coords: [number, number] =
+        typeof rep.lat === 'number' && typeof rep.lng === 'number'
+          ? [rep.lat, rep.lng]
+          : percentToLatLng(config, rep.mapX, rep.mapY);
+      const shortCat =
+        rep.category === 'dien'
+          ? 'Đ'
+          : rep.category === 'duong'
+            ? 'G'
+            : rep.category === 'rac'
+              ? 'R'
+              : rep.category === 'an_ninh'
+                ? 'A'
+                : '!';
+      const icon = L.divIcon({
+        className: 'wca-leaflet-div-icon',
+        html: `<div style="transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;cursor:pointer;">
+          <div style="width:${isFocused ? 30 : 25}px;height:${isFocused ? 30 : 25}px;border-radius:999px;background:${bg};color:#fff;border:2px solid #fff;box-shadow:0 2px 8px rgba(15,23,42,0.3);${
+            isFocused ? 'outline:3px solid rgba(15,23,42,0.35);' : ''
+          }display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;">${shortCat}</div>
+          ${
+            isFocused
+              ? `<span style="margin-top:2px;padding:2px 7px;border-radius:6px;background:#0f172a;color:#fff;font-size:10px;font-weight:700;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(
+                  rep.title
+                )}</span>`
+              : ''
+          }
+        </div>`,
+        iconSize: [0, 0]
+      });
+      const marker = L.marker(coords, { icon, zIndexOffset: isFocused ? 700 : 420 });
+      marker.bindPopup(`
+        <div style="font-family:inherit;min-width:180px;line-height:1.4;">
+          <div style="font-size:10px;font-weight:800;color:${bg};text-transform:uppercase;">${escapeHtml(
+            CATEGORY_LABELS[rep.category]
+          )}</div>
+          <div style="font-weight:800;font-size:12px;color:#0f172a;margin-top:2px;">${escapeHtml(
+            rep.title
+          )}</div>
+          <div style="font-size:11px;color:#475569;margin-top:3px;">${escapeHtml(rep.locationLabel)}</div>
+        </div>
+      `);
+      marker.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+        onSelectReportRef.current?.(rep);
+      });
+      marker.addTo(layer);
+    });
+  }, [showReports, reports, focusedReportId, config]);
+
+  // Render Households (Cadre view only)
+  useEffect(() => {
+    const layer = householdsLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!showHouseholds || households.length === 0) return;
+
+    const list = onlySelectedHousehold && activeHousehold ? [activeHousehold] : households;
+
+    list.forEach((hh) => {
+      const isSelectedHh = hh.id === selectedHouseholdId;
+      const icon = L.divIcon({
+        className: 'wca-leaflet-div-icon',
+        html: `<div style="transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;cursor:pointer;">
+          <div style="width:${isSelectedHh ? 32 : 26}px;height:${isSelectedHh ? 32 : 26}px;border-radius:9px;background:${
+            isSelectedHh ? '#163a5f' : '#0369a1'
+          };color:#fff;border:2px solid ${
+            isSelectedHh ? '#fcd34d' : '#ffffff'
+          };box-shadow:0 3px 8px rgba(15,23,42,0.3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;">🏠</div>
+          ${
+            isSelectedHh
+              ? `<span style="margin-top:2px;padding:2px 7px;border-radius:6px;background:#152c44;color:#fff;font-size:10px;font-weight:800;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(
+                  hh.headOfHousehold
+                )}</span>`
+              : ''
+          }
+        </div>`,
+        iconSize: [0, 0]
+      });
+      const marker = L.marker([hh.lat, hh.lng], {
+        icon,
+        zIndexOffset: isSelectedHh ? 800 : 480
+      });
+      marker.bindPopup(`
+        <div style="font-family:inherit;min-width:180px;line-height:1.4;">
+          <div style="font-weight:800;font-size:12px;color:#152c44;">${escapeHtml(hh.headOfHousehold)}</div>
+          <div style="font-size:11px;color:#334155;">${escapeHtml(hh.address)}</div>
+          <div style="font-size:10px;color:#64748b;margin-top:3px;">Mã hộ: ${escapeHtml(hh.houseCode)}</div>
+        </div>
+      `);
+      marker.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+        onSelectHouseholdRef.current?.(hh);
+      });
+      marker.addTo(layer);
+    });
+  }, [showHouseholds, households, onlySelectedHousehold, activeHousehold, selectedHouseholdId]);
+
+  // Render Route Polyline between Tổ meeting point & Selected Household
+  useEffect(() => {
+    const layer = routeLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!showRoute || !routeInfo) return;
+
+    L.polyline([routeInfo.fromLatLng, routeInfo.toLatLng], {
+      color: '#0284c7',
+      weight: 4,
+      opacity: 0.9,
+      dashArray: '8 7'
+    }).addTo(layer);
+
+    L.circleMarker(routeInfo.fromLatLng, {
+      radius: 6,
+      color: '#ffffff',
+      weight: 2,
+      fillColor: '#0284c7',
+      fillOpacity: 1
+    })
+      .bindTooltip(routeFromPoint?.label || 'Điểm xuất phát', { permanent: false })
+      .addTo(layer);
+
+    const midLat = (routeInfo.fromLatLng[0] + routeInfo.toLatLng[0]) / 2;
+    const midLng = (routeInfo.fromLatLng[1] + routeInfo.toLatLng[1]) / 2;
+    L.marker([midLat, midLng], {
+      icon: L.divIcon({
+        className: 'wca-leaflet-div-icon',
+        html: `<div style="transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;background:#0284c7;color:#fff;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px rgba(2,132,199,0.35);border:1.5px solid #fff;">${formatDistanceLabel(
+          routeInfo.distKm
+        )}</div>`,
+        iconSize: [0, 0]
+      }),
+      interactive: false,
+      zIndexOffset: 550
+    }).addTo(layer);
+  }, [showRoute, routeInfo, routeFromPoint?.label]);
+
+  // Render Selected Active Pin (for Report / Modal placement)
+  useEffect(() => {
+    const layer = pinLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!selectedPin) return;
+
+    const [lat, lng] = percentToLatLng(config, selectedPin.x, selectedPin.y);
+    const icon = L.divIcon({
+      className: 'wca-leaflet-div-icon',
+      html: `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none;">
+        <span style="margin-bottom:2px;padding:2px 7px;border-radius:6px;background:#163a5f;color:#fff;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px rgba(15,23,42,0.3);">Vị trí đã ghim</span>
+        <div style="width:24px;height:24px;border-radius:999px 999px 999px 0;transform:rotate(-45deg);background:#163a5f;border:2.5px solid #fde68a;box-shadow:0 3px 8px rgba(15,23,42,0.35);"></div>
+      </div>`,
+      iconSize: [0, 0]
+    });
+    L.marker([lat, lng], { icon, zIndexOffset: 900, interactive: false }).addTo(layer);
+  }, [selectedPin, config]);
+
+  // Controls handlers
+  const handleZoomIn = () => mapInstanceRef.current?.zoomIn();
+  const handleZoomOut = () => mapInstanceRef.current?.zoomOut();
 
   const handleResetView = () => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    onSelectClusterRef.current?.(null);
+    map.flyTo([config.centerLat, config.centerLng], config.defaultZoom || 14, { duration: 0.55 });
   };
 
   const handleFocusTarget = () => {
-    const target =
-      activeHousehold
-        ? { x: activeHousehold.mapX, y: activeHousehold.mapY }
-        : selectedPin
-          ? { x: selectedPin.x, y: selectedPin.y }
-          : focusedReport
-            ? { x: focusedReport.mapX, y: focusedReport.mapY }
-            : activeGroup
-              ? { x: activeGroup.mapX, y: activeGroup.mapY }
-              : { x: 50, y: 50 };
-
-    if (!viewportRef.current) return;
-    const rect = viewportRef.current.getBoundingClientRect();
-    const targetZoom = Math.max(zoom, 1.85);
-    const offsetX = ((50 - target.x) / 100) * rect.width * targetZoom;
-    const offsetY = ((50 - target.y) / 100) * rect.height * targetZoom;
-    setZoom(targetZoom);
-    setPan(clampPan(offsetX, offsetY, targetZoom));
-  };
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    const targetEl = e.target as HTMLElement;
-    if (targetEl.closest('button[data-map-marker="true"]')) return;
-
-    dragOriginRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      initPanX: pan.x,
-      initPanY: pan.y,
-      moved: false
-    };
-    setIsDragging(true);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragOriginRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    const dx = e.clientX - drag.startX;
-    const dy = e.clientY - drag.startY;
-    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
-      drag.moved = true;
-    }
-    if (zoom > 1 && drag.moved) {
-      setPan(clampPan(drag.initPanX + dx, drag.initPanY + dy, zoom));
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    if (activeHousehold) {
+      map.flyTo([activeHousehold.lat, activeHousehold.lng], 17, { duration: 0.55 });
+    } else if (focusedReport) {
+      const target =
+        typeof focusedReport.lat === 'number' && typeof focusedReport.lng === 'number'
+          ? [focusedReport.lat, focusedReport.lng]
+          : percentToLatLng(config, focusedReport.mapX, focusedReport.mapY);
+      map.flyTo(target as [number, number], 16, { duration: 0.55 });
+    } else if (selectedPin) {
+      const target = percentToLatLng(config, selectedPin.x, selectedPin.y);
+      map.flyTo(target, 16, { duration: 0.55 });
+    } else if (activeGroup) {
+      map.flyTo([activeGroup.lat, activeGroup.lng], 16, { duration: 0.55 });
+    } else if (activeCluster) {
+      map.flyToBounds(L.latLngBounds(activeCluster.polygon), {
+        padding: [28, 28],
+        maxZoom: activeCluster.zoom,
+        duration: 0.55
+      });
+    } else {
+      handleResetView();
     }
   };
 
-  const handlePointerUpOrCancel = (e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragOriginRef.current;
-    if (drag && drag.pointerId === e.pointerId) {
-      if (drag.moved) {
-        suppressClickRef.current = true;
-        setTimeout(() => {
-          suppressClickRef.current = false;
-        }, 80);
-      }
-      dragOriginRef.current = null;
-    }
-    setIsDragging(false);
-  };
-
-  const handleContainerClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (suppressClickRef.current) return;
-    if (!interactivePinMode || !onSelectMapPoint || !canvasRef.current) return;
-
-    const rect = canvasRef.current.getBoundingClientRect();
-    const rawX = ((e.clientX - rect.left) / rect.width) * 100;
-    const rawY = ((e.clientY - rect.top) / rect.height) * 100;
-    const x = Math.max(4, Math.min(96, Math.round(rawX * 10) / 10));
-    const y = Math.max(5, Math.min(95, Math.round(rawY * 10) / 10));
-
-    const lat = Number((config.centerLat + ((50 - y) / 100) * config.latSpan).toFixed(5));
-    const lng = Number((config.centerLng + ((x - 50) / 100) * config.lngSpan).toFixed(5));
-    onSelectMapPoint(x, y, lat, lng);
-  };
-
-  // Determine households to display based on visibility filters
-  const displayedHouseholds = !showHouseholds
-    ? []
-    : onlySelectedHousehold && activeHousehold
-      ? [activeHousehold]
-      : households;
-
-  // Counter-scale markers gently when zooming so zooming spreads out overlapping badges cleanly
-  const markerCounterScale = Number((1 / Math.pow(zoom, 0.72)).toFixed(3));
-
-  // External Google Maps coordinate for quick link
-  const externalLat = activeHousehold?.lat ?? focusedReport?.lat ?? activeGroup?.lat ?? config.centerLat;
-  const externalLng = activeHousehold?.lng ?? focusedReport?.lng ?? activeGroup?.lng ?? config.centerLng;
-  const externalMapsUrl = activeHousehold
-    ? `https://www.google.com/maps/dir/?api=1&destination=${externalLat},${externalLng}`
-    : `https://www.google.com/maps/search/?api=1&query=${externalLat},${externalLng}`;
+  const externalLat =
+    activeHousehold?.lat ?? focusedReport?.lat ?? activeGroup?.lat ?? activeCluster?.centerLat ?? config.centerLat;
+  const externalLng =
+    activeHousehold?.lng ?? focusedReport?.lng ?? activeGroup?.lng ?? activeCluster?.centerLng ?? config.centerLng;
+  const osmExternalUrl = activeHousehold && routeInfo
+    ? `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${routeInfo.fromLatLng[0]}%2C${routeInfo.fromLatLng[1]}%3B${externalLat}%2C${externalLng}`
+    : `https://www.openstreetmap.org/?mlat=${externalLat}&mlon=${externalLng}#map=${Math.max(
+        14,
+        currentZoom
+      )}/${externalLat}/${externalLng}`;
 
   const mapViewportContent = (
     <div className="space-y-2">
-      {/* Top Toolbar: Zoom Controls & Layer Visibility Toggles */}
+      {/* Top GIS Toolbar */}
       <div className="flex flex-col gap-2 bg-white rounded-2xl p-2.5 border border-slate-200 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Zoom & Pan Controls */}
+          {/* Zoom & Focus */}
           <div className="flex flex-wrap items-center gap-1">
             <button
               type="button"
-              onClick={() => handleZoomStep(-0.35)}
-              disabled={zoom <= 1}
-              className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 text-xs font-bold flex items-center gap-1 cursor-pointer"
-              title="Thu nhỏ bản đồ"
+              onClick={handleZoomOut}
+              className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              title="Thu nhỏ bản đồ GIS"
             >
               <ZoomOut className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Thu nhỏ</span>
             </button>
-
-            <span className="px-2 py-1 rounded-lg bg-slate-900 text-white font-mono text-[11px] font-bold min-w-[50px] text-center">
-              {Math.round(zoom * 100)}%
+            <span className="px-2 py-1 rounded-lg bg-[#152c44] text-amber-200 font-mono text-[11px] font-bold min-w-[44px] text-center">
+              Z{currentZoom}
             </span>
-
             <button
               type="button"
-              onClick={() => handleZoomStep(0.35)}
-              disabled={zoom >= 3.4}
-              className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 text-xs font-bold flex items-center gap-1 cursor-pointer"
-              title="Phóng to bản đồ để tách các điểm gần nhau"
+              onClick={handleZoomIn}
+              className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              title="Phóng to bản đồ GIS"
             >
               <ZoomIn className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Phóng to</span>
             </button>
-
             <button
               type="button"
               onClick={handleFocusTarget}
-              className="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
-              title="Phóng to và căn giữa vào đối tượng đang chọn"
+              className="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#163a5f] border border-sky-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              title="Căn giữa vào đối tượng đang chọn"
             >
               <Crosshair className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Tâm điểm</span>
             </button>
-
-            {zoom > 1 && (
-              <button
-                type="button"
-                onClick={handleResetView}
-                className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
-                title="Đặt lại tỉ lệ 100%"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>100%</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleResetView}
+              className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              title="Về toàn cảnh phường"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Toàn cảnh</span>
+            </button>
           </div>
 
-          {/* Expand & Google Maps Link */}
+          {/* Base Map Switcher + Expand + OpenStreetMap link */}
           <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-[11px]">
+              {(Object.keys(BASE_TILE_LAYERS) as BaseMapStyle[]).map((styleKey) => (
+                <button
+                  key={styleKey}
+                  type="button"
+                  onClick={() => setBaseStyle(styleKey)}
+                  className={`px-2 py-0.5 rounded-md font-bold cursor-pointer transition-colors ${
+                    baseStyle === styleKey
+                      ? 'bg-[#163a5f] text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {BASE_TILE_LAYERS[styleKey].label}
+                </button>
+              ))}
+            </div>
+
             <button
               type="button"
               onClick={() => setHideSecondaryLabels((v) => !v)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border flex items-center gap-1 cursor-pointer ${
+              className={`px-2 py-1 rounded-lg text-[11px] font-bold border flex items-center gap-1 cursor-pointer ${
                 hideSecondaryLabels
                   ? 'bg-slate-900 text-white border-slate-900'
                   : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
               }`}
-              title="Ẩn bớt nhãn chữ phụ để tránh đè chữ khi nhiều điểm gần nhau"
+              title="Ẩn/hiện nhãn phụ để bản đồ thoáng hơn"
             >
               {hideSecondaryLabels ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-              <span>{hideSecondaryLabels ? 'Đang ẩn nhãn phụ' : 'Gọn nhãn chữ'}</span>
+              <span className="hidden sm:inline">{hideSecondaryLabels ? 'Hiện nhãn' : 'Gọn nhãn'}</span>
             </button>
 
             <a
-              href={externalMapsUrl}
+              href={osmExternalUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold flex items-center gap-1 shadow-2xs"
-              title="Mở vị trí hiện tại trên Google Maps"
+              title="Mở vị trí / chỉ đường trên OpenStreetMap"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>Google Maps</span>
+              <span className="hidden sm:inline">OSM</span>
             </a>
 
             <button
               type="button"
               onClick={() => setIsExpanded((v) => !v)}
-              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-              title={isExpanded ? 'Thu gọn bản đồ' : 'Mở rộng bản đồ toàn khung'}
+              className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+              title={isExpanded ? 'Thu gọn bản đồ' : 'Mở rộng bản đồ toàn màn hình'}
             >
               {isExpanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
               <span className="hidden sm:inline">{isExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
@@ -343,11 +955,72 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
           </div>
         </div>
 
-        {/* Layer Visibility Toggle Row (Ẩn / Hiện các nhóm thông tin trên bản đồ) */}
+        {/* Layer Visibility Toggle Row */}
         <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-100 text-[11px]">
-          <span className="font-black text-slate-500 uppercase tracking-wider mr-1">
-            Lớp hiển thị:
+          <span className="font-black text-slate-500 uppercase tracking-wider mr-0.5 flex items-center gap-1">
+            <Layers className="w-3 h-3" />
+            Lớp GIS:
           </span>
+
+          {clusters.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowClusters((v) => !v)}
+              className={`px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 cursor-pointer ${
+                showClusters
+                  ? 'bg-[#163a5f] text-white border-[#163a5f]'
+                  : 'bg-white text-slate-500 border-slate-300 line-through'
+              }`}
+            >
+              <Compass className="w-3 h-3" />
+              <span>Cụm tổ ({clusters.length})</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowGroups((v) => !v)}
+            className={`px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 cursor-pointer ${
+              showGroups
+                ? 'bg-emerald-700 text-white border-emerald-700'
+                : 'bg-white text-slate-500 border-slate-300 line-through'
+            }`}
+          >
+            <Users className="w-3 h-3" />
+            <span>Tổ dân phố ({pinnedGroups.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowOsmPois((v) => !v)}
+            className={`px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 cursor-pointer ${
+              showOsmPois
+                ? 'bg-teal-700 text-white border-teal-700'
+                : 'bg-white text-slate-700 border-slate-300 hover:bg-teal-50'
+            }`}
+            title="Tải dữ liệu thời gian thực Trường học, Y tế, Chợ, Cơ quan từ OpenStreetMap"
+          >
+            {isLoadingOsm ? (
+              <Loader2 className="w-3 h-3 animate-spin" />
+            ) : (
+              <MapPin className="w-3 h-3" />
+            )}
+            <span>
+              Hạ tầng OSM {osmSnapshot && showOsmPois ? `(${osmSnapshot.pois.length})` : ''}
+            </span>
+          </button>
+
+          {showOsmPois && (
+            <button
+              type="button"
+              disabled={isLoadingOsm}
+              onClick={() => void loadOsmData(true)}
+              className="px-1.5 py-0.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              title="Làm mới dữ liệu OpenStreetMap thời gian thực"
+            >
+              <RefreshCw className={`w-3 h-3 ${isLoadingOsm ? 'animate-spin' : ''}`} />
+            </button>
+          )}
 
           {households.length > 0 && (
             <>
@@ -363,7 +1036,6 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
                 <Home className="w-3 h-3" />
                 <span>Hộ dân ({households.length})</span>
               </button>
-
               {showHouseholds && activeHousehold && households.length > 1 && (
                 <button
                   type="button"
@@ -374,24 +1046,11 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
                       : 'bg-sky-50 text-[#163a5f] border-sky-200 hover:bg-sky-100'
                   }`}
                 >
-                  {onlySelectedHousehold ? '✓ Chỉ hiện hộ đang chọn' : 'Chỉ hiện hộ đang chọn'}
+                  {onlySelectedHousehold ? '✓ Chỉ hộ đang chọn' : 'Chỉ hộ đang chọn'}
                 </button>
               )}
             </>
           )}
-
-          <button
-            type="button"
-            onClick={() => setShowGroups((v) => !v)}
-            className={`px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 cursor-pointer ${
-              showGroups
-                ? 'bg-emerald-700 text-white border-emerald-700'
-                : 'bg-white text-slate-500 border-slate-300 line-through'
-            }`}
-          >
-            <Users className="w-3 h-3" />
-            <span>Tổ dân phố ({groups.length})</span>
-          </button>
 
           {reports.length > 0 && (
             <button
@@ -408,7 +1067,7 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
             </button>
           )}
 
-          {routeFromPoint && activeHousehold && (
+          {routeInfo && (
             <button
               type="button"
               onClick={() => setShowRoute((v) => !v)}
@@ -419,7 +1078,7 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
               }`}
             >
               <Route className="w-3 h-3" />
-              <span>Tuyến chỉ đường</span>
+              <span>Tuyến ({formatDistanceLabel(routeInfo.distKm)})</span>
             </button>
           )}
 
@@ -433,372 +1092,104 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
             }`}
           >
             <Landmark className="w-3 h-3" />
-            <span>UBND &amp; Địa danh</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowRoads((v) => !v)}
-            className={`px-2 py-0.5 rounded-lg font-bold border cursor-pointer ${
-              showRoads
-                ? 'bg-slate-700 text-white border-slate-700'
-                : 'bg-white text-slate-500 border-slate-300 line-through'
-            }`}
-          >
-            <span>Tên đường</span>
+            <span>UBND &amp; Mốc</span>
           </button>
         </div>
-      </div>
 
-      {/* Interactive Zoomable & Pannable Map Viewport */}
-      <div
-        ref={viewportRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUpOrCancel}
-        onPointerCancel={handlePointerUpOrCancel}
-        onClick={handleContainerClick}
-        role={interactivePinMode ? 'button' : 'region'}
-        aria-label={
-          interactivePinMode
-            ? `Bản đồ số ${ward.name}, chạm vào điểm bất kỳ để đặt ghim vị trí`
-            : `Bản đồ số ${ward.name}`
-        }
-        className={`relative w-full ${
-          isExpanded ? 'h-[68vh] min-h-[460px]' : heightClass
-        } rounded-2xl overflow-hidden border-2 border-slate-300 bg-[#f6f5f0] select-none shadow-inner touch-none ${
-          interactivePinMode
-            ? 'cursor-crosshair'
-            : zoom > 1
-              ? isDragging
-                ? 'cursor-grabbing'
-                : 'cursor-grab'
-              : ''
-        }`}
-      >
-        {/* Transformed Canvas */}
-        <div
-          ref={canvasRef}
-          style={{
-            transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
-            transformOrigin: 'center center',
-            transition: isDragging ? 'none' : 'transform 180ms ease-out'
-          }}
-          className="absolute inset-0 w-full h-full"
-        >
-          {/* Subtle map grid, roads & water edge */}
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="absolute inset-0 w-full h-full pointer-events-none"
-          >
-            <defs>
-              <pattern id={`grid-${ward.id}`} width="10" height="10" patternUnits="userSpaceOnUse">
-                <path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e2e8f0" strokeWidth="0.35" />
-              </pattern>
-            </defs>
-            <rect width="100" height="100" fill={`url(#grid-${ward.id})`} />
-
-            {/* Urban green / residential blocks */}
-            <rect x="20" y="14" width="24" height="20" rx="2" fill="#e9f2e6" opacity="0.7" />
-            <rect x="58" y="48" width="20" height="18" rx="2" fill="#e9f2e6" opacity="0.65" />
-            <rect x="22" y="74" width="26" height="14" rx="2" fill="#edf1f5" opacity="0.8" />
-
-            {/* River or Bay water edge */}
-            {config.waterEdge === 'right' && (
-              <path d="M 88 0 L 100 0 L 100 100 L 86 100 Q 89 50 88 0 Z" fill="#bae6fd" opacity="0.75" />
-            )}
-            {config.waterEdge === 'top' && (
-              <path d="M 0 0 L 100 0 L 100 16 Q 50 20 0 14 Z" fill="#bae6fd" opacity="0.75" />
-            )}
-            {config.waterEdge === 'bottom' && (
-              <path d="M 0 86 Q 50 82 100 88 L 100 100 L 0 100 Z" fill="#bae6fd" opacity="0.75" />
-            )}
-
-            {/* Main roads (always visible for street geometry, labels controlled by showRoads) */}
-            {config.roads.map((road) => (
-              <g key={road.id}>
-                <line
-                  x1={road.x1}
-                  y1={road.y1}
-                  x2={road.x2}
-                  y2={road.y2}
-                  stroke="#cbd5e1"
-                  strokeWidth={(road.width || 2.8) + 1.2}
-                  strokeLinecap="round"
-                />
-                <line
-                  x1={road.x1}
-                  y1={road.y1}
-                  x2={road.x2}
-                  y2={road.y2}
-                  stroke="#ffffff"
-                  strokeWidth={road.width || 2.8}
-                  strokeLinecap="round"
-                />
-              </g>
-            ))}
-
-            {/* Directional Route Line to Selected Household */}
-            {showRoute && routeFromPoint && activeHousehold && (
-              <g>
-                <line
-                  x1={routeFromPoint.x}
-                  y1={routeFromPoint.y}
-                  x2={activeHousehold.mapX}
-                  y2={activeHousehold.mapY}
-                  stroke="#0284c7"
-                  strokeWidth={1.6 / Math.sqrt(zoom)}
-                  strokeDasharray="2.5 1.8"
-                  strokeLinecap="round"
-                />
-                <circle cx={routeFromPoint.x} cy={routeFromPoint.y} r={1.8 / Math.sqrt(zoom)} fill="#0284c7" />
-                <circle cx={activeHousehold.mapX} cy={activeHousehold.mapY} r={2.2 / Math.sqrt(zoom)} fill="#163a5f" />
-              </g>
-            )}
-          </svg>
-
-          {/* Road name labels */}
-          {showRoads &&
-            !hideSecondaryLabels &&
-            config.roads.map((road) => {
-              const midX = (road.x1 + road.x2) / 2;
-              const midY = (road.y1 + road.y2) / 2;
-              return (
-                <div
-                  key={`${road.id}-lbl`}
-                  style={{
-                    left: `${midX}%`,
-                    top: `${midY}%`,
-                    transform: `translate(-50%, -50%) scale(${markerCounterScale})`
-                  }}
-                  className="absolute pointer-events-none z-5 px-1.5 py-0.5 rounded bg-white/85 text-[10px] font-bold text-slate-600 border border-slate-200 whitespace-nowrap shadow-2xs"
-                >
-                  {road.label}
-                </div>
-              );
-            })}
-
-          {/* Water body label */}
-          {!hideSecondaryLabels && config.waterEdge && config.waterEdge !== 'none' && config.waterLabel && (
-            <div
-              style={{ transform: `scale(${markerCounterScale})`, transformOrigin: 'top right' }}
-              className={`absolute pointer-events-none z-5 text-[10px] font-bold text-sky-900 bg-sky-100/85 px-2 py-0.5 rounded border border-sky-200 ${
-                config.waterEdge === 'right'
-                  ? 'right-2 top-3'
-                  : config.waterEdge === 'top'
-                    ? 'left-1/2 -translate-x-1/2 top-2'
-                    : 'left-1/2 -translate-x-1/2 bottom-2'
+        {/* Quick Cluster Jump Strip when Ward has GIS Clusters (e.g. Phường Hải Vân) */}
+        {clusters.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-100 text-[11px]">
+            <span className="font-bold text-slate-500 mr-0.5">Chọn nhanh cụm:</span>
+            <button
+              type="button"
+              onClick={handleResetView}
+              className={`px-2 py-0.5 rounded-md font-bold border cursor-pointer ${
+                !selectedClusterId
+                  ? 'bg-[#163a5f] text-white border-[#163a5f]'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
               }`}
             >
-              {config.waterLabel}
-            </div>
-          )}
-
-          {/* Ward HQ & Landmarks */}
-          {showBaseLandmarks &&
-            config.landmarks.map((lm) => (
-              <div
-                key={lm.id}
-                style={{
-                  left: `${lm.x}%`,
-                  top: `${lm.y}%`,
-                  transform: `translate(-50%, -50%) scale(${markerCounterScale})`
-                }}
-                className="absolute pointer-events-none z-10 flex flex-col items-center"
-              >
-                {lm.kind === 'hq' ? (
-                  <>
-                    <div className="w-8 h-8 rounded-xl bg-[#163a5f] text-amber-300 flex items-center justify-center shadow-md ring-2 ring-white">
-                      <Landmark className="w-4 h-4" />
-                    </div>
-                    {!hideSecondaryLabels && (
-                      <span className="mt-1 px-2 py-0.5 rounded bg-[#152c44] text-white text-[10px] font-extrabold whitespace-nowrap shadow-xs">
-                        {lm.label}
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  !hideSecondaryLabels && (
-                    <span className="px-2 py-0.5 rounded bg-stone-800/80 text-white text-[10px] font-semibold whitespace-nowrap">
-                      {lm.label}
-                    </span>
-                  )
-                )}
-              </div>
-            ))}
-
-          {/* Residential Group (Tổ dân phố) Markers */}
-          {showGroups &&
-            groups.map((grp) => {
-              const isSelected = grp.id === selectedGroupId;
+              Toàn phường ({pinnedGroups.length} tổ)
+            </button>
+            {clusters.map((cl) => {
+              const cnt = pinnedGroups.filter((g) => g.clusterId === cl.id).length;
+              const isSel = cl.id === selectedClusterId;
               return (
                 <button
-                  key={grp.id}
-                  data-map-marker="true"
+                  key={cl.id}
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectGroup?.(grp);
+                  onClick={() => {
+                    onSelectCluster?.(cl);
+                    mapInstanceRef.current?.flyToBounds(L.latLngBounds(cl.polygon), {
+                      padding: [28, 28],
+                      maxZoom: cl.zoom,
+                      duration: 0.65
+                    });
                   }}
-                  style={{
-                    left: `${grp.mapX}%`,
-                    top: `${grp.mapY}%`,
-                    transform: `translate(-50%, -50%) scale(${
-                      isSelected ? markerCounterScale * 1.1 : markerCounterScale
-                    })`
-                  }}
-                  className={`absolute z-20 flex flex-col items-center cursor-pointer transition-transform ${
-                    isSelected ? 'z-30' : 'hover:z-30'
+                  className={`px-2 py-0.5 rounded-md font-bold border flex items-center gap-1 cursor-pointer ${
+                    isSel ? 'text-white shadow-2xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                   }`}
-                  title={`${grp.name} · ${grp.leaderName}`}
+                  style={
+                    isSel
+                      ? { backgroundColor: cl.color, borderColor: cl.color }
+                      : { borderLeftColor: cl.color, borderLeftWidth: 3 }
+                  }
                 >
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center shadow-sm border-2 ${
-                      isSelected
-                        ? 'bg-emerald-700 border-amber-300 text-white ring-3 ring-emerald-500/30'
-                        : 'bg-white border-emerald-700 text-emerald-800'
-                    }`}
-                  >
-                    <Users className="w-3.5 h-3.5" />
-                  </div>
-                  {(!hideSecondaryLabels || isSelected) && (
-                    <span
-                      className={`mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap shadow-xs border ${
-                        isSelected
-                          ? 'bg-emerald-800 text-white border-emerald-900'
-                          : 'bg-white/95 text-slate-800 border-slate-300'
-                      }`}
-                    >
-                      {grp.name.split(' - ')[0]}
-                    </span>
-                  )}
+                  <span>{cl.shortName}</span>
+                  <span className={isSel ? 'text-white/90' : 'text-slate-500'}>({cnt})</span>
                 </button>
               );
             })}
+          </div>
+        )}
+      </div>
 
-          {/* Existing Civic Reports Pins */}
-          {showReports &&
-            reports.map((rep) => {
-              const isFocused = rep.id === focusedReportId;
-              const bgColor = CATEGORY_COLORS[rep.category] || CATEGORY_COLORS.khac;
-              return (
-                <button
-                  key={rep.id}
-                  data-map-marker="true"
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectReport?.(rep);
-                  }}
-                  style={{
-                    left: `${rep.mapX}%`,
-                    top: `${rep.mapY}%`,
-                    transform: `translate(-50%, -50%) scale(${
-                      isFocused ? markerCounterScale * 1.18 : markerCounterScale
-                    })`
-                  }}
-                  className={`absolute z-25 flex flex-col items-center cursor-pointer transition-transform ${
-                    isFocused ? 'z-35' : 'hover:z-35'
-                  }`}
-                  title={`${rep.title} (${CATEGORY_LABELS[rep.category]})`}
-                >
-                  <div
-                    style={{ backgroundColor: bgColor }}
-                    className={`w-7 h-7 rounded-full flex items-center justify-center shadow-md border-2 border-white ${
-                      isFocused ? 'ring-3 ring-slate-900/40' : ''
-                    }`}
-                  >
-                    <CategoryPinIcon category={rep.category} />
-                  </div>
-                  {isFocused && (
-                    <span className="mt-1 px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold max-w-[180px] truncate shadow-md">
-                      {rep.title}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+      {/* Interactive Leaflet Map Container */}
+      <div
+        className={`relative z-0 isolate w-full ${
+          isExpanded ? 'h-[68vh] min-h-[460px]' : heightClass
+        } rounded-2xl overflow-hidden border-2 border-slate-300 bg-[#e8eef3] shadow-inner ${
+          interactivePinMode ? 'wca-map-crosshair' : ''
+        }`}
+      >
+        <div ref={mapContainerRef} className="w-full h-full z-0" />
 
-          {/* Household Pins (when inspecting households in a Tổ) */}
-          {displayedHouseholds.map((hh) => {
-            const isSelectedHh = hh.id === selectedHouseholdId;
-            return (
-              <button
-                key={hh.id}
-                data-map-marker="true"
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectHousehold?.(hh);
-                }}
-                style={{
-                  left: `${hh.mapX}%`,
-                  top: `${hh.mapY}%`,
-                  transform: `translate(-50%, -50%) scale(${
-                    isSelectedHh ? markerCounterScale * 1.15 : markerCounterScale
-                  })`
-                }}
-                className={`absolute flex flex-col items-center cursor-pointer transition-transform ${
-                  isSelectedHh ? 'z-40' : 'z-30 hover:z-35'
-                }`}
-                title={`${hh.headOfHousehold} · ${hh.address}`}
-              >
-                <div
-                  className={`w-7 h-7 rounded-xl flex items-center justify-center shadow-md border-2 ${
-                    isSelectedHh
-                      ? 'bg-[#163a5f] border-amber-300 text-white ring-3 ring-amber-400/50'
-                      : 'bg-sky-700 border-white text-white'
-                  }`}
-                >
-                  <Home className="w-3.5 h-3.5" />
-                </div>
-                {isSelectedHh && (
-                  <span className="mt-0.5 px-2 py-0.5 rounded bg-[#152c44] text-white text-[10px] font-black max-w-[180px] truncate shadow-md">
-                    {hh.headOfHousehold}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-
-          {/* User Active Selected Pin for New Report / Household Pin */}
-          {selectedPin && (
-            <div
-              style={{
-                left: `${selectedPin.x}%`,
-                top: `${selectedPin.y}%`,
-                transform: `translate(-50%, -100%) scale(${markerCounterScale})`
-              }}
-              className="absolute z-45 pointer-events-none flex flex-col items-center"
-            >
-              <span className="mb-0.5 px-2 py-0.5 rounded bg-[#163a5f] text-white text-[10px] font-black whitespace-nowrap shadow-md">
-                Vị trí đã ghim
-              </span>
-              <MapPin className="w-8 h-8 text-[#163a5f] fill-amber-300 drop-shadow-md" />
-            </div>
-          )}
-        </div>
-
-        {/* Fixed Map Overlays (Do not scale with zoom) */}
         {interactivePinMode && (
-          <div className="absolute top-2.5 left-2.5 pointer-events-none z-30">
-            <span className="px-3 py-1.5 rounded-xl bg-slate-900/85 text-white text-[11px] font-bold shadow-sm">
-              Chạm vào bản đồ để đặt ghim vị trí {zoom > 1 ? '· Kéo để di chuyển' : ''}
+          <div className="pointer-events-none absolute top-2.5 left-2.5 z-[450]">
+            <span className="px-3 py-1.5 rounded-xl bg-[#152c44]/90 text-white text-[11px] font-bold shadow-sm">
+              Chạm lên bản đồ OpenStreetMap để ghim vị trí
             </span>
           </div>
         )}
 
-        {!interactivePinMode && zoom > 1 && (
-          <div className="absolute bottom-2.5 left-2.5 pointer-events-none z-30">
-            <span className="px-2.5 py-1 rounded-lg bg-slate-900/80 text-white text-[10px] font-bold shadow-sm">
-              Kéo bản đồ để xem xung quanh · Đang phóng {Math.round(zoom * 100)}%
+        {tileNotice && (
+          <div className="pointer-events-none absolute bottom-7 left-2.5 z-[450]">
+            <span className="px-2.5 py-1 rounded-lg bg-amber-900/90 text-amber-100 text-[10px] font-bold shadow-sm">
+              {tileNotice}
+            </span>
+          </div>
+        )}
+
+        {showOsmPois && osmSnapshot && (
+          <div className="pointer-events-none absolute top-2.5 right-2.5 z-[450]">
+            <span
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold shadow-sm ${
+                osmSnapshot.sourceStatus === 'offline'
+                  ? 'bg-amber-800/90 text-amber-100'
+                  : 'bg-teal-800/90 text-white'
+              }`}
+            >
+              {osmSnapshot.sourceStatus === 'live'
+                ? `OSM trực tiếp · ${osmSnapshot.pois.length} điểm`
+                : osmSnapshot.sourceStatus === 'cached'
+                  ? `OSM đã đồng bộ · ${osmSnapshot.pois.length} điểm`
+                  : 'Chưa kết nối được Overpass API'}
             </span>
           </div>
         )}
       </div>
 
-      {/* Clean Legend Row */}
+      {/* Compact Legend */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-700 font-medium px-1">
         {showBaseLandmarks && (
           <span className="inline-flex items-center gap-1.5">
@@ -809,34 +1200,51 @@ export const WardDigitalMap: React.FC<WardDigitalMapProps> = ({
         {showGroups && (
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full border-2 border-emerald-700 bg-white inline-block" />
-            Nhà văn hóa Tổ dân phố
+            Tổ dân phố / Nhà văn hóa
           </span>
         )}
         {showHouseholds && households.length > 0 && (
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-sm bg-sky-700 inline-block" />
-            Hộ gia đình trong Tổ
+            Hộ gia đình
           </span>
         )}
-        {showReports && reports.length > 0 && (
+        {showClusters && clusters.length > 0 && clusterDensityMode && (
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold">
+            Mật độ:
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#15803d] inline-block" /> thấp
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#0f766e] inline-block" /> TB
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#0284c7] inline-block" /> cao
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#b45309] inline-block" /> rất cao
+          </span>
+        )}
+        {showOsmPois && osmSnapshot && osmSnapshot.pois.length > 0 && (
           <>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-amber-600 inline-block" />
-              Điện/Chiếu sáng
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block" />
+              Trường học ({osmSnapshot.counts.school})
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-violet-600 inline-block" />
-              Đường/Cống
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-red-600 inline-block" />
+              Y tế ({osmSnapshot.counts.health})
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-emerald-600 inline-block" />
-              Rác/Môi trường
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-blue-700 inline-block" />
-              An ninh
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-600 inline-block" />
+              Chợ ({osmSnapshot.counts.market})
             </span>
           </>
+        )}
+        {showReports && reports.length > 0 && (
+          <span className="inline-flex items-center gap-1.5 text-slate-600">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-600 inline-block" />
+            Điện
+            <span className="w-2.5 h-2.5 rounded-full bg-violet-600 inline-block" />
+            Đường
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block" />
+            Rác
+            <span className="w-2.5 h-2.5 rounded-full bg-blue-700 inline-block" />
+            ANTT
+          </span>
         )}
       </div>
     </div>

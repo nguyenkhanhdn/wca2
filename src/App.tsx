@@ -15,6 +15,7 @@ import { WardMindmapView } from './components/WardMindmapView';
 import { PrecheckDocumentScreen } from './components/PrecheckDocumentScreen';
 import { TdpConnectScreen } from './components/TdpConnectScreen';
 import { CivicReportScreen } from './components/CivicReportScreen';
+import { WardGisMapScreen } from './components/WardGisMapScreen';
 import { EmergencySosScreen } from './components/EmergencySosScreen';
 import { UrgentNotificationCenter } from './components/UrgentNotificationCenter';
 import { CommunityRiseScreen } from './components/CommunityRiseScreen';
@@ -112,7 +113,7 @@ const AppContent: React.FC = () => {
         {/* Urgent TDP/Ward Notifications (Banner on inner pages, live toast & drawer across citizen screens) */}
         <UrgentNotificationCenter />
 
-        {syncMessage && ['admin','tdp_connect','civic_report'].includes(currentScreen) &&
+        {syncMessage && ['admin','tdp_connect','civic_report','gis_map'].includes(currentScreen) &&
           <div role="status" className="bg-amber-50 text-amber-950 text-sm text-center p-2">{syncMessage}</div>}
         {/* Screen Router */}
         <main className="flex-1 min-w-0">
@@ -123,6 +124,7 @@ const AppContent: React.FC = () => {
           {currentScreen === 'precheck_guide' && <PrecheckDocumentScreen />}
           {currentScreen === 'tdp_connect' && <TdpConnectScreen />}
           {currentScreen === 'civic_report' && <CivicReportScreen />}
+          {currentScreen === 'gis_map' && <WardGisMapScreen />}
           {currentScreen === 'sos_emergency' && <EmergencySosScreen />}
           {currentScreen === 'community_rise' && <CommunityRiseScreen />}
           {isAdminLoggedIn && <SupportDesk>{currentScreen === 'admin' && <AdminPanel />}</SupportDesk>}

@@ -101,6 +101,7 @@ export const AdminCommunityManager: React.FC = () => {
 
   // --- SECTION 1 (CADRE ONLY): INTERACTIVE TỔ STATS, HOUSEHOLD LOOKUP & ROUTE DIRECTIONS ---
   const [routeGroupId, setRouteGroupId] = useState<string>(currentWardGroups[0]?.id || '');
+  const [routeClusterId, setRouteClusterId] = useState<string>('');
   const [routePolicyFilter, setRoutePolicyFilter] = useState<HouseholdPolicyCategory | 'all'>('all');
   const [groupSearch, setGroupSearch] = useState('');
   const statsDialog = React.useRef<HTMLDialogElement>(null);
@@ -152,6 +153,7 @@ export const AdminCommunityManager: React.FC = () => {
     setHhPolicyFilter('all');
     setHhSearch('');
     setRoutePolicyFilter('all');
+    setRouteClusterId('');
     setRouteSearch('');
     setGroupSearch('');
   }, [selectedWard.id]);
@@ -225,7 +227,11 @@ export const AdminCommunityManager: React.FC = () => {
   const selectedRouteGroup =
     currentWardGroups.find((g) => g.id === routeGroupId) || currentWardGroups[0];
 
-  const matchingGroups = currentWardGroups.filter(g => lookupKey(g.name).includes(lookupKey(groupSearch)));
+  const wardClusters = getWardMapConfig(selectedWard.id).clusters || [];
+  const matchingGroups = currentWardGroups.filter((g) => {
+    if (routeClusterId && g.clusterId !== routeClusterId) return false;
+    return lookupKey(g.name).includes(lookupKey(groupSearch));
+  });
   const routeGroupHouseholds = useMemo(() => {
     const q = lookupKey(routeSearch);
     return currentWardHouseholds.filter((hh) => {
@@ -672,8 +678,23 @@ export const AdminCommunityManager: React.FC = () => {
             <div className="lg:col-span-4 min-w-0 space-y-3">
               <section className="bg-white rounded-2xl p-3 border border-slate-200 space-y-2">
                 <h3 className="text-sm font-semibold text-slate-900">
-                  Tổ dân phố <span className="font-normal text-slate-500">({currentWardGroups.length})</span>
+                  Tổ dân phố <span className="font-normal text-slate-500">({matchingGroups.length}/{currentWardGroups.length})</span>
                 </h3>
+                {wardClusters.length > 0 && (
+                  <select
+                    aria-label="Lọc theo cụm bản đồ GIS"
+                    value={routeClusterId}
+                    onChange={(e) => setRouteClusterId(e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-sky-50/60 font-semibold text-[#152c44]"
+                  >
+                    <option value="">Tất cả {wardClusters.length} cụm địa lý</option>
+                    {wardClusters.map((cl) => (
+                      <option key={cl.id} value={cl.id}>
+                        {cl.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <input type="search" aria-label="Tìm tổ dân phố" placeholder="Tìm tổ dân phố…"
                   value={groupSearch} onChange={e=>setGroupSearch(e.target.value)}
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs"/>
@@ -853,13 +874,17 @@ export const AdminCommunityManager: React.FC = () => {
                         <span>Đường đến hộ dân</span>
                       </h4>
                       <a
-                        href={`https://www.google.com/maps/dir/?api=1&destination=${selectedHousehold.lat},${selectedHousehold.lng}`}
+                        href={
+                          selectedRouteGroup && selectedRouteGroup.hasPin !== false
+                            ? `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${selectedRouteGroup.lat}%2C${selectedRouteGroup.lng}%3B${selectedHousehold.lat}%2C${selectedHousehold.lng}`
+                            : `https://www.openstreetmap.org/?mlat=${selectedHousehold.lat}&mlon=${selectedHousehold.lng}#map=16/${selectedHousehold.lat}/${selectedHousehold.lng}`
+                        }
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-semibold text-xs inline-flex items-center gap-1.5 shadow-2xs"
+                        className="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs inline-flex items-center gap-1.5 shadow-2xs"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Mở Google Maps</span>
+                        <span>Chỉ đường OpenStreetMap</span>
                       </a>
                     </div>
 
@@ -871,19 +896,23 @@ export const AdminCommunityManager: React.FC = () => {
                       ward={selectedWard}
                       groups={currentWardGroups}
                       households={routeGroupHouseholds}
+                      selectedClusterId={routeClusterId || selectedRouteGroup?.clusterId || null}
                       selectedGroupId={selectedRouteGroup?.id}
                       selectedHouseholdId={selectedHousehold.id}
+                      onSelectCluster={(cl) => setRouteClusterId(cl ? cl.id : '')}
                       onSelectHousehold={(hh) => setSelectedHouseholdId(hh.id)}
                       routeFromPoint={
                         selectedRouteGroup && selectedRouteGroup.hasPin !== false
                           ? {
                               x: selectedRouteGroup.mapX,
                               y: selectedRouteGroup.mapY,
+                              lat: selectedRouteGroup.lat,
+                              lng: selectedRouteGroup.lng,
                               label: selectedRouteGroup.name
                             }
                           : null
                       }
-                      heightClass="h-[260px] sm:h-[300px]"
+                      heightClass="h-[290px] sm:h-[340px]"
                     />
                   </div>
 

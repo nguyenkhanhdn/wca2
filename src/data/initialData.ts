@@ -8,6 +8,7 @@ import {
   OFFICERS_HUE,
   buildRegionalDatasets
 } from './regionalDatasets';
+import { WARD_HAIVAN, HAIVAN_COUNTERS, HAIVAN_OFFICERS } from './haivanData';
 
 export const INITIAL_WARDS: Ward[] = [
   {
@@ -22,6 +23,7 @@ export const INITIAL_WARDS: Ward[] = [
     description: 'Trung tâm Phục vụ Hành chính công Phường Sơn Trà đặt tại Số 06 Nguyễn Phan Vinh, phường Sơn Trà, thành phố Đà Nẵng - Lấy người dân làm trung tâm phục vụ, ưu tiên hỗ trợ người cao tuổi và người yếu thế.',
     dialectProfile: 'danang'
   },
+  WARD_HAIVAN,
   WARD_QUANGNAM,
   WARD_HUE
 ];
@@ -135,6 +137,7 @@ const SON_TRA_COUNTERS: Counter[] = [
 
 export const INITIAL_COUNTERS: Counter[] = [
   ...SON_TRA_COUNTERS,
+  ...HAIVAN_COUNTERS,
   ...COUNTERS_QUANGNAM,
   ...COUNTERS_HUE
 ];
@@ -266,6 +269,7 @@ const SON_TRA_OFFICERS: Officer[] = [
 
 export const INITIAL_OFFICERS: Officer[] = [
   ...SON_TRA_OFFICERS,
+  ...HAIVAN_OFFICERS,
   ...OFFICERS_QUANGNAM,
   ...OFFICERS_HUE
 ];
