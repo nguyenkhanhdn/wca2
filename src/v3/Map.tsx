@@ -13,12 +13,16 @@ export default function MapView({homes,zones,open}:{homes:Row[];zones:Row[];open
  const [drawing,start]=useState(false)
  useEffect(()=>{
   if(!target.current)return
-  const m=L.map(target.current).setView(w==='ward-haivan'?[16.14,108.1]:[16.088,108.245],13)
+  const el=target.current
+  const m=L.map(el).setView(w==='ward-haivan'?[16.14,108.1]:[16.088,108.245],13)
   map.current=m
   basemaps(L,m)
   const pins=homes.filter(valid).map(h=>[h.lat,h.lng] as L.LatLngTuple)
   if(pins.length)m.fitBounds(pins,{maxZoom:16,padding:[24,24]})
-  return ()=>{m.remove();map.current=null}
+  const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>m.invalidateSize()):null
+  ro?.observe(el)
+  const t=setTimeout(()=>m.invalidateSize(),120)
+  return ()=>{clearTimeout(t);ro?.disconnect();m.remove();map.current=null}
  },[w])
  useEffect(()=>{
   const m=map.current!

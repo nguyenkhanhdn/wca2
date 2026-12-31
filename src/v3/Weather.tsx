@@ -14,8 +14,12 @@ function ForecastMap({items,day}:{items:Row[];day:number}){
   let closed=false,dispose=()=>{}
   void Promise.all([import('leaflet'),import('leaflet/dist/leaflet.css')]).then(([lib])=>{
     if(closed||!target.current)return
-    const L=lib.default,m=L.map(target.current)
-    dispose=()=>m.remove()
+    const el=target.current
+    const L=lib.default,m=L.map(el)
+    const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>m.invalidateSize()):null
+    ro?.observe(el)
+    const timer=setTimeout(()=>m.invalidateSize(),120)
+    dispose=()=>{clearTimeout(timer);ro?.disconnect();m.remove()}
     m.fitBounds(items.map(f=>[f.lat,f.lng] as [number,number]),{maxZoom:13})
     basemaps(L,m)
     for(const f of items){
