@@ -30,13 +30,15 @@ export default function Office(){
  const seedDemo=async()=>{
   if(!groups.length||seeding)return
   const names=groups.slice(0,5).map(g=>g.name).join(', ')
-  if(!confirm(`Khởi tạo 15 hộ dân mẫu cho 5 tổ đầu tiên (${names})? Các hộ mẫu đã tồn tại sẽ được bỏ qua.`))return
+  if(!confirm(`Khởi tạo 30 hộ dân mẫu cho 5 tổ đầu tiên (${names})? Các hộ mẫu đã tồn tại sẽ được bỏ qua.`))return
   setSeeding(true)
-  say('Đang khởi tạo 15 hộ dân mẫu…')
+  say('Đang đồng bộ tổ và khởi tạo 30 hộ dân mẫu…')
   try{
    const res=await seedDemoHouseholdsForFirstFiveGroups(w.id,groups,all)
    cloud.reload()
-   say(`Đã khởi tạo ${res.created} hộ mẫu${res.skipped?`, bỏ qua ${res.skipped} hộ đã có`:''}${res.failed?`, lỗi ${res.failed} hộ`:''} (${res.groupsUsed.join(', ')}).`)
+   const detail=res.failed&&res.lastError?` Chi tiết lỗi: ${res.lastError}`:''
+   const synced=res.syncedGroups?` (đã đồng bộ ${res.syncedGroups} tổ lên máy chủ)`:''
+   say(`Đã khởi tạo ${res.created}/30 hộ mẫu${res.skipped?`, bỏ qua ${res.skipped} hộ đã có`:''}${res.failed?`, lỗi ${res.failed} hộ`:''}${synced} — ${res.groupsUsed.join(', ')}.${detail}`)
   }catch(e){
    say((e as Error).message||'Không thể khởi tạo dữ liệu mẫu.')
   }finally{
@@ -79,7 +81,7 @@ export default function Office(){
  {columns.map(g=>{const a=homes.filter(h=>h.groupId===g.id);return <tr key={g.id}><td>{g.name}</td><td>{a.length}</td><td>{a.filter(h=>h.members?.length===h.memberCount).length}</td><td>{a.filter(valid).length}</td></tr>})}</tbody></table></details>
  <div className="tools"><input type="search" placeholder="Tìm tên, mã hộ, địa chỉ…" value={query} onChange={e=>{find(e.target.value);more(1)}}/>
  <button className="primary" disabled={!scope.length} onClick={()=>open(empty(w.id,team||scope[0]?.id))}>+ Thêm hộ</button>
- {!supportOnly&&<button disabled={!groups.length||seeding} onClick={()=>void seedDemo()}>{seeding?'Đang khởi tạo…':'Khởi tạo hộ mẫu (5 tổ đầu)'}</button>}
+ {!supportOnly&&<button disabled={!groups.length||seeding} onClick={()=>void seedDemo()}>{seeding?'Đang khởi tạo…':'Khởi tạo 30 hộ mẫu (5 tổ đầu)'}</button>}
  {metric>=0&&<button onClick={()=>select(-1)}>{metrics[metric][0]} ×</button>}</div>
  {!supportOnly&&<div className="tools">
  <select value={size} onChange={e=>resize(e.target.value)}><option value="plate">Biển nhôm</option><option value="sticker">Tem dán</option><option value="large">Khổ lớn</option></select>
@@ -111,7 +113,7 @@ export default function Office(){
  {(cloud.data?.snapshots||[]).map(({slot,report:r})=><details key={slot}><summary>{new Date(slot).toLocaleString('vi-VN')} · {r.homes} hộ · {r.people} người · {r.reports} phản ánh · {r.openSOS} SOS chưa kết thúc</summary>{r.metrics?<table><tbody>{metrics.map(([label],i)=><tr key={label}><th>{label}</th><td>{r.metrics[i]??'—'}</td></tr>)}</tbody></table>:'Kỳ cũ chỉ lưu bốn số liệu.'}</details>)}
  </>}
  {tab===3&&<>
- {!supportOnly&&!all.length&&groups.length>0&&<div className="box tools"><span>Chưa có hộ dân trên bản đồ.</span><button className="primary" disabled={seeding} onClick={()=>void seedDemo()}>{seeding?'Đang khởi tạo…':'Khởi tạo 15 hộ mẫu (5 tổ đầu)'}</button></div>}
+ {!supportOnly&&!all.length&&groups.length>0&&<div className="box tools"><span>Chưa có hộ dân trên bản đồ.</span><button className="primary" disabled={seeding} onClick={()=>void seedDemo()}>{seeding?'Đang khởi tạo…':'Khởi tạo 30 hộ mẫu (5 tổ đầu)'}</button></div>}
  <Suspense fallback="Đang mở bản đồ…"><MapView homes={homes} zones={zones} open={open}/></Suspense>
  </>}
  {tab===4&&<>
