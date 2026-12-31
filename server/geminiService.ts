@@ -652,3 +652,211 @@ Nhiệm vụ:
     };
   }
 }
+
+export interface SynthesizeSpeechRequest {
+  text: string;
+  voice?: string;
+  dialectProfile?: string;
+}
+
+export interface SynthesizeSpeechResponse {
+  audioBase64: string;
+  mimeType: string;
+  model: string;
+  voice: string;
+}
+
+export interface SynthesizeSpeechError extends AskCitizenError {
+  fallbackToBrowserTts: true;
+}
+
+export type SynthesizeSpeechResult =
+  | { ok: true; data: SynthesizeSpeechResponse }
+  | { ok: false; error: SynthesizeSpeechError };
+
+const ALLOWED_TTS_VOICES = new Set(['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr']);
+const GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+
+// Audio transcription and TTS require v1beta (SDK 3.0+ defaults to v1).
+let cachedAudioAiKey = process.env.GEMINI_API_KEY?.trim() || '';
+export let audioAi: GoogleGenAI | null = cachedAudioAiKey
+  ? new GoogleGenAI({
+      apiKey: cachedAudioAiKey,
+      apiVersion: 'v1beta',
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build'
+        }
+      }
+    })
+  : null;
+
+function getAudioAiClient(apiKey: string): GoogleGenAI {
+  if (!audioAi || cachedAudioAiKey !== apiKey) {
+    cachedAudioAiKey = apiKey;
+    audioAi = new GoogleGenAI({
+      apiKey,
+      apiVersion: 'v1beta',
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build'
+        }
+      }
+    });
+  }
+  return audioAi;
+}
+
+function buildTtsStyle(dialectProfile?: string): string {
+  const dialect = (dialectProfile || '').toLowerCase();
+  if (dialect === 'hue') {
+    return 'Warm, gentle, respectful Vietnamese female public-service guide with soft Central Hue warmth, clear articulation, steady calm pace for senior citizens.';
+  }
+  if (dialect === 'quangnam') {
+    return 'Friendly, clear, approachable Vietnamese public-service guide with gentle Central Quang Nam warmth, natural phrasing, calm pace for senior citizens.';
+  }
+  return 'Clear, warm, polite Vietnamese public-service guide speaking calmly and naturally with crisp pronunciation for senior citizens.';
+}
+
+export async function synthesizeSpeechWithGemini(
+  body: SynthesizeSpeechRequest
+): Promise<SynthesizeSpeechResult> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    return {
+      ok: false,
+      error: {
+        status: 503,
+        code: 'MISSING_API_KEY',
+        fallbackToBrowserTts: true,
+        error:
+          'Chưa cấu hình GEMINI_API_KEY trên máy chủ. Hệ thống tự động chuyển sang chế độ đọc Text-to-Speech của trình duyệt.'
+      }
+    };
+  }
+
+  const text = sanitizeString(body?.text, 1200);
+  if (!text) {
+    return {
+      ok: false,
+      error: {
+        status: 400,
+        code: 'EMPTY_TEXT',
+        fallbackToBrowserTts: true,
+        error: 'Chưa có nội dung văn bản để đọc.'
+      }
+    };
+  }
+
+  const requestedVoice = sanitizeString(body?.voice || 'Kore', 24);
+  const voice = ALLOWED_TTS_VOICES.has(requestedVoice) ? requestedVoice : 'Kore';
+  const style = buildTtsStyle(body?.dialectProfile);
+
+  try {
+    const client = getAudioAiClient(apiKey);
+    const interaction = await client.interactions.create({
+      model: GEMINI_TTS_MODEL,
+      input: [
+        {
+          type: 'text',
+          text,
+          annotations: [
+            {
+              type: 'speech_metadata',
+              style
+            }
+          ]
+        }
+      ],
+      response_format: { type: 'audio' },
+      generation_config: {
+        speech_config: [
+          {
+            language: 'vi-VN',
+            voice
+          }
+        ]
+      },
+      store: false
+    });
+
+    const audio = interaction.output_audio;
+    if (!audio?.data) {
+      return {
+        ok: false,
+        error: {
+          status: 502,
+          code: 'EMPTY_AUDIO',
+          fallbackToBrowserTts: true,
+          error: 'Dịch vụ đọc Gemini chưa trả về âm thanh. Đã chuyển sang Text-to-Speech của trình duyệt.'
+        }
+      };
+    }
+
+    return {
+      ok: true,
+      data: {
+        audioBase64: audio.data,
+        mimeType: audio.mime_type || 'audio/wav',
+        model: GEMINI_TTS_MODEL,
+        voice
+      }
+    };
+  } catch (err: unknown) {
+    const errObj = err as { status?: number; code?: string | number; message?: string };
+    const status = typeof errObj?.status === 'number' ? errObj.status : 500;
+    const message = errObj?.message || 'Lỗi kết nối đến dịch vụ đọc Gemini.';
+
+    if (
+      status === 429 ||
+      /RESOURCE_EXHAUSTED|quota|rate.?limit|token|exceeded|exhausted|billing|insufficient/i.test(message)
+    ) {
+      return {
+        ok: false,
+        error: {
+          status: 429,
+          code: 'QUOTA_EXHAUSTED',
+          fallbackToBrowserTts: true,
+          error:
+            'Khóa API Gemini tạm hết hạn mức hoặc token đọc. Hệ thống đã tự động chuyển sang Text-to-Speech của trình duyệt.'
+        }
+      };
+    }
+
+    if (status === 400 || status === 401 || status === 403 || /API_KEY|PERMISSION_DENIED|UNAUTHENTICATED/i.test(message)) {
+      return {
+        ok: false,
+        error: {
+          status: status === 401 || status === 403 ? status : 400,
+          code: 'API_KEY_INVALID',
+          fallbackToBrowserTts: true,
+          error:
+            'Khóa GEMINI_API_KEY chưa hợp lệ hoặc chưa đủ quyền. Vui lòng kiểm tra trong Settings > Secrets; tạm thời dùng Text-to-Speech của trình duyệt.'
+        }
+      };
+    }
+
+    if (status === 404 || /NOT_FOUND/i.test(message)) {
+      return {
+        ok: false,
+        error: {
+          status: 404,
+          code: 'MODEL_NOT_FOUND',
+          fallbackToBrowserTts: true,
+          error: 'Mô hình đọc Gemini tạm chưa khả dụng. Đã chuyển sang Text-to-Speech của trình duyệt.'
+        }
+      };
+    }
+
+    return {
+      ok: false,
+      error: {
+        status: 502,
+        code: 'UPSTREAM_ERROR',
+        fallbackToBrowserTts: true,
+        error: 'Không thể kết nối dịch vụ đọc Gemini lúc này. Đã tự động chuyển sang Text-to-Speech của trình duyệt.'
+      }
+    };
+  }
+}
+

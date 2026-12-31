@@ -4,8 +4,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   askCitizenAssistant,
+  synthesizeSpeechWithGemini,
   transcribeAndClassifyCivicReport,
   type AskCitizenRequest,
+  type SynthesizeSpeechRequest,
   type TranscribeReportRequest
 } from './server/geminiService.ts';
 
@@ -39,6 +41,18 @@ async function startServer() {
   app.post('/api/gemini/transcribe-report', async (req, res) => {
     const body = (req.body || {}) as TranscribeReportRequest;
     const result = await transcribeAndClassifyCivicReport(body);
+
+    if (!result.ok) {
+      res.status(result.error.status).json(result.error);
+      return;
+    }
+
+    res.json(result.data);
+  });
+
+  app.post('/api/gemini/tts', async (req, res) => {
+    const body = (req.body || {}) as SynthesizeSpeechRequest;
+    const result = await synthesizeSpeechWithGemini(body);
 
     if (!result.ok) {
       res.status(result.error.status).json(result.error);

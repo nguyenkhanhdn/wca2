@@ -1,9 +1,11 @@
-// Web Speech Synthesis (TTS) and Web Speech Recognition (STT) for Vietnamese
+// Primary: Gemini AI TTS (/api/gemini/tts) with automatic fallback to Web Speech Synthesis (TTS).
 // Optimized for senior citizens: High naturalness, correct pronunciation ("AI" -> "Ây-ai", "Đ/c" -> "đồng chí"), 
 // robust sentence queueing that never cuts off mid-speech, and regional dialect prosody/localization.
 
 import { DialectProfile } from '../types';
 import { getDialectConfig, localizeSpokenTextForDialect } from '../data/regionalDialects';
+
+export type SpeechEngineType = 'gemini-tts' | 'browser-tts';
 
 let activeUtterances: SpeechSynthesisUtterance[] = [];
 let speechQueue: string[] = [];
@@ -12,6 +14,18 @@ let heartbeatInterval: any = null;
 let currentOnEndCallback: (() => void) | null = null;
 let currentOnErrorCallback: ((err: any) => void) | null = null;
 let cachedVoices: SpeechSynthesisVoice[] = [];
+
+let speechSessionId = 0;
+let activeAudioElement: HTMLAudioElement | null = null;
+let activeObjectUrl: string | null = null;
+let activeFetchController: AbortController | null = null;
+let geminiTtsCooldownUntil = 0;
+let lastSpeechEngine: SpeechEngineType | null = null;
+
+const MAX_GEMINI_CACHE_ITEMS = 20;
+const geminiAudioCache = new Map<string, Blob>();
+
+export const getLastSpeechEngine = (): SpeechEngineType | null => lastSpeechEngine;
 
 // Ensure voices are cached as soon as available in browser
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -527,10 +541,43 @@ export const getVietnameseVoice = (): SpeechSynthesisVoice | null => {
   return viVoices[0];
 };
 
+const cleanupGeminiAudio = () => {
+  if (activeFetchController) {
+    try {
+      activeFetchController.abort();
+    } catch {
+      // Ignore abort errors
+    }
+    activeFetchController = null;
+  }
+  if (activeAudioElement) {
+    try {
+      activeAudioElement.onended = null;
+      activeAudioElement.onerror = null;
+      activeAudioElement.pause();
+      activeAudioElement.src = '';
+    } catch {
+      // Ignore cleanup errors
+    }
+    activeAudioElement = null;
+  }
+  if (activeObjectUrl) {
+    try {
+      URL.revokeObjectURL(activeObjectUrl);
+    } catch {
+      // Ignore revoke errors
+    }
+    activeObjectUrl = null;
+  }
+};
+
 /**
- * Clears speech queue and halts all ongoing speech synthesis immediately.
+ * Clears speech queue and halts all ongoing Gemini audio and browser speech synthesis immediately.
  */
 export const stopSpeaking = () => {
+  speechSessionId += 1;
+  cleanupGeminiAudio();
+
   if (heartbeatInterval) {
     clearInterval(heartbeatInterval);
     heartbeatInterval = null;
@@ -589,41 +636,189 @@ const splitIntoSentences = (text: string): string[] => {
   return sentences.length > 0 ? sentences : [text];
 };
 
-/**
- * High-quality, robust Vietnamese speech synthesis.
- * Uses sentence queueing to prevent premature cut-off and applies phonetic expansions.
- */
-export const speakText = (
-  text: string, 
-  speed: number = 0.9, 
-  onStart?: () => void, 
-  onEnd?: () => void,
-  onError?: (err: any) => void,
-  dialectProfile?: DialectProfile
+const splitIntoGeminiChunks = (text: string, maxChars = 650): string[] => {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  if (trimmed.length <= maxChars) return [trimmed];
+
+  const sentences = splitIntoSentences(trimmed);
+  const chunks: string[] = [];
+  let buffer = '';
+
+  for (const s of sentences) {
+    if (!buffer) {
+      buffer = s;
+    } else if ((buffer + ' ' + s).length <= maxChars) {
+      buffer = `${buffer} ${s}`;
+    } else {
+      chunks.push(buffer.trim());
+      buffer = s;
+    }
+  }
+  if (buffer.trim()) chunks.push(buffer.trim());
+  return chunks.length > 0 ? chunks : [trimmed.slice(0, maxChars)];
+};
+
+const base64ToBlob = (base64: string, mimeType: string): Blob => {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mimeType || 'audio/wav' });
+};
+
+const fetchGeminiTtsBlob = async (
+  chunkText: string,
+  dialectProfile: DialectProfile | undefined,
+  parentSignal: AbortSignal
+): Promise<Blob> => {
+  const cacheKey = `${dialectProfile || 'default'}::${chunkText}`;
+  const cached = geminiAudioCache.get(cacheKey);
+  if (cached) {
+    // Refresh LRU order
+    geminiAudioCache.delete(cacheKey);
+    geminiAudioCache.set(cacheKey, cached);
+    return cached;
+  }
+
+  const timeoutController = new AbortController();
+  const timeoutId = setTimeout(() => timeoutController.abort(), 12000);
+  const onParentAbort = () => timeoutController.abort();
+  parentSignal.addEventListener('abort', onParentAbort, { once: true });
+
+  try {
+    const res = await fetch('/api/gemini/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: chunkText,
+        voice: 'Kore',
+        dialectProfile: dialectProfile || 'danang'
+      }),
+      signal: timeoutController.signal
+    });
+
+    if (!res.ok) {
+      let errCode = '';
+      try {
+        const errBody = await res.json();
+        errCode = String(errBody?.code || '');
+      } catch {
+        // Ignore JSON parse errors
+      }
+      if (res.status === 429 || errCode === 'QUOTA_EXHAUSTED' || errCode === 'RATE_LIMITED') {
+        geminiTtsCooldownUntil = Date.now() + 5 * 60 * 1000;
+      } else if (
+        res.status === 401 ||
+        res.status === 403 ||
+        res.status === 503 ||
+        errCode === 'MISSING_API_KEY' ||
+        errCode === 'API_KEY_INVALID'
+      ) {
+        geminiTtsCooldownUntil = Date.now() + 10 * 60 * 1000;
+      }
+      throw new Error(errCode || `HTTP_${res.status}`);
+    }
+
+    const data = await res.json() as { audioBase64?: string; mimeType?: string };
+    if (!data?.audioBase64) {
+      throw new Error('EMPTY_AUDIO');
+    }
+
+    const blob = base64ToBlob(data.audioBase64, data.mimeType || 'audio/wav');
+    if (geminiAudioCache.size >= MAX_GEMINI_CACHE_ITEMS) {
+      const oldestKey = geminiAudioCache.keys().next().value;
+      if (oldestKey) geminiAudioCache.delete(oldestKey);
+    }
+    geminiAudioCache.set(cacheKey, blob);
+    return blob;
+  } finally {
+    clearTimeout(timeoutId);
+    parentSignal.removeEventListener('abort', onParentAbort);
+  }
+};
+
+const playBlobWithAudioElement = (
+  blob: Blob,
+  playbackRate: number,
+  mySession: number
+): Promise<void> => {
+  return new Promise<void>((resolve, reject) => {
+    if (mySession !== speechSessionId) {
+      resolve();
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(blob);
+    activeObjectUrl = objectUrl;
+    const audio = new Audio(objectUrl);
+    activeAudioElement = audio;
+    audio.playbackRate = Math.max(0.75, Math.min(1.25, playbackRate));
+    if ('preservesPitch' in audio) {
+      audio.preservesPitch = true;
+    }
+
+    const finish = (err?: unknown) => {
+      if (activeAudioElement === audio) {
+        activeAudioElement = null;
+      }
+      if (activeObjectUrl === objectUrl) {
+        try {
+          URL.revokeObjectURL(objectUrl);
+        } catch {
+          // Ignore
+        }
+        activeObjectUrl = null;
+      } else {
+        try {
+          URL.revokeObjectURL(objectUrl);
+        } catch {
+          // Ignore
+        }
+      }
+      if (err) {
+        reject(err);
+      } else {
+        resolve();
+      }
+    };
+
+    audio.onended = () => finish();
+    audio.onerror = (e) => finish(e);
+    audio.play().catch((err) => finish(err));
+  });
+};
+
+const playWithBrowserTts = (
+  preparedText: string,
+  speed: number,
+  dialectProfile: DialectProfile | undefined,
+  mySession: number
 ) => {
+  if (mySession !== speechSessionId) return;
+
   if (!isSpeechSynthesisSupported()) {
     console.warn('Speech synthesis not supported in this browser.');
-    onError?.('Trình duyệt không hỗ trợ đọc giọng nói');
+    const errCb = currentOnErrorCallback;
+    currentOnEndCallback = null;
+    currentOnErrorCallback = null;
+    errCb?.('Trình duyệt không hỗ trợ đọc giọng nói');
     return;
   }
 
-  // Stop any previous speech & reset queue
-  stopSpeaking();
-
+  lastSpeechEngine = 'browser-tts';
   const dialectConfig = getDialectConfig(dialectProfile);
-  const preparedText = prepareVietnameseSpokenText(text, dialectProfile);
-  if (!preparedText) return;
-
   const sentences = splitIntoSentences(preparedText);
-  if (sentences.length === 0) return;
+  if (sentences.length === 0) {
+    const endCb = currentOnEndCallback;
+    currentOnEndCallback = null;
+    endCb?.();
+    return;
+  }
 
   speechQueue = [...sentences];
   isQueuePlaying = true;
-  currentOnEndCallback = onEnd || null;
-  currentOnErrorCallback = onError || null;
-
-  // Signal speech start
-  onStart?.();
 
   // Chromium keep-alive heartbeat: prevents speech engine from pausing indefinitely on long passages
   if (heartbeatInterval) clearInterval(heartbeatInterval);
@@ -638,12 +833,10 @@ export const speakText = (
     }
   }, 7000);
 
-  // Play next sentence in queue
   const playNext = () => {
-    if (!isQueuePlaying) return;
+    if (!isQueuePlaying || mySession !== speechSessionId) return;
 
     if (speechQueue.length === 0) {
-      // Completed all sentences
       isQueuePlaying = false;
       if (heartbeatInterval) {
         clearInterval(heartbeatInterval);
@@ -652,6 +845,7 @@ export const speakText = (
       activeUtterances = [];
       const cb = currentOnEndCallback;
       currentOnEndCallback = null;
+      currentOnErrorCallback = null;
       cb?.();
       return;
     }
@@ -659,7 +853,6 @@ export const speakText = (
     const currentSentence = speechQueue.shift()!;
     const utterance = new SpeechSynthesisUtterance(currentSentence);
     utterance.lang = 'vi-VN';
-    // Gentle, natural reading speed adjusted subtly by regional dialect prosody
     const effectiveRate = (speed || 0.9) * dialectConfig.ttsProsody.rateMultiplier;
     utterance.rate = Math.max(0.75, Math.min(1.2, effectiveRate));
     utterance.pitch = dialectConfig.ttsProsody.pitch;
@@ -669,14 +862,12 @@ export const speakText = (
       utterance.voice = voice;
     }
 
-    // Keep global reference so browser garbage collector does not destroy it
     activeUtterances.push(utterance);
     (window as any).__activeSpeechUtterance = utterance;
 
     utterance.onend = () => {
-      // Natural human breathing pause between sentences (120ms - 180ms)
       setTimeout(() => {
-        if (isQueuePlaying) {
+        if (isQueuePlaying && mySession === speechSessionId) {
           playNext();
         }
       }, 140);
@@ -685,12 +876,10 @@ export const speakText = (
     utterance.onerror = (e: any) => {
       console.warn('Utterance error or interrupted:', e);
       if (e.error === 'interrupted' || e.error === 'canceled') {
-        // Normal cancel by user
         return;
       }
-      // On error, attempt next sentence rather than breaking completely
       setTimeout(() => {
-        if (isQueuePlaying) {
+        if (isQueuePlaying && mySession === speechSessionId) {
           playNext();
         }
       }, 100);
@@ -700,11 +889,116 @@ export const speakText = (
       window.speechSynthesis.speak(utterance);
     } catch (err) {
       console.error('Error invoking speak:', err);
-      currentOnErrorCallback?.(err);
+      const errCb = currentOnErrorCallback;
+      currentOnEndCallback = null;
+      currentOnErrorCallback = null;
+      errCb?.(err);
     }
   };
 
   playNext();
+};
+
+/**
+ * High-quality, robust Vietnamese speech synthesis.
+ * Uses Gemini AI TTS (/api/gemini/tts) first for natural voice reading,
+ * and seamlessly falls back to browser Web Speech Synthesis (TTS) whenever
+ * the API key is missing, out of quota/tokens, or unreachable.
+ */
+export const speakText = (
+  text: string, 
+  speed: number = 0.9, 
+  onStart?: () => void, 
+  onEnd?: () => void,
+  onError?: (err: any) => void,
+  dialectProfile?: DialectProfile
+) => {
+  // Stop any previous speech & reset queue
+  stopSpeaking();
+
+  const dialectConfig = getDialectConfig(dialectProfile);
+  const preparedText = prepareVietnameseSpokenText(text, dialectProfile);
+  if (!preparedText) return;
+
+  const mySession = speechSessionId;
+  currentOnEndCallback = onEnd || null;
+  currentOnErrorCallback = onError || null;
+
+  // Signal speech start immediately so UI controls switch to "Dừng đọc"
+  onStart?.();
+
+  const canTryGemini =
+    typeof window !== 'undefined' &&
+    typeof fetch === 'function' &&
+    typeof Audio !== 'undefined' &&
+    Date.now() >= geminiTtsCooldownUntil;
+
+  if (!canTryGemini) {
+    playWithBrowserTts(preparedText, speed, dialectProfile, mySession);
+    return;
+  }
+
+  const controller = new AbortController();
+  activeFetchController = controller;
+  const chunks = splitIntoGeminiChunks(preparedText, 650);
+  const effectiveRate = (speed || 0.9) * dialectConfig.ttsProsody.rateMultiplier;
+
+  (async () => {
+    let nextPromise: Promise<Blob> | null = fetchGeminiTtsBlob(
+      chunks[0],
+      dialectProfile,
+      controller.signal
+    );
+
+    for (let i = 0; i < chunks.length; i++) {
+      if (mySession !== speechSessionId) return;
+
+      const currentPromise =
+        nextPromise || fetchGeminiTtsBlob(chunks[i], dialectProfile, controller.signal);
+      nextPromise = null;
+
+      let blob: Blob;
+      try {
+        blob = await currentPromise;
+      } catch {
+        if (mySession !== speechSessionId) return;
+        // Seamless fallback to browser Text-to-Speech from the current chunk onward
+        cleanupGeminiAudio();
+        const remaining = chunks.slice(i).join(' ');
+        playWithBrowserTts(remaining, speed, dialectProfile, mySession);
+        return;
+      }
+
+      if (mySession !== speechSessionId) return;
+
+      // Prefetch next chunk in parallel while playing the current chunk
+      if (i + 1 < chunks.length && Date.now() >= geminiTtsCooldownUntil) {
+        nextPromise = fetchGeminiTtsBlob(chunks[i + 1], dialectProfile, controller.signal);
+        nextPromise.catch(() => {
+          // Handled when awaited in next iteration
+        });
+      }
+
+      lastSpeechEngine = 'gemini-tts';
+      try {
+        await playBlobWithAudioElement(blob, effectiveRate, mySession);
+      } catch {
+        if (mySession !== speechSessionId) return;
+        // If audio element playback fails (e.g. autoplay policy), fall back to browser TTS
+        cleanupGeminiAudio();
+        const remaining = chunks.slice(i).join(' ');
+        playWithBrowserTts(remaining, speed, dialectProfile, mySession);
+        return;
+      }
+    }
+
+    if (mySession !== speechSessionId) return;
+    cleanupGeminiAudio();
+    const cb = currentOnEndCallback;
+    currentOnEndCallback = null;
+    currentOnErrorCallback = null;
+    cb?.();
+  })();
 };
 
 // Normalize Vietnamese string for robust fuzzy matching
