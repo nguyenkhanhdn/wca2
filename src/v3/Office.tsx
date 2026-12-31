@@ -4,6 +4,7 @@ import {QRCodeSVG} from 'qrcode.react'
 import {useApp} from '../context/AppContext'
 import {rpc,type Row} from './cloud'
 import {ages,empty,enrich,levels,metrics,valid,exportBook,palette} from './model'
+import {seedDemoHouseholdsForFirstFiveGroups} from './demoHomes'
 import Dossier from './Dossier'
 import Transfers from './Transfers'
 import Weather from './Weather'
@@ -24,7 +25,24 @@ export default function Office(){
  const doc=(id:string)=>cloud.list('home').find(h=>h.id===id)!
  const open=(h:Row)=>show(doc(h.id)||h)
  const [note,say]=useState('')
+ const [seeding,setSeeding]=useState(false)
  const act=async(fn:()=>Promise<any>)=>{try{await fn();cloud.reload();say('Đã cập nhật.')}catch(e){say((e as Error).message)}}
+ const seedDemo=async()=>{
+  if(!groups.length||seeding)return
+  const names=groups.slice(0,5).map(g=>g.name).join(', ')
+  if(!confirm(`Khởi tạo 15 hộ dân mẫu cho 5 tổ đầu tiên (${names})? Các hộ mẫu đã tồn tại sẽ được bỏ qua.`))return
+  setSeeding(true)
+  say('Đang khởi tạo 15 hộ dân mẫu…')
+  try{
+   const res=await seedDemoHouseholdsForFirstFiveGroups(w.id,groups,all)
+   cloud.reload()
+   say(`Đã khởi tạo ${res.created} hộ mẫu${res.skipped?`, bỏ qua ${res.skipped} hộ đã có`:''}${res.failed?`, lỗi ${res.failed} hộ`:''} (${res.groupsUsed.join(', ')}).`)
+  }catch(e){
+   say((e as Error).message||'Không thể khởi tạo dữ liệu mẫu.')
+  }finally{
+   setSeeding(false)
+  }
+ }
  const req=cloud.data?.requests||[]
  const columns=scope.filter(g=>!team||team===g.id)
  const matrix=metrics.map(([label,count],i)=>[label,...columns.map(g=>{
@@ -61,6 +79,7 @@ export default function Office(){
  {columns.map(g=>{const a=homes.filter(h=>h.groupId===g.id);return <tr key={g.id}><td>{g.name}</td><td>{a.length}</td><td>{a.filter(h=>h.members?.length===h.memberCount).length}</td><td>{a.filter(valid).length}</td></tr>})}</tbody></table></details>
  <div className="tools"><input type="search" placeholder="Tìm tên, mã hộ, địa chỉ…" value={query} onChange={e=>{find(e.target.value);more(1)}}/>
  <button className="primary" disabled={!scope.length} onClick={()=>open(empty(w.id,team||scope[0]?.id))}>+ Thêm hộ</button>
+ {!supportOnly&&<button disabled={!groups.length||seeding} onClick={()=>void seedDemo()}>{seeding?'Đang khởi tạo…':'Khởi tạo hộ mẫu (5 tổ đầu)'}</button>}
  {metric>=0&&<button onClick={()=>select(-1)}>{metrics[metric][0]} ×</button>}</div>
  {!supportOnly&&<div className="tools">
  <select value={size} onChange={e=>resize(e.target.value)}><option value="plate">Biển nhôm</option><option value="sticker">Tem dán</option><option value="large">Khổ lớn</option></select>
@@ -91,7 +110,10 @@ export default function Office(){
  <h3>Báo cáo tự động toàn phường · 7 giờ và mỗi 2 giờ khi có cảnh báo</h3>
  {(cloud.data?.snapshots||[]).map(({slot,report:r})=><details key={slot}><summary>{new Date(slot).toLocaleString('vi-VN')} · {r.homes} hộ · {r.people} người · {r.reports} phản ánh · {r.openSOS} SOS chưa kết thúc</summary>{r.metrics?<table><tbody>{metrics.map(([label],i)=><tr key={label}><th>{label}</th><td>{r.metrics[i]??'—'}</td></tr>)}</tbody></table>:'Kỳ cũ chỉ lưu bốn số liệu.'}</details>)}
  </>}
- {tab===3&&<Suspense fallback="Đang mở bản đồ…"><MapView homes={homes} zones={zones} open={open}/></Suspense>}
+ {tab===3&&<>
+ {!supportOnly&&!all.length&&groups.length>0&&<div className="box tools"><span>Chưa có hộ dân trên bản đồ.</span><button className="primary" disabled={seeding} onClick={()=>void seedDemo()}>{seeding?'Đang khởi tạo…':'Khởi tạo 15 hộ mẫu (5 tổ đầu)'}</button></div>}
+ <Suspense fallback="Đang mở bản đồ…"><MapView homes={homes} zones={zones} open={open}/></Suspense>
+ </>}
  {tab===4&&<>
  <form className="tools" onSubmit={async e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f);if(await cloud.save('rescue',{id:crypto.randomUUID(),name:d.get('name'),lat:+d.get('lat')!,lng:+d.get('lng')!}))f.reset()}}>
  <input required name="name" placeholder="Tên đội công khai"/><input name="lat" required type="number" step="any" min="-90" max="90" placeholder="Vĩ độ"/><input required type="number" step="any" min="-180" max="180" name="lng" placeholder="Kinh độ"/><button className="primary">Thêm đội</button></form>
