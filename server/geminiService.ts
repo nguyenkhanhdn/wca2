@@ -718,6 +718,86 @@ function buildTtsStyle(dialectProfile?: string): string {
   return 'Clear, warm, polite Vietnamese public-service guide speaking calmly and naturally with crisp pronunciation for senior citizens.';
 }
 
+function normalizeCleanWavBase64(base64: string, mimeType: string): { audioBase64: string; mimeType: string } {
+  const buf = Buffer.from(base64, 'base64');
+  // Strip trailing non-audio metadata chunks (e.g. C2PA/jumb) from RIFF/WAVE for universal browser decoder compatibility
+  if (
+    buf.length >= 44 &&
+    buf.slice(0, 4).toString('ascii') === 'RIFF' &&
+    buf.slice(8, 12).toString('ascii') === 'WAVE'
+  ) {
+    let offset = 12;
+    let fmtChunk: Buffer | null = null;
+    let dataChunk: Buffer | null = null;
+
+    while (offset + 8 <= buf.length) {
+      const chunkId = buf.slice(offset, offset + 4).toString('ascii');
+      const chunkSize = buf.readUInt32LE(offset + 4);
+      const dataStart = offset + 8;
+      const dataEnd = Math.min(buf.length, dataStart + chunkSize);
+
+      if (chunkId === 'fmt ') {
+        fmtChunk = buf.slice(dataStart, dataEnd);
+      } else if (chunkId === 'data') {
+        dataChunk = buf.slice(dataStart, dataEnd);
+      }
+
+      // Chunks are word-aligned (padded to even byte boundary)
+      offset = dataStart + chunkSize + (chunkSize % 2);
+    }
+
+    if (fmtChunk && dataChunk && dataChunk.length > 0) {
+      const header = Buffer.alloc(12);
+      header.write('RIFF', 0, 'ascii');
+      header.writeUInt32LE(4 + (8 + fmtChunk.length) + (8 + dataChunk.length), 4);
+      header.write('WAVE', 8, 'ascii');
+
+      const fmtHeader = Buffer.alloc(8);
+      fmtHeader.write('fmt ', 0, 'ascii');
+      fmtHeader.writeUInt32LE(fmtChunk.length, 4);
+
+      const dataHeader = Buffer.alloc(8);
+      dataHeader.write('data', 0, 'ascii');
+      dataHeader.writeUInt32LE(dataChunk.length, 4);
+
+      const cleanWav = Buffer.concat([header, fmtHeader, fmtChunk, dataHeader, dataChunk]);
+      return {
+        audioBase64: cleanWav.toString('base64'),
+        mimeType: 'audio/wav'
+      };
+    }
+  }
+
+  // If raw L16 PCM (24kHz mono 16-bit LE) arrives without a WAV header, wrap it cleanly
+  if (/audio\/l16|audio\/pcm/i.test(mimeType) && buf.length > 0) {
+    const sampleRateMatch = mimeType.match(/rate=(\d+)/i);
+    const sampleRate = sampleRateMatch ? Number(sampleRateMatch[1]) || 24000 : 24000;
+    const header = Buffer.alloc(44);
+    header.write('RIFF', 0, 'ascii');
+    header.writeUInt32LE(36 + buf.length, 4);
+    header.write('WAVE', 8, 'ascii');
+    header.write('fmt ', 12, 'ascii');
+    header.writeUInt32LE(16, 16);
+    header.writeUInt16LE(1, 20);
+    header.writeUInt16LE(1, 22);
+    header.writeUInt32LE(sampleRate, 24);
+    header.writeUInt32LE(sampleRate * 2, 28);
+    header.writeUInt16LE(2, 32);
+    header.writeUInt16LE(16, 34);
+    header.write('data', 36, 'ascii');
+    header.writeUInt32LE(buf.length, 40);
+    return {
+      audioBase64: Buffer.concat([header, buf]).toString('base64'),
+      mimeType: 'audio/wav'
+    };
+  }
+
+  return {
+    audioBase64: base64,
+    mimeType: mimeType || 'audio/wav'
+  };
+}
+
 export async function synthesizeSpeechWithGemini(
   body: SynthesizeSpeechRequest
 ): Promise<SynthesizeSpeechResult> {
@@ -793,11 +873,13 @@ export async function synthesizeSpeechWithGemini(
       };
     }
 
+    const normalized = normalizeCleanWavBase64(audio.data, audio.mime_type || 'audio/wav');
+
     return {
       ok: true,
       data: {
-        audioBase64: audio.data,
-        mimeType: audio.mime_type || 'audio/wav',
+        audioBase64: normalized.audioBase64,
+        mimeType: normalized.mimeType,
         model: GEMINI_TTS_MODEL,
         voice
       }
