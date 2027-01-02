@@ -116,6 +116,7 @@ export const EmergencySosScreen: React.FC = () => {
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
   const [coords,setCoords]=useState<{lat:number;lng:number;accuracy:number}|null>(null);
   const [ready,setReady]=useState<boolean|null>(null);
+  const [syncedGroupIds,setSyncedGroupIds]=useState<Set<string>|null>(null);
   useEffect(()=>{
     let cancelled=false;
     setReady(null);
@@ -126,12 +127,32 @@ export const EmergencySosScreen: React.FC = () => {
     const timer=setInterval(check,30000);
     return()=>{cancelled=true;clearInterval(timer)};
   },[selectedWard.id]);
+  useEffect(()=>{
+    let cancelled=false;
+    if(!db){setSyncedGroupIds(null);return;}
+    db.from('wca_groups').select('id,payload').then(({data,error})=>{
+      if(cancelled)return;
+      if(error||!data){setSyncedGroupIds(null);return;}
+      const ids=new Set<string>();
+      for(const row of data){
+        if(row.payload&&row.payload.wardId===selectedWard.id&&row.payload.isActive!==false){
+          ids.add(row.id);
+        }
+      }
+      // Also allow legacy fallback IDs baked into wca_private.active_team
+      if(selectedWard.id==='ward-quangnam-tamky')['tdp-qn-01','tdp-qn-02','tdp-qn-03'].forEach(id=>ids.add(id));
+      if(selectedWard.id==='ward-hue-thuanhoa')['tdp-hue-01','tdp-hue-02','tdp-hue-03'].forEach(id=>ids.add(id));
+      setSyncedGroupIds(ids);
+    });
+    return()=>{cancelled=true;};
+  },[selectedWard.id]);
   const [gpsState, setGpsState] = useState<'locating' | 'ready' | 'fallback'>('locating');
   const [gpsStatusNote, setGpsStatusNote] = useState<string>('Đang tự động lấy tọa độ GPS...');
   const [locationLabel,setLocationLabel]=useState('');
   const [sending,setSending]=useState(false);
   const lock=React.useRef(false);
   const [failure,setFailure]=useState('');
+  const [failureCode,setFailureCode]=useState<''|'no_officer'|'invalid_team'|'other'>('');
   const [reporterName, setReporterName] = useState<string>('');
   const [reporterPhone, setReporterPhone] = useState<string>('');
   const [note, setNote] = useState<string>('');
@@ -148,6 +169,8 @@ export const EmergencySosScreen: React.FC = () => {
   );
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
 
+  const isGroupRoutable = (groupId: string) =>
+    syncedGroupIds === null || syncedGroupIds.size === 0 || syncedGroupIds.has(groupId);
   const selectedGroup =
     currentWardGroups.find((g) => g.id === selectedGroupId && g.isActive!==false);
 
@@ -197,20 +220,36 @@ export const EmergencySosScreen: React.FC = () => {
     setPendingIncident(null);
     setSending(true);
     setFailure('');
+    setFailureCode('');
     try{
-      if(!db)throw Error();
+      if(!db)throw Error('offline');
       const gps=gpsState==='ready'&&coords?{lat:coords.lat,lng:coords.lng,accuracy:coords.accuracy}:{};
+      const safeTeam=selectedGroup&&isGroupRoutable(selectedGroup.id)?selectedGroup.id:undefined;
       const {data,error}=await db.rpc('wca_sos_send',{w:selectedWard.id,k:incidentType,details:{
-        ...gps,homeTeam:selectedGroup?.id,location:locationLabel.trim(),name:reporterName.trim(),phone:reporterPhone.trim(),note:note.trim()
+        ...gps,homeTeam:safeTeam,location:locationLabel.trim(),name:reporterName.trim(),phone:reporterPhone.trim(),note:note.trim()
       }}).abortSignal(AbortSignal.timeout(10000));
-      if(error||!data)throw Error();
+      if(error)throw error;
+      if(!data)throw Error('empty');
       setSelectedGroupId('');
       setJustSentAlert({trackingCode:data});
       setSearchCode(data);
       readText('Hệ thống đã lưu tín hiệu. Chưa có xác nhận của cán bộ. Nếu nguy cấp, hãy gọi ngay đường dây khẩn cấp.');
-    }catch{
-      const msg='Chưa xác nhận được việc gửi SOS. Hãy gọi ngay số khẩn cấp phù hợp hoặc trực ban phường.';
-      setFailure(msg);readText(msg);
+    }catch(err){
+      const raw=(err as {message?:string})?.message||'';
+      if(raw.includes('No ward officer')){
+        setReady(false);
+        setFailureCode('no_officer');
+        const msg=`${selectedWard.name} chưa phân công cán bộ trực SOS trên hệ thống. Hãy gọi ngay 113, 114, 115 hoặc hotline phường ${selectedWard.hotline}.`;
+        setFailure(msg);readText(msg);
+      }else if(raw.includes('Invalid residence')){
+        setFailureCode('invalid_team');
+        const msg='Tổ cư trú vừa chọn chưa được đồng bộ trên máy chủ. Hãy đổi sang "Tự xác định theo GPS hoặc chuyển phường" rồi gửi lại, hoặc gọi trực tiếp số khẩn cấp.';
+        setFailure(msg);readText(msg);
+      }else{
+        setFailureCode('other');
+        const msg='Chưa xác nhận được việc gửi SOS. Hãy gọi ngay số khẩn cấp phù hợp hoặc trực ban phường.';
+        setFailure(msg);readText(msg);
+      }
     }finally{lock.current=false;setSending(false)}
   };
 
@@ -229,8 +268,9 @@ export const EmergencySosScreen: React.FC = () => {
   }, [pendingIncident, countdownSeconds]);
 
   const startSosCountdown = (type: SosIncidentType) => {
-    if(lock.current)return;
+    if(lock.current||ready===false)return;
     setFailure('');
+    setFailureCode('');
     setJustSentAlert(null);
     setPendingIncident(type);
     document.getElementById('sos-send-area')?.scrollIntoView();
@@ -348,9 +388,37 @@ export const EmergencySosScreen: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: SEND SOS OR TRACK SOS */}
         <div id="sos-send-area" className="lg:col-span-8 space-y-5">
-          <p className="text-red-800 bg-red-50 p-3 rounded-xl text-sm">SOS trên hệ thống không thay thế cuộc gọi khẩn cấp. Gặp nguy hiểm, hãy gọi ngay số phù hợp. Nếu chưa có GPS, vui lòng nhập địa điểm cụ thể để phường xác minh.</p>
-          {ready===false && <p role="alert" className="rounded-xl p-3 bg-red-700 text-white">Phường đang chọn chưa phân công trực SOS. Hãy gọi trực tiếp số khẩn cấp phù hợp. <a className="underline" href={'tel:'+selectedWard.hotline.replace(/\D/g,'')}>Gọi phường {selectedWard.hotline}</a></p>}
-          {failure && <p role="alert" className="bg-red-700 text-white p-4 rounded-lg">{failure}</p>}
+          <p className="text-amber-950 bg-amber-50 border border-amber-200 p-3 rounded-xl text-sm">SOS trên hệ thống không thay thế cuộc gọi khẩn cấp. Gặp nguy hiểm, hãy gọi ngay số phù hợp. Nếu chưa có GPS, vui lòng nhập địa điểm cụ thể để phường xác minh.</p>
+          {ready===false && (
+            <div role="alert" className="rounded-2xl p-4 bg-rose-900 text-white space-y-2 shadow-sm">
+              <p className="font-bold text-sm sm:text-base">
+                {selectedWard.name} chưa phân công cán bộ trực SOS trên hệ thống.
+              </p>
+              <p className="text-xs sm:text-sm text-rose-100">
+                Để được hỗ trợ ngay, hãy gọi trực tiếp 113 / 114 / 115 hoặc hotline phường. Quản trị viên cần vào <strong>Điều phối SOS (Quản trị)</strong> để kích hoạt trực ban cho phường này.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <a className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-rose-900 font-bold text-xs sm:text-sm" href={'tel:'+selectedWard.hotline.replace(/\D/g,'')}>
+                  <PhoneCall className="w-4 h-4" />
+                  <span>Gọi phường {selectedWard.hotline}</span>
+                </a>
+                <button type="button" onClick={()=>openAdminTab('sos_alerts')} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-800 hover:bg-rose-700 border border-rose-300/40 text-white font-bold text-xs sm:text-sm cursor-pointer">
+                  <Lock className="w-4 h-4 text-amber-300" />
+                  <span>Mở Điều phối SOS (Quản trị)</span>
+                </button>
+              </div>
+            </div>
+          )}
+          {failure && !(ready===false && failureCode==='no_officer') && (
+            <div role="alert" className="bg-amber-900 text-white p-4 rounded-2xl text-sm space-y-2">
+              <p className="font-semibold">{failure}</p>
+              {failureCode==='invalid_team' && (
+                <button type="button" onClick={()=>{setSelectedGroupId('');setFailure('');setFailureCode('');}} className="px-3 py-1.5 rounded-lg bg-white text-slate-900 font-bold text-xs cursor-pointer">
+                  Chuyển về Tự xác định theo GPS
+                </button>
+              )}
+            </div>
+          )}
           {sending && <p role="status">Đang gửi SOS…</p>}
           {activeMode === 'send' ? (
             <>
@@ -489,11 +557,14 @@ export const EmergencySosScreen: React.FC = () => {
                       className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 bg-white"
                     >
                       <option value="">Tự xác định theo GPS hoặc chuyển phường</option>
-                      {currentWardGroups.filter(g=>g.isActive!==false).map((g) => (
-                        <option key={g.id} value={g.id}>
-                          {g.name} {g.leaderName||''}
-                        </option>
-                      ))}
+                      {currentWardGroups.filter(g=>g.isActive!==false).map((g) => {
+                        const routable=isGroupRoutable(g.id);
+                        return (
+                          <option key={g.id} value={g.id} disabled={!routable}>
+                            {g.name} {g.leaderName||''}{!routable?' (chưa đồng bộ máy chủ)':''}
+                          </option>
+                        );
+                      })}
                     </select>
                     <p className="mt-1 text-slate-600">Tổ đã chọn được ưu tiên nhận SOS cùng cán bộ phường. GPS vẫn là vị trí xảy ra sự cố.</p>
                   </div>
@@ -539,16 +610,19 @@ export const EmergencySosScreen: React.FC = () => {
                   {INCIDENT_ORDER.map((type) => {
                     const meta = SOS_INCIDENT_META[type];
                     const isCountingThis = pendingIncident === type;
+                    const blocked = ready === false;
                     return (
                       <button
                         key={type}
                         type="button"
-                        disabled={sending||Boolean(pendingIncident)||(ready===false&&gpsState!=='ready')}
+                        disabled={sending||Boolean(pendingIncident)||blocked}
                         onClick={() => startSosCountdown(type)}
-                        className={`p-4 rounded-2xl border-2 text-left transition-all flex items-center gap-3.5 cursor-pointer shadow-xs hover:shadow-md active:scale-[0.985] disabled:opacity-60 ${
-                          isCountingThis
-                            ? 'ring-4 ring-amber-400 border-red-700 bg-red-100'
-                            : `${meta.colorClass} hover:brightness-98`
+                        className={`p-4 rounded-2xl border-2 text-left transition-all flex items-center gap-3.5 shadow-xs ${
+                          blocked
+                            ? 'opacity-55 cursor-not-allowed border-slate-200 bg-slate-50 text-slate-600'
+                            : isCountingThis
+                              ? 'cursor-pointer ring-4 ring-amber-400 border-red-700 bg-red-100'
+                              : `cursor-pointer hover:shadow-md active:scale-[0.985] ${meta.colorClass} hover:brightness-98`
                         }`}
                       >
                         <IncidentIllustration type={type} />
@@ -558,7 +632,7 @@ export const EmergencySosScreen: React.FC = () => {
                               {meta.shortLabel}
                             </span>
                             <span className="text-[11px] font-black px-2 py-0.5 rounded-lg bg-white/80 border border-current shrink-0">
-                              Gửi SOS
+                              {blocked ? 'Chưa bật trực' : 'Gửi SOS'}
                             </span>
                           </div>
                           <p className="text-xs opacity-90 leading-snug">{meta.description}</p>
@@ -567,6 +641,11 @@ export const EmergencySosScreen: React.FC = () => {
                     );
                   })}
                 </div>
+                {ready===false && (
+                  <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    Nút gửi SOS đang tạm khóa vì <strong>{selectedWard.name}</strong> chưa có cán bộ trực SOS được phân công trên hệ thống. Hãy dùng các nút gọi khẩn cấp 113 / 114 / 115 hoặc hotline phường ở bên cạnh.
+                  </p>
+                )}
               </section>
             </>
           ) : (

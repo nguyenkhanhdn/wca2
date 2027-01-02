@@ -460,12 +460,60 @@ function Ticket({ c }: { c: Case }) {
   );
 }
 export function SosDesk() {
-  const { items, error } = useContext(Context);
-  const { supportOnly, wards, residentialGroups, selectedWard } = useApp();
+  const { items, error, reload } = useContext(Context);
+  const { supportOnly, wards, residentialGroups, selectedWard, setAdminActiveTab } = useApp();
   const [limit, setLimit] = useState(5),
     [filter, setFilter] = useState(''),
     [from, start] = useState(''),
     [to, end] = useState('');
+  const [wardReady, setWardReady] = useState<boolean | null>(null);
+  const [activating, setActivating] = useState(false);
+  const [setupMsg, setSetupMsg] = useState('');
+  useEffect(() => {
+    let active = true;
+    setWardReady(null);
+    setSetupMsg('');
+    db?.rpc('wca_sos_ready', { w: selectedWard.id }).then(({ data, error: err }) => {
+      if (active) setWardReady(err ? null : data === true);
+    });
+    return () => { active = false; };
+  }, [selectedWard.id]);
+  async function activateSelfForWard() {
+    if (!db || activating) return;
+    setActivating(true);
+    setSetupMsg('');
+    try {
+      const { data: userRes, error: userErr } = await db.auth.getUser();
+      const email = userRes?.user?.email?.trim();
+      if (userErr || !email) {
+        setSetupMsg('Không lấy được email tài khoản quản trị hiện tại. Hãy phân công thủ công trong mục Tổ dân phố.');
+        return;
+      }
+      if (!window.confirm(`Phân công tài khoản ${email} làm Cán bộ trực SOS toàn phường cho ${selectedWard.name}?`)) {
+        return;
+      }
+      const { error: assignErr } = await db.rpc('wca_support_assign', {
+        w: selectedWard.id,
+        g: '*',
+        role_name: 'ward',
+        account: email,
+        remove_uid: null,
+      });
+      if (assignErr) {
+        setSetupMsg(
+          assignErr.code === '23505'
+            ? 'Tài khoản này đã được phân công trực phường.'
+            : `Chưa kích hoạt được (${assignErr.message}). Hãy kiểm tra quyền quản trị và email đã xác nhận trong Supabase Auth.`
+        );
+        return;
+      }
+      setWardReady(true);
+      setSetupMsg(`Đã phân công ${email} trực SOS cho ${selectedWard.name}. Người dân có thể gửi SOS ngay.`);
+      reload();
+    } finally {
+      setActivating(false);
+    }
+  }
   const rows = items.filter((c) => {
     const d = new Date(Date.parse(c.created) + 25200000)
       .toISOString()
@@ -505,11 +553,42 @@ export function SosDesk() {
       : '—';
   return (
     <section className="admin-panel max-w-7xl mx-auto text-sm space-y-3 p-3">
-      <h2 className="font-semibold text-red-800 text-lg">
-        Trực ban SOS · Các địa bàn được phân công
+      <h2 className="font-semibold text-slate-900 text-lg">
+        Trực ban SOS · {selectedWard.name}
       </h2>
       {error && <p role="alert">{error}</p>}
-      {!supportOnly && <p>Phân công người trực và cập nhật ranh giới tại mục Tổ dân phố.</p>}
+      {!supportOnly && wardReady === false && (
+        <div className="rounded-2xl bg-amber-50 border border-amber-300 p-4 space-y-2.5 text-amber-950">
+          <p className="font-bold">
+            Chưa phân công cán bộ trực SOS cho {selectedWard.name}
+          </p>
+          <p className="text-xs sm:text-sm">
+            Người dân sẽ không thể gửi SOS trực tuyến cho phường này cho đến khi có ít nhất 1 <strong>Cán bộ phường</strong> trực ban.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={activating}
+              onClick={() => void activateSelfForWard()}
+              className="rounded-xl bg-[#163a5f] hover:bg-[#102c48] text-white font-bold text-xs px-4 py-2.5 disabled:opacity-60 cursor-pointer"
+            >
+              {activating ? 'Đang kích hoạt…' : 'Kích hoạt nhanh: Phân công tôi trực SOS'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setAdminActiveTab('groups')}
+              className="rounded-xl bg-white border border-amber-400 text-amber-950 font-bold text-xs px-4 py-2.5 cursor-pointer"
+            >
+              Mở phân công chi tiết (Tổ dân phố)
+            </button>
+          </div>
+          {setupMsg && <p role="status" className="text-xs font-semibold">{setupMsg}</p>}
+        </div>
+      )}
+      {!supportOnly && wardReady === true && setupMsg && (
+        <p role="status" className="rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 p-3 text-xs font-semibold">{setupMsg}</p>
+      )}
+      {!supportOnly && wardReady !== false && <p className="text-slate-600 text-xs">Phân công thêm người trực hoặc cập nhật ranh giới SOS tại mục <button type="button" className="underline font-semibold text-sky-900 cursor-pointer" onClick={() => setAdminActiveTab('groups')}>Tổ dân phố</button>.</p>}
       <div className="bg-white p-4 rounded-xl space-y-3">
         <div className="flex gap-3 flex-wrap">
           <label>
