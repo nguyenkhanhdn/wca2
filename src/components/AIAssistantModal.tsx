@@ -33,7 +33,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { SAMPLE_FORMS_BY_SERVICE } from '../data/sampleForms';
 import { AIAssistantIcon } from './AIAssistantIcon';
-import { VoiceRecognizer, speakText, stopSpeaking } from '../utils/speech';
+import { VoiceRecognizer, primeAudioPlayback, speakText, stopSpeaking } from '../utils/speech';
 import { analyzeCitizenSpeech, AIAnalysisResult } from '../utils/aiAssistant';
 import { getDialectConfig } from '../data/regionalDialects';
 import { PublicService, Counter, Officer } from '../types';
@@ -93,6 +93,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   const [isListening, setIsListening] = useState(false);
   const [questionInput, setQuestionInput] = useState('');
   const [micError, setMicError] = useState<string | null>(null);
+  const [audioNotice, setAudioNotice] = useState<{ message: string; text: string; turnId?: string } | null>(null);
   const [apiError, setApiError] = useState<{ code?: string; message: string; pendingQuestion: string } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSpeakingState, setIsSpeakingState] = useState(false);
@@ -123,6 +124,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       recognizerRef.current.stop();
     }
     setIsListening(false);
+    setAudioNotice(null);
     isSpeakingStateRef.current = true;
     setIsSpeakingState(true);
     setActiveSpokenId(turnId || 'system');
@@ -142,11 +144,20 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
         setSecondsRemaining(INACTIVITY_TIMEOUT_SECONDS);
         onEndCallback?.();
       },
-      () => {
+      (err) => {
+        console.warn('[AIAssistant] Audio playback error:', err);
         isSpeakingStateRef.current = false;
         setIsSpeakingState(false);
         setActiveSpokenId(null);
         setSecondsRemaining(INACTIVITY_TIMEOUT_SECONDS);
+        setAudioNotice({
+          message:
+            typeof err === 'string' && err.trim()
+              ? err
+              : 'Chưa phát được âm thanh tự động. Bác hãy bấm nút Nghe lại bên cạnh.',
+          text,
+          turnId
+        });
       },
       selectedWard.dialectProfile
     );
@@ -157,6 +168,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     isSpeakingStateRef.current = false;
     setIsSpeakingState(false);
     setActiveSpokenId(null);
+    setAudioNotice(null);
   }, []);
 
   const runLocalCatalogLookup = useCallback((rawQuestion: string) => {
@@ -198,6 +210,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     if (!cleanQ || isLoadingRef.current) return;
 
     resetInactivityTimer();
+    primeAudioPlayback();
     stopAllSpeech();
     if (recognizerRef.current) {
       recognizerRef.current.stop();
@@ -205,6 +218,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     setIsListening(false);
     setApiError(null);
     setMicError(null);
+    setAudioNotice(null);
     setQuestionInput('');
 
     const activeSrvId = [...turns].reverse().find((t) => t.matchedService)?.matchedService?.id;
@@ -497,6 +511,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
 
   const toggleListening = () => {
     resetInactivityTimer();
+    primeAudioPlayback();
     if (!recognizerRef.current) return;
     if (isListening) {
       recognizerRef.current.stop();
@@ -504,6 +519,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     } else {
       stopAllSpeech();
       setMicError(null);
+      setAudioNotice(null);
       recognizerRef.current.start();
     }
   };
@@ -713,6 +729,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               title="Tự động đọc to câu trả lời cho Bác nghe"
             >
               {accessibility.autoReadAloud ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              <span className="md:hidden">{accessibility.autoReadAloud ? 'Đọc: Bật' : 'Đọc: Tắt'}</span>
               <span className="hidden md:inline">{accessibility.autoReadAloud ? 'Tự động đọc: Bật' : 'Tự động đọc: Tắt'}</span>
             </button>
 
@@ -1322,6 +1339,19 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               <p className="text-xs sm:text-sm text-red-700 bg-red-50 px-3 py-1.5 rounded-xl border border-red-200">
                 {micError}
               </p>
+            )}
+            {audioNotice && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-950 bg-amber-50 px-3 py-2 rounded-xl border border-amber-300">
+                <span>{audioNotice.message}</span>
+                <button
+                  type="button"
+                  onClick={() => speakAI(audioNotice.text, audioNotice.turnId)}
+                  className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>Nghe lại</span>
+                </button>
+              </div>
             )}
 
             <form

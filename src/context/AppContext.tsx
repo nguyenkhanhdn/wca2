@@ -36,7 +36,7 @@ import {
   INITIAL_COMMUNITY_SUBMISSIONS,
   COMMUNITY_SUBMISSION_STATUS_LABELS
 } from '../data/communityData';
-import { speakText, stopSpeaking } from '../utils/speech';
+import { primeAudioPlayback, speakText, stopSpeaking } from '../utils/speech';
 
 export type ScreenType =
   | 'standby'
@@ -492,6 +492,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   } | null>(null);
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
   const [activePlayingText, setActivePlayingText] = useState<string | null>(null);
+  const lastReadRequestedAtRef = React.useRef<number>(0);
 
   const openSosScreen = useCallback((trackingCode?: string) => {
     stopSpeaking();
@@ -544,6 +545,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, []);
 
   const openAIAssistant = useCallback((initialQuestion?: string | unknown, autoStartVoice = false) => {
+    primeAudioPlayback();
     if (typeof initialQuestion === 'string' && initialQuestion.trim()) {
       setAiInitialQuestion(initialQuestion.trim());
     } else {
@@ -719,8 +721,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
   }, [currentScreen]);
 
-  // Stop speech when changing screens
+  // Stop speech when changing screens, unless speech was just triggered as part of the navigation click
   useEffect(() => {
+    const elapsed = Date.now() - lastReadRequestedAtRef.current;
+    if (elapsed >= 0 && elapsed < 800) {
+      return;
+    }
     stopSpeaking();
     setIsSpeaking(false);
     setActivePlayingText(null);
@@ -730,6 +736,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const readText = useCallback((text: string) => {
     if (!text) return;
+    lastReadRequestedAtRef.current = Date.now();
     setActivePlayingText(text);
     speakText(
       text,
@@ -739,7 +746,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setIsSpeaking(false);
         setActivePlayingText(null);
       },
-      () => {
+      (err) => {
+        console.warn('[AppContext] Audio playback error:', err);
         setIsSpeaking(false);
         setActivePlayingText(null);
       },
@@ -748,6 +756,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, [accessibility.voiceSpeed, selectedWardForSpeech?.dialectProfile]);
 
   const stopAudio = useCallback(() => {
+    lastReadRequestedAtRef.current = 0;
     stopSpeaking();
     setIsSpeaking(false);
     setActivePlayingText(null);
@@ -762,13 +771,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const selectService = (service: PublicService | null) => {
     setSelectedService(service);
     if (service) {
-      setCurrentScreen('service_detail');
-      // If auto-read is enabled, read summary
+      // Trigger audio synchronously within the user click gesture before switching screens
       if (accessibility.autoReadAloud && service.audioScript) {
-        setTimeout(() => {
-          readText(service.audioScript);
-        }, 400);
+        readText(service.audioScript);
       }
+      setCurrentScreen('service_detail');
     }
   };
 

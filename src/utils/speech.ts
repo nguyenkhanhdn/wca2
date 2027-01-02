@@ -26,8 +26,9 @@ let activeFetchController: AbortController | null = null;
 let activePlaybackCancel: (() => void) | null = null;
 let geminiTtsCooldownUntil = 0;
 let lastSpeechEngine: SpeechEngineType | null = null;
+let lastMicActiveAt = 0;
 
-// Tiny valid 1-sample 8kHz mono PCM16 WAV used to unlock HTMLAudioElement synchronously on iOS/Android
+// Tiny valid 1-sample 44.1kHz mono PCM16 WAV used once to unlock HTMLAudioElement synchronously on iOS/Android
 const SILENT_WAV_DATA_URI =
   'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
@@ -48,6 +49,7 @@ const isSpeechCurrentlyPlaying = (): boolean =>
   isQueuePlaying ||
   Boolean(activeBufferSource) ||
   Boolean(activeFetchController) ||
+  Boolean(activeObjectUrl) ||
   Boolean(sharedAudioElement && !sharedAudioElement.paused && !isUnlockingSilentElement);
 
 const getAudioContextCtor = (): (typeof AudioContext) | null => {
@@ -96,10 +98,9 @@ const raceWithTimeout = <T,>(promise: Promise<T>, ms: number, errMsg: string): P
 
 /**
  * Unlocks Web Audio (AudioContext), HTMLAudioElement (<audio playsinline>), and Web Speech
- * synchronously during a user gesture. Essential on iOS Safari & Android Chrome so audio
- * still plays after async /api/gemini/tts network fetches and bypasses the iPhone mute switch.
+ * synchronously during a user gesture. Safe to call repeatedly — never interrupts active TTS.
  */
-const unlockAudioPlayback = (forceElementUnlock: boolean = false) => {
+const unlockAudioPlayback = () => {
   if (typeof window === 'undefined') return;
 
   setPlaybackAudioSession();
@@ -113,39 +114,42 @@ const unlockAudioPlayback = (forceElementUnlock: boolean = false) => {
       if (sharedAudioCtx.state === 'suspended') {
         sharedAudioCtx.resume().catch(() => {});
       }
-      // Play a 1-sample silent buffer synchronously to unlock output on iOS/Safari/Chrome
-      const silentBuffer = sharedAudioCtx.createBuffer(1, 1, 22050);
-      const silentSource = sharedAudioCtx.createBufferSource();
-      silentSource.buffer = silentBuffer;
-      silentSource.connect(sharedAudioCtx.destination);
-      silentSource.start(0);
+      // Play a 1-sample silent buffer synchronously to unlock output on Safari/Chrome/iOS
+      if (sharedAudioCtx.state !== 'closed') {
+        const silentBuffer = sharedAudioCtx.createBuffer(1, 1, 22050);
+        const silentSource = sharedAudioCtx.createBufferSource();
+        silentSource.buffer = silentBuffer;
+        silentSource.connect(sharedAudioCtx.destination);
+        silentSource.start(0);
+      }
     }
   } catch {
     // Ignore unlock failures
   }
 
   try {
-    const audio = ensureSharedAudioElement();
-    const shouldUnlockEl =
-      audio && (forceElementUnlock || !isAudioElementUnlocked) && !isUnlockingSilentElement;
-    if (audio && shouldUnlockEl && audio.paused) {
-      isUnlockingSilentElement = true;
-      audio.src = SILENT_WAV_DATA_URI;
-      audio.muted = false;
-      audio.volume = 1;
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.then === 'function') {
-        playPromise
-          .then(() => {
-            isAudioElementUnlocked = true;
-            isUnlockingSilentElement = false;
-          })
-          .catch(() => {
-            isUnlockingSilentElement = false;
-          });
-      } else {
-        isAudioElementUnlocked = true;
-        isUnlockingSilentElement = false;
+    // Only run the silent WAV unlock when not already unlocked and nothing real is playing
+    if (!isAudioElementUnlocked && !isSpeechCurrentlyPlaying() && !isUnlockingSilentElement) {
+      const audio = ensureSharedAudioElement();
+      if (audio && audio.paused) {
+        isUnlockingSilentElement = true;
+        audio.muted = false;
+        audio.volume = 1;
+        audio.src = SILENT_WAV_DATA_URI;
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise
+            .then(() => {
+              isAudioElementUnlocked = true;
+              isUnlockingSilentElement = false;
+            })
+            .catch(() => {
+              isUnlockingSilentElement = false;
+            });
+        } else {
+          isAudioElementUnlocked = true;
+          isUnlockingSilentElement = false;
+        }
       }
     }
   } catch {
@@ -166,7 +170,48 @@ const unlockAudioPlayback = (forceElementUnlock: boolean = false) => {
   }
 };
 
-// Ensure voices are cached & unlock audio on user interaction (touchend/click are required on iOS Safari)
+/**
+ * Call synchronously from user-click handlers (e.g. "Hỏi bằng giọng nói", "Gửi câu hỏi")
+ * so audio output remains unlocked after async network calls or SpeechRecognition callbacks.
+ */
+export const primeAudioPlayback = () => {
+  unlockAudioPlayback();
+};
+
+const waitForVoices = (timeoutMs = 600): Promise<void> => {
+  if (!isSpeechSynthesisSupported()) return Promise.resolve();
+  try {
+    const existing = window.speechSynthesis.getVoices();
+    if (existing.length > 0) {
+      cachedVoices = existing;
+      return Promise.resolve();
+    }
+  } catch {
+    return Promise.resolve();
+  }
+  return new Promise<void>((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        cachedVoices = window.speechSynthesis.getVoices();
+      } catch {
+        // Ignore
+      }
+      resolve();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    try {
+      window.speechSynthesis.addEventListener('voiceschanged', done, { once: true });
+    } catch {
+      done();
+    }
+  });
+};
+
+// Ensure voices are cached & unlock audio on user interaction (single click/touchend/keydown avoids pointerup+click race)
 if (typeof window !== 'undefined') {
   if ('speechSynthesis' in window) {
     const updateVoices = () => {
@@ -185,10 +230,9 @@ if (typeof window !== 'undefined') {
   const onUserGesture = () => {
     if (isSpeechCurrentlyPlaying()) return;
     if (isAudioElementUnlocked && sharedAudioCtx?.state === 'running') return;
-    unlockAudioPlayback(false);
+    unlockAudioPlayback();
   };
   window.addEventListener('touchend', onUserGesture, { capture: true, passive: true });
-  window.addEventListener('pointerup', onUserGesture, { capture: true, passive: true });
   window.addEventListener('click', onUserGesture, { capture: true, passive: true });
   window.addEventListener('keydown', onUserGesture, { capture: true, passive: true });
 }
@@ -720,7 +764,7 @@ const cleanupGeminiAudio = () => {
     }
     activeBufferSource = null;
   }
-  if (sharedAudioElement) {
+  if (sharedAudioElement && !isUnlockingSilentElement) {
     try {
       sharedAudioElement.onended = null;
       sharedAudioElement.onerror = null;
@@ -729,7 +773,6 @@ const cleanupGeminiAudio = () => {
       // Ignore cleanup errors
     }
   }
-  isUnlockingSilentElement = false;
   if (activeObjectUrl) {
     try {
       URL.revokeObjectURL(activeObjectUrl);
@@ -938,7 +981,7 @@ const fetchGeminiTtsAudioBuffer = async (
         // Ignore JSON parse errors
       }
       if (res.status === 429 || errCode === 'QUOTA_EXHAUSTED' || errCode === 'RATE_LIMITED') {
-        geminiTtsCooldownUntil = Date.now() + 5 * 60 * 1000;
+        geminiTtsCooldownUntil = Date.now() + 30 * 1000;
       } else if (
         res.status === 401 ||
         res.status === 403 ||
@@ -946,7 +989,7 @@ const fetchGeminiTtsAudioBuffer = async (
         errCode === 'MISSING_API_KEY' ||
         errCode === 'API_KEY_INVALID'
       ) {
-        geminiTtsCooldownUntil = Date.now() + 10 * 60 * 1000;
+        geminiTtsCooldownUntil = Date.now() + 60 * 1000;
       }
       throw new Error(errCode || `HTTP_${res.status}`);
     }
@@ -988,7 +1031,7 @@ const playViaAudioContext = async (
     sharedAudioCtx = new AudioCtx();
   }
   if (sharedAudioCtx.state === 'suspended') {
-    await raceWithTimeout(sharedAudioCtx.resume(), 800, 'AUDIO_CTX_RESUME_TIMEOUT');
+    await raceWithTimeout(sharedAudioCtx.resume(), 1500, 'AUDIO_CTX_RESUME_TIMEOUT');
   }
   if (mySession !== speechSessionId) return;
   if (sharedAudioCtx.state !== 'running') {
@@ -1171,12 +1214,6 @@ const playViaSharedAudioElement = (
     audio.onended = () => finish();
     audio.onerror = (e) => finish(e);
 
-    try {
-      audio.load();
-    } catch {
-      // Ignore
-    }
-
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.then === 'function') {
       playPromise
@@ -1346,7 +1383,7 @@ const playWithBrowserTts = (
       advance(100);
     };
 
-    // Guard against mobile browsers silently blocking async speechSynthesis.speak() without firing onend/onerror
+    // Guard against browsers silently blocking async speechSynthesis.speak() without firing onend/onerror
     watchTimer = setTimeout(() => {
       if (
         !started &&
@@ -1357,7 +1394,16 @@ const playWithBrowserTts = (
       ) {
         done = true;
         clearTimers();
-        finishQueue();
+        isQueuePlaying = false;
+        if (heartbeatInterval) {
+          clearInterval(heartbeatInterval);
+          heartbeatInterval = null;
+        }
+        activeUtterances = [];
+        const errCb = currentOnErrorCallback;
+        currentOnEndCallback = null;
+        currentOnErrorCallback = null;
+        errCb?.('Trình duyệt đang chặn phát âm thanh tự động. Bác hãy bấm nút Nghe để phát.');
       }
     }, 2500);
 
@@ -1383,14 +1429,22 @@ const playWithBrowserTts = (
     }
   };
 
+  const startQueue = async () => {
+    if (cachedVoices.length === 0) {
+      await waitForVoices(600);
+    }
+    if (!isQueuePlaying || mySession !== speechSessionId) return;
+    playNext();
+  };
+
   if (needsCancelDelay) {
     setTimeout(() => {
       if (isQueuePlaying && mySession === speechSessionId) {
-        playNext();
+        void startQueue();
       }
     }, 60);
   } else {
-    playNext();
+    void startQueue();
   }
 };
 
@@ -1414,11 +1468,14 @@ export const speakText = (
   // Stop any previous speech & reset queue
   stopSpeaking();
 
-  // Synchronously unlock both AudioContext and HTMLAudioElement while inside the user click gesture
-  unlockAudioPlayback(true);
+  // Synchronously unlock AudioContext and HTMLAudioElement while inside the user click gesture
+  unlockAudioPlayback();
 
   const preparedText = prepareVietnameseSpokenText(text, dialectProfile);
-  if (!preparedText) return;
+  if (!preparedText) {
+    onEnd?.();
+    return;
+  }
 
   const mySession = speechSessionId;
   currentOnEndCallback = onEnd || null;
@@ -1427,85 +1484,115 @@ export const speakText = (
   // Signal speech start immediately so UI controls switch to "Dừng đọc"
   onStart?.();
 
+  const micElapsed = Date.now() - lastMicActiveAt;
+  const micReleaseDelayMs = micElapsed >= 0 && micElapsed < 220 ? 220 - micElapsed : 0;
+
   const canTryGemini =
     typeof window !== 'undefined' &&
     typeof fetch === 'function' &&
     Date.now() >= geminiTtsCooldownUntil;
 
   if (!canTryGemini) {
-    playWithBrowserTts(preparedText, speed, dialectProfile, mySession, wasBrowserActive);
+    if (micReleaseDelayMs > 0) {
+      setTimeout(() => {
+        if (mySession === speechSessionId) {
+          setPlaybackAudioSession();
+          playWithBrowserTts(preparedText, speed, dialectProfile, mySession, wasBrowserActive);
+        }
+      }, micReleaseDelayMs);
+    } else {
+      playWithBrowserTts(preparedText, speed, dialectProfile, mySession, wasBrowserActive);
+    }
     return;
   }
 
   const controller = new AbortController();
   activeFetchController = controller;
-  // Shorter first chunk for fast voice start (~1.5-2.5s), larger subsequent chunks prefetched in parallel
-  const chunks = splitIntoGeminiChunks(preparedText, 200, 480);
+  // Compact chunks for fast voice start (~1.8-2.5s) and reliable mobile delivery
+  const chunks = splitIntoGeminiChunks(preparedText, 150, 280);
   // Gemini TTS style already speaks calmly for seniors; map default 0.9 -> natural 1.0x pitch-perfect speed
   const geminiPlaybackRate = Math.max(0.85, Math.min(1.2, (speed || 0.9) / 0.9));
 
   (async () => {
-    let nextPromise: Promise<ArrayBuffer> | null = fetchGeminiTtsAudioBuffer(
-      chunks[0],
-      dialectProfile,
-      controller.signal,
-      10000
-    );
+    try {
+      let nextPromise: Promise<ArrayBuffer> | null = fetchGeminiTtsAudioBuffer(
+        chunks[0],
+        dialectProfile,
+        controller.signal,
+        10000
+      );
 
-    for (let i = 0; i < chunks.length; i++) {
-      if (mySession !== speechSessionId) return;
-
-      const currentPromise =
-        nextPromise ||
-        fetchGeminiTtsAudioBuffer(chunks[i], dialectProfile, controller.signal, 15000);
-      nextPromise = null;
-
-      let wavBuffer: ArrayBuffer;
-      try {
-        wavBuffer = await currentPromise;
-      } catch (err) {
+      for (let i = 0; i < chunks.length; i++) {
         if (mySession !== speechSessionId) return;
-        console.warn('[TTS] Gemini TTS unavailable, falling back to browser TTS:', err);
-        cleanupGeminiAudio();
-        const remaining = chunks.slice(i).join(' ');
-        playWithBrowserTts(remaining, speed, dialectProfile, mySession, false);
-        return;
+
+        const currentPromise =
+          nextPromise ||
+          fetchGeminiTtsAudioBuffer(chunks[i], dialectProfile, controller.signal, 15000);
+        nextPromise = null;
+
+        let wavBuffer: ArrayBuffer;
+        try {
+          wavBuffer = await currentPromise;
+        } catch (err) {
+          if (mySession !== speechSessionId) return;
+          console.warn('[TTS] Gemini TTS unavailable, falling back to browser TTS:', err);
+          cleanupGeminiAudio();
+          const remaining = chunks.slice(i).join(' ');
+          playWithBrowserTts(remaining, speed, dialectProfile, mySession, false);
+          return;
+        }
+
+        if (mySession !== speechSessionId) return;
+
+        // Wait for mic audio session to finish releasing before starting speaker playback
+        const elapsedSinceMic = Date.now() - lastMicActiveAt;
+        if (elapsedSinceMic >= 0 && elapsedSinceMic < 220) {
+          await new Promise<void>((r) => setTimeout(r, 220 - elapsedSinceMic));
+          if (mySession !== speechSessionId) return;
+        }
+        setPlaybackAudioSession();
+
+        // Prefetch next chunk in parallel while playing the current chunk
+        if (i + 1 < chunks.length && Date.now() >= geminiTtsCooldownUntil) {
+          nextPromise = fetchGeminiTtsAudioBuffer(
+            chunks[i + 1],
+            dialectProfile,
+            controller.signal,
+            15000
+          );
+          nextPromise.catch(() => {
+            // Handled when awaited in next iteration
+          });
+        }
+
+        lastSpeechEngine = 'gemini-tts';
+        try {
+          await playWavBuffer(wavBuffer, geminiPlaybackRate, mySession);
+        } catch (err) {
+          if (mySession !== speechSessionId) return;
+          console.warn('[TTS] Gemini audio playback failed, falling back to browser TTS:', err);
+          cleanupGeminiAudio();
+          const remaining = chunks.slice(i).join(' ');
+          playWithBrowserTts(remaining, speed, dialectProfile, mySession, false);
+          return;
+        }
       }
 
       if (mySession !== speechSessionId) return;
-
-      // Prefetch next chunk in parallel while playing the current chunk
-      if (i + 1 < chunks.length && Date.now() >= geminiTtsCooldownUntil) {
-        nextPromise = fetchGeminiTtsAudioBuffer(
-          chunks[i + 1],
-          dialectProfile,
-          controller.signal,
-          15000
-        );
-        nextPromise.catch(() => {
-          // Handled when awaited in next iteration
-        });
-      }
-
-      lastSpeechEngine = 'gemini-tts';
-      try {
-        await playWavBuffer(wavBuffer, geminiPlaybackRate, mySession);
-      } catch (err) {
-        if (mySession !== speechSessionId) return;
-        console.warn('[TTS] Gemini audio playback failed, falling back to browser TTS:', err);
-        cleanupGeminiAudio();
-        const remaining = chunks.slice(i).join(' ');
-        playWithBrowserTts(remaining, speed, dialectProfile, mySession, false);
-        return;
-      }
+      cleanupGeminiAudio();
+      const cb = currentOnEndCallback;
+      currentOnEndCallback = null;
+      currentOnErrorCallback = null;
+      cb?.();
+    } catch (unexpectedErr) {
+      if (mySession !== speechSessionId) return;
+      console.error('[TTS] Unexpected playback error:', unexpectedErr);
+      cleanupGeminiAudio();
+      const errCb = currentOnErrorCallback;
+      currentOnEndCallback = null;
+      currentOnErrorCallback = null;
+      errCb?.('Không thể phát âm thanh hướng dẫn. Bác hãy bấm nút Nghe để thử lại.');
     }
-
-    if (mySession !== speechSessionId) return;
-    cleanupGeminiAudio();
-    const cb = currentOnEndCallback;
-    currentOnEndCallback = null;
-    currentOnErrorCallback = null;
-    cb?.();
   })();
 };
 
@@ -1543,6 +1630,7 @@ export class VoiceRecognizer {
 
         this.recognition.onstart = () => {
           this.isListening = true;
+          lastMicActiveAt = Date.now();
           this.handlers.onStart?.();
         };
 
@@ -1559,6 +1647,7 @@ export class VoiceRecognizer {
           }
 
           if (finalTranscript) {
+            lastMicActiveAt = Date.now();
             this.handlers.onResult(finalTranscript.trim(), true);
           } else if (interimTranscript) {
             this.handlers.onResult(interimTranscript.trim(), false);
@@ -1567,6 +1656,8 @@ export class VoiceRecognizer {
 
         this.recognition.onerror = (event: any) => {
           this.isListening = false;
+          lastMicActiveAt = Date.now();
+          setPlaybackAudioSession();
           let errorMessage = 'Không nhận diện được giọng nói';
           if (event.error === 'not-allowed') {
             errorMessage = 'Vui lòng cho phép truy cập micro để thu âm';
@@ -1578,6 +1669,8 @@ export class VoiceRecognizer {
 
         this.recognition.onend = () => {
           this.isListening = false;
+          lastMicActiveAt = Date.now();
+          setPlaybackAudioSession();
           this.handlers.onEnd?.();
         };
       }
@@ -1601,7 +1694,9 @@ export class VoiceRecognizer {
   public stop() {
     if (this.recognition && this.isListening) {
       try {
+        lastMicActiveAt = Date.now();
         this.recognition.stop();
+        setPlaybackAudioSession();
       } catch (e) {
         console.warn('Error stopping recognition:', e);
       }

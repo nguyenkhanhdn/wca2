@@ -1,5 +1,6 @@
 import {House, Users, Siren, Radio, Mic} from 'lucide-react';
 import {useApp} from '../context/AppContext';
+import {primeAudioPlayback} from '../utils/speech';
 
 export function MobileBar(){
   const {currentScreen,setCurrentScreen,openSosScreen,setIsAIAssistantOpen,stopAudio}=useApp();
@@ -17,7 +18,7 @@ export function MobileBar(){
       return <button key={screen} type="button" aria-current={active?'page':undefined}
         className={'flex flex-col gap-1 justify-center items-center rounded-2xl text-[11px] leading-tight font-semibold '+(sos?'bg-red-700 text-white shadow-md':active?'bg-sky-50 text-[#163a5f]':'text-slate-600')}
         onClick={()=>{
-          if(screen==='assistant') return setIsAIAssistantOpen(true);
+          if(screen==='assistant') { primeAudioPlayback(); return setIsAIAssistantOpen(true); }
           if(active) return window.scrollTo(0,0);
           stopAudio();
           if(sos) openSosScreen(); else setCurrentScreen(screen);

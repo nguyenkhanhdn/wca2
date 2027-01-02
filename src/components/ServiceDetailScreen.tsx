@@ -188,10 +188,7 @@ export const ServiceDetailScreen: React.FC = () => {
   };
 
   const handleReplayAudio = () => {
-    stopAudio();
-    setTimeout(() => {
-      readText(selectedService.audioScript);
-    }, 150);
+    readText(selectedService.audioScript);
   };
 
   const handleSpeakReadiness = () => {
