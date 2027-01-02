@@ -39,11 +39,22 @@ self.addEventListener('push', event => {
     support: ['Yêu cầu hỗ trợ mới','Mở mục hỗ trợ để tiếp nhận.', 'wca-support'],
     test: ['WCA Sơn Trà','Thiết bị đã nhận được thông báo thử.', 'wca-test']
   };
-  const {kind,id} = event.data.json();
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch {}
+  const {kind,id} = payload;
   const [title,body,tag] = notices[kind] || notices.test;
-  event.waitUntil(self.registration.showNotification(title,{
-    body,tag:kind==='sos'?tag+'-'+id:tag,icon:'/wca-192.png',data:{kind}
-  }));
+  const urgent = kind === 'sos';
+  const options = {
+    body,
+    tag: urgent ? tag + '-' + (id || Date.now()) : tag,
+    icon: '/wca-192.png',
+    badge: '/wca-192.png',
+    renotify: urgent,
+    requireInteraction: urgent,
+    vibrate: urgent ? [250, 100, 250, 100, 400] : [120, 60, 120],
+    data: {kind}
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();

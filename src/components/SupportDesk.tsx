@@ -4,7 +4,7 @@ import {PushDevices} from './PushDevices';
 import {deviceNotice} from '../utils/deviceNotice';
 import {SosDesk,SosBell,SosProvider} from './SosDesk';
 import React, { useState, useEffect, useRef } from 'react';
-import { Bell, ChevronLeft, Check, Send } from 'lucide-react';
+import { Bell, ChevronLeft, Check, Send, Phone, BellRing, AlertTriangle } from 'lucide-react';
 import { db } from '../context/wardSync';
 import { useApp } from '../context/AppContext';
 import type { ResidentialGroup } from '../types';
@@ -14,7 +14,14 @@ const primary =
 const field = 'p-2.5 rounded-xl border border-slate-300 bg-white text-sm min-w-0';
 const roles = { leader: 'Tổ trưởng', digital: 'Cán bộ công nghệ số', ward: 'Cán bộ phường' };
 type Duty = keyof typeof roles;
-type Staff = { member: string; email: string; duty: Duty; team: string };
+type Staff = { member: string; phone?: string; push_count?: number; email?: string; duty: Duty; team: string };
+const normalizeVnPhone = (raw: string) => {
+  const digits = (raw || '').replace(/\D/g, '');
+  if (/^84\d{9,10}$/.test(digits)) return '0' + digits.slice(2);
+  return digits;
+};
+const isMissingRpc = (err: { code?: string; message?: string } | null | undefined) =>
+  Boolean(err && (err.code === 'PGRST202' || /could not find the function/i.test(err.message || '')));
 const stages = { new: 'Chờ tiếp nhận', working: 'Đang hỗ trợ', done: 'Đã hoàn thành' };
 type Ticket = {
   id: string;
@@ -115,66 +122,167 @@ export function Assign({ ward, groups, focus, onRoster }: { ward: string; groups
   const [team, setTeam] = useState(groups[0]?.id || '');
   useEffect(()=>{if(!groups.some(g=>g.id===team))setTeam(groups[0]?.id||'')},[groups,team]);
   const [duty, setDuty] = useState<Duty>('leader');
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [linkAccount, setLinkAccount] = useState('');
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [editingPhone, setEditingPhone] = useState('');
+  const [legacyMode, setLegacyMode] = useState(false);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [version, refresh] = useState(0);
+
+  const selectedGroup = groups.find((g) => g.id === team);
+
   useEffect(() => {
     let active = true;
-    db?.rpc('wca_support_staff', { w: ward }).then(({ data, error }) => {
+    (async () => {
+      if (!db) return;
+      const v2 = await db.rpc('wca_support_staff_v2', { w: ward });
       if (!active) return;
-      if (error) setMsg('Không tải được phân công.');
-      else setStaff(data);
-    });
+      if (!v2.error) {
+        setLegacyMode(false);
+        setStaff((v2.data as Staff[]) || []);
+        return;
+      }
+      if (isMissingRpc(v2.error)) {
+        const legacy = await db.rpc('wca_support_staff', { w: ward });
+        if (!active) return;
+        setLegacyMode(true);
+        if (legacy.error) setMsg('Không tải được phân công.');
+        else {
+          setStaff(
+            ((legacy.data as Staff[]) || []).map((row) => {
+              const prefix = row.email?.split('@')[0] || '';
+              const inferredPhone = /^\d{9,12}$/.test(prefix) ? normalizeVnPhone(prefix) : '';
+              return { ...row, phone: row.phone || inferredPhone };
+            })
+          );
+        }
+      } else {
+        setMsg('Không tải được phân công.');
+      }
+    })();
     return () => {
       active = false;
     };
   }, [ward, version]);
+
   useEffect(()=>{
     if (!focus) return;
     setTeam(focus.id);
     setDuty('leader');
-    setEmail('');
+    const targetGroup = groups.find((g) => g.id === focus.id);
+    setPhone(targetGroup?.leaderPhone || '');
+    setLinkAccount('');
     setMsg('');
-    const panel=document.getElementById('assign-panel') as HTMLDetailsElement;
-    panel.open=true;
-    panel.scrollIntoView({block:'center'});
-    document.getElementById('support-email')?.focus();
-  },[focus]);
+    const panel=document.getElementById('assign-panel') as HTMLDetailsElement | null;
+    if (panel) {
+      panel.open=true;
+      panel.scrollIntoView({block:'center'});
+    }
+    document.getElementById('support-phone')?.focus();
+  },[focus, groups]);
+
   useEffect(()=>{onRoster(staff.filter(s=>s.duty==='leader').map(s=>s.team),staff.some(s=>s.duty==='ward'))},[staff,onRoster]);
+
+  async function savePhoneEdit(s: Staff) {
+    if (!db || busy) return;
+    const norm = normalizeVnPhone(editingPhone);
+    if (!/^\d{9,12}$/.test(norm)) {
+      setMsg('Số điện thoại không hợp lệ (cần 9–12 chữ số).');
+      return;
+    }
+    setBusy(true);
+    const { error } = await db.rpc('wca_support_phone_update', {
+      w: ward,
+      g: s.team,
+      target_uid: s.member,
+      phone_num: norm,
+    });
+    setBusy(false);
+    if (error) {
+      setMsg(
+        isMissingRpc(error)
+          ? 'Cần chạy migration SQL 202701020001_sos_phone_push.sql trên Supabase để lưu số điện thoại.'
+          : 'Không cập nhật được số điện thoại.'
+      );
+      return;
+    }
+    setEditingKey(null);
+    setEditingPhone('');
+    setMsg(`Đã cập nhật số điện thoại ${norm}.`);
+    refresh((n) => n + 1);
+  }
+
   async function change(remove?: Staff) {
     if (!db || busy) return;
     const g = remove?.team ?? (duty === 'ward' ? '*' : team);
+    const normPhone = normalizeVnPhone(phone);
+    if (!remove && !/^\d{9,12}$/.test(normPhone)) {
+      setMsg('Vui lòng nhập số điện thoại hợp lệ (9–12 chữ số, VD: 0987408555).');
+      document.getElementById('support-phone')?.focus();
+      return;
+    }
     if(!remove && duty==='leader' && !groups.some(x=>x.id===g && x.leaderName.trim() && x.leaderPhone.trim())){
       setMsg('Cần cập nhật họ tên và điện thoại tổ trưởng trong hồ sơ tổ trước khi phân công.');
       return;
     }
     const label = g === '*' ? 'toàn phường' : groups.find((x) => x.id === g)?.name || g;
+    const targetDisplay = remove ? (remove.phone || remove.email || remove.member) : normPhone;
     if (
       !window.confirm(
         remove
-          ? 'Gỡ quyền của ' + remove.email + ' tại ' + label + '?'
-          : 'Cho phép ' + email + (duty==='digital'?' xem và xử lý yêu cầu hỗ trợ tại ':' xem và xử lý yêu cầu hỗ trợ và SOS, gồm vị trí người gửi tại ') + label + '?',
+          ? 'Gỡ quyền của ' + targetDisplay + ' tại ' + label + '?'
+          : 'Cho phép số điện thoại ' + normPhone + (duty==='digital'?' xem và xử lý yêu cầu hỗ trợ tại ':' xem, nhận thông báo đẩy và xử lý yêu cầu hỗ trợ & SOS (gồm vị trí người gửi) tại ') + label + '?',
       )
     )
       return;
     setBusy(true);
-    const { error } = await db.rpc('wca_support_assign', {
+    let rpcError: { code?: string; message?: string } | null = null;
+    const v2Res = await db.rpc('wca_support_assign_phone', {
       w: ward,
       g,
       role_name: remove?.duty ?? duty,
-      account: email.trim(),
+      phone_num: remove ? (remove.phone || '0000000000') : normPhone,
       remove_uid: remove?.member ?? null,
+      account_email: !remove && linkAccount.trim() ? linkAccount.trim() : null,
     });
+    rpcError = v2Res.error;
+
+    if (rpcError && isMissingRpc(rpcError)) {
+      setLegacyMode(true);
+      if (remove) {
+        const leg = await db.rpc('wca_support_assign', {
+          w: ward, g, role_name: remove.duty, account: remove.email || '', remove_uid: remove.member,
+        });
+        rpcError = leg.error;
+      } else {
+        const fallbackAccount = linkAccount.trim();
+        if (!fallbackAccount) {
+          setBusy(false);
+          setMsg('Máy chủ Supabase chưa chạy migration phân công theo số điện thoại (202701020001_sos_phone_push.sql). Bạn có thể chạy migration trong SQL Editor, hoặc tạm mở "Tài khoản liên kết" bên dưới để nhập tài khoản đăng nhập.');
+          return;
+        }
+        const leg = await db.rpc('wca_support_assign', {
+          w: ward, g, role_name: duty, account: fallbackAccount, remove_uid: null,
+        });
+        rpcError = leg.error;
+      }
+    }
+
     setBusy(false);
-    if (error)
-      return setMsg(
-        error.code === '23505'
-          ? 'Tài khoản đã được gán hoặc tổ đã có tổ trưởng. Hãy gỡ phân công cũ trước.'
-          : 'Không lưu được. Kiểm tra email đã xác nhận trong Supabase Auth và tổ đã chọn.',
-      );
-    setEmail('');
-    setMsg(remove ? 'Đã gỡ quyền.' : 'Đã lưu phân công.');
+    if (rpcError) {
+      if (rpcError.code === '23505') {
+        return setMsg('Cán bộ đã được phân công hoặc tổ đã có tổ trưởng. Hãy gỡ phân công cũ trước.');
+      }
+      if (rpcError.code === 'P0002' || /phone_not_found/i.test(rpcError.message || '')) {
+        return setMsg(`Chưa tìm thấy tài khoản cán bộ gắn với số ${normPhone}. Hãy mở "Tài khoản liên kết" bên dưới để chỉ định tài khoản đăng nhập của cán bộ này.`);
+      }
+      return setMsg('Không lưu được phân công. Kiểm tra số điện thoại, tài khoản cán bộ đã xác nhận và tổ đã chọn.');
+    }
+    setPhone('');
+    setLinkAccount('');
+    setMsg(remove ? 'Đã gỡ quyền.' : `Đã phân công số ${normPhone} nhận hỗ trợ${duty !== 'digital' ? ' & SOS' : ''}. Nhắc cán bộ bật Thông báo đẩy trên điện thoại.`);
     refresh((n) => n + 1);
   }
   const gaps = groups
@@ -188,100 +296,208 @@ export function Assign({ ward, groups, focus, onRoster }: { ward: string; groups
     }))
     .filter((g) => g.missing.length);
   return (
-    <details id="assign-panel" className="rounded-2xl p-4 border bg-white border-slate-200 text-sm">
+    <details id="assign-panel" className="rounded-2xl p-4 border bg-white border-slate-200 text-sm space-y-3">
       <summary className="font-bold cursor-pointer">
-        Phân công nhận thông báo · {gaps.length} tổ chưa đủ người nhận hỗ trợ · {staff.filter(x=>x.duty==='ward').length} cán bộ trực phường
+        Phân công nhận SOS &amp; thông báo · {gaps.length} tổ chưa đủ · {staff.filter(x=>x.duty==='ward').length} trực phường
       </summary>
-      <p className="my-3 text-slate-600">
-        Dùng email đã xác nhận trong Supabase Auth. Mỗi tổ có một tổ trưởng và có thể có nhiều cán bộ công
-        nghệ số. Chỉ tổ trưởng và cán bộ phường được phân công nhận SOS. Cần ít nhất một cán bộ trực phường để tiếp nhận.
+      <p className="text-slate-600 text-xs sm:text-sm">
+        Phân công khẩn cấp dùng <strong>số điện thoại</strong> cán bộ để liên hệ gọi ngay khi có sự cố SOS. Mỗi tổ có một tổ trưởng và có thể có nhiều cán bộ công nghệ số. Chỉ tổ trưởng và cán bộ phường được phân công nhận SOS.
       </p>
+      {legacyMode && (
+        <div className="rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-950 flex items-start gap-2">
+          <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-700" />
+          <span>
+            Máy chủ chưa cập nhật bản SQL mới (<code>202701020001_sos_phone_push.sql</code>) nên tạm chưa hiện trạng thái bật thông báo đẩy từng cán bộ và chưa tra cứu trực tiếp theo số điện thoại. Sau khi chạy file SQL trong Supabase SQL Editor, toàn bộ tính năng SĐT &amp; thống kê push sẽ tự động kích hoạt.
+          </span>
+        </div>
+      )}
+      <PushDevices variant="card" title="Bật thông báo đẩy SOS trên thiết bị này" />
       <div className="max-h-60 overflow-y-auto">
-      {gaps.map((g) => (
+      {gaps.map((g) => {
+        const groupInfo = groups.find((x) => x.id === g.id);
+        return (
         <div key={g.id} className="flex flex-wrap items-center gap-2 py-2 border-b border-slate-100">
           <strong>{g.name}</strong>
           {g.missing.map((d) => (
             <button
               type="button"
               key={d}
-              className="rounded-lg bg-amber-50 text-amber-900 text-xs font-bold p-2"
+              className="rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold p-2 cursor-pointer"
               onClick={() => {
                 setTeam(g.id);
                 setDuty(d);
-                setEmail('');
+                setPhone(d === 'leader' ? (groupInfo?.leaderPhone || '') : (groupInfo?.digitalTeamPhone || ''));
+                setLinkAccount('');
                 setMsg('');
-                document.getElementById('support-email')?.focus();
+                document.getElementById('support-phone')?.focus();
               }}
             >
               + Gán {roles[d]}
             </button>
           ))}
         </div>
-      ))}
+      );})}
       </div>
       <form
-        className="flex flex-wrap gap-2 my-4"
+        className="space-y-2.5 my-3"
         onSubmit={(e) => {
           e.preventDefault();
           void change();
         }}
       >
-        <select
-          aria-label="Vai trò"
-          className={field}
-          value={duty}
-          onChange={(e) => setDuty(e.target.value as Duty)}
-        >
-          {Object.entries(roles).map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
-        {duty !== 'ward' && (
+        <div className="flex flex-wrap gap-2">
           <select
-            aria-label="Tổ phụ trách"
-            required
+            aria-label="Vai trò"
             className={field}
-            value={team}
-            onChange={(e) => setTeam(e.target.value)}
+            value={duty}
+            onChange={(e) => {
+              const nextDuty = e.target.value as Duty;
+              setDuty(nextDuty);
+              if (!phone.trim() && selectedGroup) {
+                if (nextDuty === 'leader') setPhone(selectedGroup.leaderPhone || '');
+                if (nextDuty === 'digital') setPhone(selectedGroup.digitalTeamPhone || '');
+              }
+            }}
           >
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
+            {Object.entries(roles).map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
               </option>
             ))}
           </select>
-        )}
-        <input
-          className={field + ' grow'}
-          id="support-email"
-          type="email"
-          required
-          placeholder="Email cán bộ"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <button disabled={busy} className={primary}>
-          Phân công
-        </button>
-      </form>
-      {duty!=='ward' && <p className="text-xs">Liên hệ trong hồ sơ tổ: {groups.find(g=>g.id===team)?.leaderName || 'Chưa xác minh'} · {groups.find(g=>g.id===team)?.leaderPhone || 'Chưa có số'}</p>}
-      <p role="status">{msg}</p>
-      {staff.map((s) => (
-        <div
-          key={s.member + s.team}
-          className="flex flex-wrap justify-between py-2 border-t border-slate-200 gap-2"
-        >
-          <span>
-            {s.team === '*' ? 'Toàn phường' : groups.find((g) => g.id === s.team)?.name || s.team} ·{' '}
-            {roles[s.duty]} · {s.email}
-          </span>
-          <button disabled={busy} onClick={() => change(s)} className="text-red-700 underline">
-            Gỡ quyền
+          {duty !== 'ward' && (
+            <select
+              aria-label="Tổ phụ trách"
+              required
+              className={field}
+              value={team}
+              onChange={(e) => {
+                setTeam(e.target.value);
+                const grp = groups.find((x) => x.id === e.target.value);
+                if (grp) {
+                  setPhone(duty === 'leader' ? (grp.leaderPhone || '') : (grp.digitalTeamPhone || ''));
+                }
+              }}
+            >
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <input
+            className={field + ' grow'}
+            id="support-phone"
+            type="tel"
+            inputMode="tel"
+            required
+            placeholder="Số điện thoại cán bộ (VD: 0987408555)"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+          <button disabled={busy} className={primary + ' cursor-pointer'}>
+            Phân công
           </button>
         </div>
-      ))}
+        <details className="text-xs text-slate-600" open={legacyMode || undefined}>
+          <summary className="cursor-pointer font-medium text-sky-900">
+            Tài khoản liên kết (chỉ nhập nếu SĐT chưa gắn trong tài khoản cán bộ)
+          </summary>
+          <input
+            className={field + ' w-full mt-2'}
+            type="text"
+            placeholder="Tên đăng nhập hoặc email tài khoản Supabase Auth (tuỳ chọn)"
+            value={linkAccount}
+            onChange={(e) => setLinkAccount(e.target.value)}
+          />
+        </details>
+      </form>
+      {duty!=='ward' && (
+        <p className="text-xs text-slate-600">
+          Liên hệ trong hồ sơ tổ: <strong>{selectedGroup?.leaderName || 'Chưa xác minh'}</strong> ·{' '}
+          {selectedGroup?.leaderPhone ? (
+            <a href={`tel:${normalizeVnPhone(selectedGroup.leaderPhone)}`} className="underline text-[#163a5f] font-semibold">
+              {selectedGroup.leaderPhone}
+            </a>
+          ) : 'Chưa có số'}
+        </p>
+      )}
+      {msg && <p role="status" className="text-xs font-semibold text-sky-950 bg-sky-50 border border-sky-200 rounded-xl p-2.5">{msg}</p>}
+      <div className="divide-y divide-slate-200 border-t border-slate-200">
+      {staff.map((s) => {
+        const key = s.member + ':' + s.team;
+        const phoneVal = s.phone ? normalizeVnPhone(s.phone) : '';
+        const pushCount = typeof s.push_count === 'number' ? s.push_count : null;
+        return (
+        <div
+          key={key}
+          className="flex flex-wrap items-center justify-between py-2.5 gap-2"
+        >
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="font-medium text-slate-800">
+              {s.team === '*' ? 'Toàn phường' : groups.find((g) => g.id === s.team)?.name || s.team} ·{' '}
+              <span className="text-slate-600">{roles[s.duty]}</span>
+            </span>
+            {editingKey === key ? (
+              <span className="inline-flex items-center gap-1.5">
+                <input
+                  type="tel"
+                  className="p-1.5 rounded-lg border border-slate-300 text-xs w-36"
+                  value={editingPhone}
+                  onChange={(e) => setEditingPhone(e.target.value)}
+                  placeholder="09xxxxxxxx"
+                />
+                <button type="button" disabled={busy} onClick={() => void savePhoneEdit(s)} className="rounded-lg bg-[#163a5f] text-white text-xs font-bold px-2.5 py-1.5 cursor-pointer">
+                  Lưu
+                </button>
+                <button type="button" onClick={() => setEditingKey(null)} className="text-xs text-slate-500 px-1 cursor-pointer">
+                  Hủy
+                </button>
+              </span>
+            ) : phoneVal ? (
+              <a
+                href={`tel:${phoneVal}`}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-xs px-2 py-1"
+              >
+                <Phone size={12} />
+                {phoneVal}
+              </a>
+            ) : (
+              <span className="text-xs text-amber-800 italic">Chưa có SĐT</span>
+            )}
+            {pushCount !== null && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  pushCount > 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'
+                }`}
+              >
+                <BellRing size={11} />
+                {pushCount > 0 ? `Push: ${pushCount} máy` : 'Chưa bật Push'}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-3 text-xs">
+            {!legacyMode && editingKey !== key && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setEditingKey(key);
+                  setEditingPhone(phoneVal);
+                }}
+                className="text-sky-800 font-semibold hover:underline cursor-pointer"
+              >
+                {phoneVal ? 'Sửa SĐT' : '+ Thêm SĐT'}
+              </button>
+            )}
+            <button type="button" disabled={busy} onClick={() => change(s)} className="text-red-700 font-semibold underline cursor-pointer">
+              Gỡ quyền
+            </button>
+          </div>
+        </div>
+      );})}
+      </div>
     </details>
   );
 }

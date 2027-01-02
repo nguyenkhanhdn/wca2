@@ -1,5 +1,7 @@
 import Dispatch from '../v3/Dispatch';
-import {deviceNotice} from '../utils/deviceNotice';
+import { deviceNotice, playSosAlertChime } from '../utils/deviceNotice';
+import { PushDevices } from './PushDevices';
+import { Phone, BellRing, Volume2, VolumeX, CheckCircle2, AlertTriangle } from 'lucide-react';
 import React, {
   useState,
   useEffect,
@@ -11,6 +13,14 @@ import { db } from '../context/wardSync';
 import { useApp } from '../context/AppContext';
 import { SOS_INCIDENT_META } from '../data/residentialData';
 import type { SosIncidentType } from '../types';
+
+const normalizeVnPhone = (raw: string) => {
+  const digits = (raw || '').replace(/\D/g, '');
+  if (/^84\d{9,10}$/.test(digits)) return '0' + digits.slice(2);
+  return digits;
+};
+const isMissingRpc = (err: { code?: string; message?: string } | null | undefined) =>
+  Boolean(err && (err.code === 'PGRST202' || /could not find the function/i.test(err.message || '')));
 
 const names: Record<string, string> = {
   new: 'Chờ tiếp nhận',
@@ -70,14 +80,31 @@ const Context = createContext({
   items: [] as Case[],
   error: '',
   reload: () => {},
+  soundOn: true,
+  toggleSound: () => {},
 });
 export function SosProvider({ children }: { children: React.ReactNode }) {
   const [items, set] = useState<Case[]>([]);
   const [error, message] = useState('');
+  const [soundOn, setSoundOn] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('wca_sos_sound') !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const soundRef = useRef(soundOn);
+  useEffect(() => {
+    soundRef.current = soundOn;
+    try {
+      localStorage.setItem('wca_sos_sound', soundOn ? 'on' : 'off');
+    } catch {}
+  }, [soundOn]);
   const refresh = useRef(() => {});
   useEffect(() => {
     let disposed = false,
       busy = false,
+      initialized = false,
       seen = new Set<string>();
     async function load() {
       if (!db || busy || disposed) return;
@@ -94,10 +121,12 @@ export function SosProvider({ children }: { children: React.ReactNode }) {
         const active = rows
           .filter((c) => c.stage === 'new')
           .map((c) => c.id + c.routed);
-        if (active.some(k => !seen.has(k))) {
-          void deviceNotice('SOS mới cần tiếp nhận', 'Mở mục SOS để xem.', 'wca-sos');
+        if (initialized && active.some((k) => !seen.has(k))) {
+          if (soundRef.current) playSosAlertChime();
+          void deviceNotice('SOS mới cần tiếp nhận', 'Có ca khẩn cấp mới. Mở mục SOS ngay.', 'wca-sos');
         }
         seen = new Set(active);
+        initialized = true;
       } catch {
         if (!disposed) {
           set([]);
@@ -127,7 +156,15 @@ export function SosProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
   return (
-    <Context.Provider value={{ items, error, reload: () => refresh.current() }}>
+    <Context.Provider
+      value={{
+        items,
+        error,
+        reload: () => refresh.current(),
+        soundOn,
+        toggleSound: () => setSoundOn((v) => !v),
+      }}
+    >
       {children}
     </Context.Provider>
   );
@@ -341,8 +378,18 @@ function Ticket({ c }: { c: Case }) {
             ' phút'}{' '}
         {c.finished && ' · Xong ' + time(c.finished)}
       </p>
-      <p>
-        {p.name} {p.phone} · {p.note}
+      <p className="flex flex-wrap items-center gap-2">
+        <span>{p.name || 'Người dân'}</span>
+        {p.phone ? (
+          <a
+            href={`tel:${normalizeVnPhone(p.phone)}`}
+            className="inline-flex items-center gap-1 rounded-lg bg-red-50 border border-red-200 text-red-800 font-bold text-xs px-2 py-1 hover:bg-red-100"
+          >
+            <Phone size={12} />
+            {p.phone} · Gọi lại
+          </a>
+        ) : null}
+        {p.note && <span>· {p.note}</span>}
       </p>
       <p>
         {p.location}{' '}
@@ -459,56 +506,104 @@ function Ticket({ c }: { c: Case }) {
     </article>
   );
 }
+type PushReadiness = {
+  ward_officers: number;
+  ward_push_officers: number;
+  leaders: number;
+  leaders_push: number;
+  my_devices: number;
+  vapid_ready: boolean;
+};
+
 export function SosDesk() {
-  const { items, error, reload } = useContext(Context);
+  const { items, error, reload, soundOn, toggleSound } = useContext(Context);
   const { supportOnly, wards, residentialGroups, selectedWard, setAdminActiveTab } = useApp();
   const [limit, setLimit] = useState(5),
     [filter, setFilter] = useState(''),
     [from, start] = useState(''),
     [to, end] = useState('');
   const [wardReady, setWardReady] = useState<boolean | null>(null);
+  const [pushStats, setPushStats] = useState<PushReadiness | null>(null);
+  const [dutyPhone, setDutyPhone] = useState('');
   const [activating, setActivating] = useState(false);
   const [setupMsg, setSetupMsg] = useState('');
+  const [statsVersion, bumpStats] = useState(0);
+
   useEffect(() => {
     let active = true;
     setWardReady(null);
+    setPushStats(null);
     setSetupMsg('');
     db?.rpc('wca_sos_ready', { w: selectedWard.id }).then(({ data, error: err }) => {
       if (active) setWardReady(err ? null : data === true);
     });
+    db?.rpc('wca_sos_push_status', { w: selectedWard.id }).then(({ data, error: err }) => {
+      if (active && !err && data) setPushStats(data as PushReadiness);
+    });
+    db?.auth.getUser().then(({ data }) => {
+      if (!active) return;
+      const metaPhone =
+        data?.user?.phone ||
+        (data?.user?.user_metadata as { phone?: string } | undefined)?.phone ||
+        '';
+      setDutyPhone((prev) => prev || normalizeVnPhone(metaPhone || selectedWard.hotline || ''));
+    });
     return () => { active = false; };
-  }, [selectedWard.id]);
+  }, [selectedWard.id, selectedWard.hotline, statsVersion]);
+
   async function activateSelfForWard() {
     if (!db || activating) return;
+    const normPhone = normalizeVnPhone(dutyPhone);
+    if (!/^\d{9,12}$/.test(normPhone)) {
+      setSetupMsg('Vui lòng nhập số điện thoại trực SOS hợp lệ (9–12 chữ số, VD: 0987408555).');
+      return;
+    }
     setActivating(true);
     setSetupMsg('');
     try {
       const { data: userRes, error: userErr } = await db.auth.getUser();
-      const email = userRes?.user?.email?.trim();
-      if (userErr || !email) {
-        setSetupMsg('Không lấy được email tài khoản quản trị hiện tại. Hãy phân công thủ công trong mục Tổ dân phố.');
+      const email = userRes?.user?.email?.trim() || null;
+      if (userErr || !userRes?.user) {
+        setSetupMsg('Không lấy được thông tin tài khoản hiện tại. Vui lòng đăng nhập lại.');
         return;
       }
-      if (!window.confirm(`Phân công tài khoản ${email} làm Cán bộ trực SOS toàn phường cho ${selectedWard.name}?`)) {
+      if (!window.confirm(`Phân công số điện thoại ${normPhone} làm Cán bộ trực SOS toàn phường cho ${selectedWard.name}?`)) {
         return;
       }
-      const { error: assignErr } = await db.rpc('wca_support_assign', {
-        w: selectedWard.id,
-        g: '*',
-        role_name: 'ward',
-        account: email,
-        remove_uid: null,
-      });
+      let assignErr = (
+        await db.rpc('wca_support_assign_phone', {
+          w: selectedWard.id,
+          g: '*',
+          role_name: 'ward',
+          phone_num: normPhone,
+          remove_uid: null,
+          account_email: email,
+        })
+      ).error;
+
+      if (assignErr && isMissingRpc(assignErr) && email) {
+        assignErr = (
+          await db.rpc('wca_support_assign', {
+            w: selectedWard.id,
+            g: '*',
+            role_name: 'ward',
+            account: email,
+            remove_uid: null,
+          })
+        ).error;
+      }
+
       if (assignErr) {
         setSetupMsg(
           assignErr.code === '23505'
             ? 'Tài khoản này đã được phân công trực phường.'
-            : `Chưa kích hoạt được (${assignErr.message}). Hãy kiểm tra quyền quản trị và email đã xác nhận trong Supabase Auth.`
+            : `Chưa kích hoạt được (${assignErr.message}). Hãy kiểm tra quyền quản trị và phân công trong mục Tổ dân phố.`
         );
         return;
       }
       setWardReady(true);
-      setSetupMsg(`Đã phân công ${email} trực SOS cho ${selectedWard.name}. Người dân có thể gửi SOS ngay.`);
+      setSetupMsg(`Đã phân công số ${normPhone} trực SOS cho ${selectedWard.name}. Hãy bật thông báo đẩy ngay bên dưới để nhận cảnh báo tức thì.`);
+      bumpStats((n) => n + 1);
       reload();
     } finally {
       setActivating(false);
@@ -553,19 +648,73 @@ export function SosDesk() {
       : '—';
   return (
     <section className="admin-panel max-w-7xl mx-auto text-sm space-y-3 p-3">
-      <h2 className="font-semibold text-slate-900 text-lg">
-        Trực ban SOS · {selectedWard.name}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold text-slate-900 text-lg">
+          Trực ban SOS · {selectedWard.name}
+        </h2>
+        <button
+          type="button"
+          onClick={toggleSound}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold border cursor-pointer ${
+            soundOn
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+              : 'bg-slate-100 border-slate-300 text-slate-600'
+          }`}
+        >
+          {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
+          Chuông báo SOS: {soundOn ? 'Đang bật' : 'Đã tắt'}
+        </button>
+      </div>
       {error && <p role="alert">{error}</p>}
+      <PushDevices
+        variant="card"
+        title="Thông báo đẩy khẩn cấp SOS"
+        onStatusChange={() => bumpStats((n) => n + 1)}
+      />
+      {pushStats && (
+        <div
+          className={`rounded-xl border px-3.5 py-2.5 text-xs flex flex-wrap items-center gap-x-4 gap-y-1.5 ${
+            pushStats.ward_push_officers > 0
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+              : 'bg-amber-50 border-amber-300 text-amber-950'
+          }`}
+        >
+          <span className="inline-flex items-center gap-1.5 font-bold">
+            {pushStats.ward_push_officers > 0 ? (
+              <CheckCircle2 size={14} className="text-emerald-700" />
+            ) : (
+              <AlertTriangle size={14} className="text-amber-700" />
+            )}
+            Trực phường bật Push: {pushStats.ward_push_officers}/{pushStats.ward_officers}
+          </span>
+          <span className="inline-flex items-center gap-1.5 font-semibold">
+            <BellRing size={13} />
+            Tổ trưởng bật Push: {pushStats.leaders_push}/{pushStats.leaders}
+          </span>
+          {!pushStats.vapid_ready && (
+            <span className="text-red-800 font-semibold">
+              Chưa khởi tạo khóa Web Push trên máy chủ (wca_vapid).
+            </span>
+          )}
+        </div>
+      )}
       {!supportOnly && wardReady === false && (
         <div className="rounded-2xl bg-amber-50 border border-amber-300 p-4 space-y-2.5 text-amber-950">
           <p className="font-bold">
             Chưa phân công cán bộ trực SOS cho {selectedWard.name}
           </p>
           <p className="text-xs sm:text-sm">
-            Người dân sẽ không thể gửi SOS trực tuyến cho phường này cho đến khi có ít nhất 1 <strong>Cán bộ phường</strong> trực ban.
+            Người dân sẽ không thể gửi SOS trực tuyến cho phường này cho đến khi có ít nhất 1 <strong>Cán bộ phường</strong> trực ban (đăng ký bằng số điện thoại để gọi khẩn cấp).
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="tel"
+              inputMode="tel"
+              value={dutyPhone}
+              onChange={(e) => setDutyPhone(e.target.value)}
+              placeholder="Số điện thoại trực SOS (VD: 0987408555)"
+              className="rounded-xl border border-amber-400 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 w-64 max-w-full"
+            />
             <button
               type="button"
               disabled={activating}
@@ -588,7 +737,7 @@ export function SosDesk() {
       {!supportOnly && wardReady === true && setupMsg && (
         <p role="status" className="rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 p-3 text-xs font-semibold">{setupMsg}</p>
       )}
-      {!supportOnly && wardReady !== false && <p className="text-slate-600 text-xs">Phân công thêm người trực hoặc cập nhật ranh giới SOS tại mục <button type="button" className="underline font-semibold text-sky-900 cursor-pointer" onClick={() => setAdminActiveTab('groups')}>Tổ dân phố</button>.</p>}
+      {!supportOnly && wardReady !== false && <p className="text-slate-600 text-xs">Phân công thêm số điện thoại trực hoặc cập nhật ranh giới SOS tại mục <button type="button" className="underline font-semibold text-sky-900 cursor-pointer" onClick={() => setAdminActiveTab('groups')}>Tổ dân phố</button>.</p>}
       <div className="bg-white p-4 rounded-xl space-y-3">
         <div className="flex gap-3 flex-wrap">
           <label>
